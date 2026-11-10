@@ -13,6 +13,10 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Multi-building: models go to the right building folder; cross-building links relink
 - [ ] pyRevit `TemplateListItem` pre-ticking works in the building picker
 - [ ] Deploy model picker: unticked models aren't uploaded; links to them stay local
+- [ ] Create Models: template → workshared central with the right worksets (default workset = discipline)
+- [ ] Create Models: enabling worksharing after the first save, then saving as central, works
+- [ ] Create Models / Link Models: links land on their LINK_<DISC> worksets
+- [ ] Button icons show on the light and dark ribbon (`icon.png` / `icon.dark.png`)
 - [ ] Link Models (cloud): links are added as Overlay and placed origin-to-origin; sync works
 - [ ] Link Models (shared coordinates): what happens when the models don't share coordinates
 - [ ] Link Models (local folder): saving a workshared central file opened directly works

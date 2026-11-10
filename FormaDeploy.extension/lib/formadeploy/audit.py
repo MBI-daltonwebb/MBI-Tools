@@ -12,9 +12,9 @@ from . import naming
 _SKIP_DIR_WORDS = ("backup", "archive", "revit_temp", "superseded")
 
 
-def _rvts(folder):
+def _files(folder, ext):
     return [os.path.join(folder, f) for f in sorted(os.listdir(folder))
-            if f.lower().endswith(".rvt") and not naming.is_backup_file(f)]
+            if f.lower().endswith(ext) and not re.search(r"\.\d{4}\.[a-z]{3}$", f.lower())]
 
 
 def _skip_dir(name):
@@ -22,15 +22,24 @@ def _skip_dir(name):
     return name.startswith(("_", ".")) or any(w in low for w in _SKIP_DIR_WORDS)
 
 
-def list_models(folder):
-    """.rvt files in folder and its immediate subfolders (e.g. one per building),
-    skipping Revit backups and backup/archive folders."""
-    out = _rvts(folder)
+def _list(folder, ext):
+    out = _files(folder, ext)
     for d in sorted(os.listdir(folder)):
         full = os.path.join(folder, d)
         if os.path.isdir(full) and not _skip_dir(d):
-            out.extend(_rvts(full))
+            out.extend(_files(full, ext))
     return out
+
+
+def list_models(folder):
+    """.rvt files in folder and its immediate subfolders (e.g. one per building),
+    skipping Revit backups and backup/archive folders."""
+    return _list(folder, ".rvt")
+
+
+def list_templates(folder):
+    """.rte templates in folder and its immediate subfolders, same skipping rules."""
+    return _list(folder, ".rte")
 
 
 def _subfolder(path, root):

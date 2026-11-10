@@ -38,7 +38,7 @@ if source == JOB:
     for m in job["models"]:
         if m.get("cloud"):
             models.append({"id": m["key"], "label": m["new_name"], "cloud": m["cloud"],
-                           "path": m["source_path"]})
+                           "path": m["source_path"], "disc": m.get("disc")})
             # Links the model had locally; Deploy repointed them to the cloud.
             existing[m["key"]] = [l["key"] for l in m.get("links", []) if l.get("key")]
     if skipped:
@@ -62,7 +62,8 @@ else:
         stop("These models are from a newer Revit than this one:\n\n" + "\n".join(newer))
     for a in audited:
         models.append({"id": revit_utils.norm(a["path"]), "label": naming.base_name(a["path"]),
-                       "path": a["path"], "workshared": a["workshared"]})
+                       "path": a["path"], "workshared": a["workshared"],
+                       "disc": naming.discipline_in(a["path"])})
     for a in audited:
         ids = [linkplan.match_model(models, l) for l in a["links"]]
         existing[revit_utils.norm(a["path"])] = [i for i in ids if i]
@@ -70,7 +71,8 @@ else:
     busy = [m["label"] for m in models if revit_utils.norm(m["path"]) in open_paths]
 
 if len(models) < 2:
-    stop("Need at least two models to link together.")
+    stop("Need at least two .rvt models to link together.\n\nRevit templates (.rte) can't be "
+         "linked: use Create Models to make workshared models from them first.")
 if busy:
     stop("Close these models in Revit first:\n\n" + "\n".join(busy))
 

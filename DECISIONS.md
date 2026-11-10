@@ -63,6 +63,11 @@ or local models in a folder. Overlay avoids circular nesting when everything lin
 Why: not every project has every discipline. Unticked models aren't uploaded, aren't offered as
 outside links, and links to them stay as they are.
 
+**D21 · 2026-11-10 · Templates are a starting point only, never deployed.** Create Models makes a
+workshared central `.rvt` from each team template (teams pre-fill templates with families).
+Worksets: Shared Levels and Grids, the discipline code as the default workset, and LINK_<DISC>
+for every other discipline; links go on their LINK_ workset (Link Models too).
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**
