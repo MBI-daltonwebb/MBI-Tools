@@ -50,7 +50,7 @@ Deploy lists them and the DDL ticks which ones to deploy; models named in the fi
 Unticked or missing ones keep their local link. Why: at work, some linked models weren't in the folder.
 
 **D17 · 2026-11-10 · Discipline codes: ARCH, ELECT, INTR, MECH, PLUMB, STRU, FIRE, TELE.** Replaces D5's list.
-Set at work in `config.py`. Old `INT` file names still read as INTR.
+Set at work in `config.py`. Old `INT` file names still read as INTR. Replaced by D22.
 
 **D18 · 2026-11-10 · Button scripts are named `script.py.py`.** pyRevit at work didn't pick up
 the buttons as `script.py`; with `script.py.py` they work. Don't rename them back. New buttons use the same name.
@@ -67,6 +67,9 @@ outside links, and links to them stay as they are.
 workshared central `.rvt` from each team template (teams pre-fill templates with families).
 Worksets: Shared Levels and Grids, the discipline code as the default workset, and LINK_<DISC>
 for every other discipline; links go on their LINK_ workset (Link Models too).
+
+**D22 · 2026-11-11 · Plumbing code is PLUM (was PLUMB).** Replaces D17's PLUMB. Changed at work in
+`config.py`; old `PLUMB` and `PLUMBING` names still read as PLUM.
 
 ## Repo and workflow
 

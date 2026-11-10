@@ -41,7 +41,7 @@ class NamingTests(unittest.TestCase):
 
     def test_cloud_path(self):
         p = naming.parse("Autodesk Docs://Proj/PN123456_SANDBOX_2025_PLUMB.rvt")
-        self.assertEqual(p.disc, "PLUMB")
+        self.assertEqual(p.disc, "PLUM")  # old PLUMB code reads as PLUM
 
     def test_rejects_bad_names(self):
         for bad in ("SANDBOX_ARCH.rvt", "PN12345_SANDBOX_2025_ARCH", "PN123456_SANDBOX_ARCH",

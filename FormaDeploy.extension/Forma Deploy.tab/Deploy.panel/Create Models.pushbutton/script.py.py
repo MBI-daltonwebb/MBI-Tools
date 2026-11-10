@@ -8,7 +8,7 @@ import os
 
 from pyrevit import HOST_APP, forms, script
 
-from formadeploy import audit, config, creator, linker, linkplan, naming
+from formadeploy import audit, config, creator, linker, linkplan, naming, ui
 from formadeploy.log import Log
 
 output = script.get_output()
@@ -39,10 +39,9 @@ def rel(path):
     return os.path.relpath(path, tpl_folder)
 
 
-picked = forms.SelectFromList.show(
-    [forms.TemplateListItem(rel(p), checked=True) for p in templates],
-    multiselect=True, button_name="Use ticked templates",
-    title="Which disciplines does this project need? Untick the rest")
+picked = ui.pick_checked([rel(p) for p in templates], True,
+                         "Which disciplines does this project need? Untick the rest",
+                         "Use ticked templates")
 if picked is None:
     script.exit()
 picked = set(picked)

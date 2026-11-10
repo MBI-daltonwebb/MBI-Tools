@@ -20,11 +20,11 @@ existing Forma/ACC folder with new names, and relink them in place.
 Format: `PN{6-digit number}_{PROJECTNAME}_{YEAR}_{DISCIPLINE}`
 Example: `PN123456_SANDBOX_2025_ARCH`
 
-Discipline codes (the matching key): see `DISCIPLINES` in config.py (ARCH, ELECT, INTR, MECH, PLUMB, STRU, FIRE, TELE)
+Discipline codes (the matching key): see `DISCIPLINES` in config.py (ARCH, ELECT, INTR, MECH, PLUM, STRU, FIRE, TELE)
 
 Parse rule (project name may contain underscores, so the middle is greedy):
 ```
-^PN(?P<pn>\d{6})_(?P<name>.+)_(?P<year>\d{4})_(?P<disc>ARCH|ELECT|INTR|MECH|PLUMB|STRU|FIRE|TELE)$
+^PN(?P<pn>\d{6})_(?P<name>.+)_(?P<year>\d{4})_(?P<disc>ARCH|ELECT|INTR|MECH|PLUM|STRU|FIRE|TELE)$
 ```
 - Before parsing, strip junk suffixes: `_Central`, `_detached`, `_backup`, `_<username>`, `.rvt`.
 - New name = same template with the new PN / name / year, same discipline.

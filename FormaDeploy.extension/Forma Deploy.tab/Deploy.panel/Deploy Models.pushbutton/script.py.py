@@ -8,7 +8,7 @@ import os
 
 from pyrevit import HOST_APP, forms, script
 
-from formadeploy import aps, audit, config, manifest, naming, runner
+from formadeploy import aps, audit, config, manifest, naming, runner, ui
 from formadeploy.log import Log
 
 output = script.get_output()
@@ -56,10 +56,9 @@ def label(a):
 
 
 # Pick which models to deploy (not every project has every discipline).
-picked = forms.SelectFromList.show(
-    [forms.TemplateListItem(rel_label(p), checked=True) for p in paths],
-    multiselect=True, button_name="Deploy ticked models",
-    title="Which models should be deployed? Untick any you don't need")
+picked = ui.pick_checked([rel_label(p) for p in paths], True,
+                         "Which models should be deployed? Untick any you don't need",
+                         "Deploy ticked models")
 if picked is None:
     script.exit()
 picked = set(picked)
@@ -86,10 +85,9 @@ while True:
     found = [p for p in found if p not in declined]
     if not found:
         break
-    items = [forms.TemplateListItem(p, checked=naming.parse(p) is not None) for p in found]
-    picked = forms.SelectFromList.show(
-        items, multiselect=True, button_name="Add ticked models",
-        title="Linked models outside the folder: tick the ones to deploy too")
+    picked = ui.pick_checked(found, [naming.parse(p) is not None for p in found],
+                             "Linked models outside the folder: tick the ones to deploy too",
+                             "Add ticked models")
     if picked is None:
         script.exit()
     picked = list(picked)
@@ -142,10 +140,9 @@ if multi:
     for code in codes:
         if not unassigned:
             break
-        items = [forms.TemplateListItem(label(a), checked=(guesses[a["path"]] == code))
-                 for a in unassigned]
-        picked = forms.SelectFromList.show(items, multiselect=True, button_name="Assign to " + code,
-                                           title="Which models are in {0}?".format(code))
+        picked = ui.pick_checked([label(a) for a in unassigned],
+                                 [guesses[a["path"]] == code for a in unassigned],
+                                 "Tick the models in {0}".format(code), "Assign to " + code)
         if picked is None:
             script.exit()
         picked = set(picked)
@@ -156,6 +153,10 @@ if multi:
     if unassigned:
         stop("These models weren't assigned to a building:\n\n" +
              "\n".join(label(a) for a in unassigned) + "\n\nRun again and assign every model.")
+    summary = "\n\n".join("{0}:\n{1}".format(code, "\n".join(
+        "  " + label(a) for a in audited if a["bldg"] == code) or "  (none)") for code in codes)
+    if not forms.alert("Check the buildings:\n\n" + summary, yes=True, no=True):
+        script.exit()
 else:
     for a in audited:
         a["bldg"] = ""

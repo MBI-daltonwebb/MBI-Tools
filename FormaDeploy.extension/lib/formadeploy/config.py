@@ -32,7 +32,7 @@ DISCIPLINE_ALIASES = {
     "MECHANICAL": "MECH",
     "PLUM": "PLUM",
     "PLUMB": "PLUM",
-    "PLUMBING": "PLUMB",
+    "PLUMBING": "PLUM",
     "STRUCTURAL": "STRU",
     "FIRE PROTECTION": "FIRE",
     "TELECOM": "TELE"

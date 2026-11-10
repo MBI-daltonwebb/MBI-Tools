@@ -43,7 +43,7 @@ Templates (`.rte`) can't be workshared or linked, so they're only a starting poi
 - Templates (`.rte`) aren't read; use Create Models for those.
 
 ## How it decides what's what
-- Names must be `PN######_NAME[_BLDG]_YEAR_DISC` with DISC one of ARCH, ELECT, INTR, MECH, PLUMB, STRU, FIRE, TELE (`DISCIPLINES` in config.py; old `INT` reads as INTR).
+- Names must be `PN######_NAME[_BLDG]_YEAR_DISC` with DISC one of ARCH, ELECT, INTR, MECH, PLUM, STRU, FIRE, TELE (`DISCIPLINES` in config.py; old `INT` reads as INTR, old `PLUMB` as PLUM).
   Suffixes after the code (`_Central`, `_jsmith`) are ignored.
 - The building name is optional and free-form (`LIBRARY`, `GYM`, `NORTH-TOWER`):
   letters, numbers and hyphens, with no underscores. They're entered for each job, and

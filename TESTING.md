@@ -25,6 +25,14 @@ what was run, what happened, the exact error text, and what to try next.
 
 ---
 
+### 2026-11-11: Multi-building assignment
+- Result: failed. After assigning models to the first building, the next building only listed the
+  last model left; the others had been assigned without being ticked.
+- Cause: pyRevit's SelectFromList returns ticked rows AND the highlighted row (the last one clicked).
+- Fix (unverified): every checklist now reads the ticked boxes only (`formadeploy/ui.py`). After
+  assigning, Deploy shows a building summary to confirm.
+- Next: pull, run Deploy again with several buildings; check the summary matches what you ticked.
+
 ### 2026-11-10: First run, relink stage
 - Result: partly. Upload ran; relinking failed for each model.
 - Error text: `Relink failed: Name`
