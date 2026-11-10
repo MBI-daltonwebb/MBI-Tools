@@ -20,7 +20,7 @@ Built for a Digital Delivery Lead to run. See [PLAN.md](PLAN.md) for the design.
 | **Link Health** | Checks that cloud worksharing is really set up, and lists links still on local or network paths. |
 
 ## How it decides what's what
-- Names must be `PN######_NAME[_BLDG]_YEAR_DISC` with DISC one of ARCH, ELECT, INT, MECH, PLUMB.
+- Names must be `PN######_NAME[_BLDG]_YEAR_DISC` with DISC one of ARCH, ELECT, INTR, MECH, PLUMB, STRU, FIRE, TELE (`DISCIPLINES` in config.py; old `INT` reads as INTR).
   Suffixes after the code (`_Central`, `_jsmith`) are ignored.
 - The building name is optional and free-form (`LIBRARY`, `GYM`, `NORTH-TOWER`):
   letters, numbers and hyphens, with no underscores. They're entered for each job, and

@@ -18,6 +18,7 @@ Why: controlled rollout; mistakes are caught before anything reaches Forma.
 
 **D5 · 2026-11-09 · Naming: `PN######_NAME[_BUILDING]_YEAR_DISC`.** DISC is one of
 ARCH, ELECT, INT, MECH, PLUMB. Old and new names share the discipline, which is the matching key.
+Discipline list replaced by D17.
 
 **D6 · 2026-11-09 · YEAR = Revit version, taken from the running Revit.** Older models
 upgrade on open; a newer model blocks the run.
@@ -47,6 +48,9 @@ Forma folder, all in one Forma project. A single-building job asks for no buildi
 **D16 · 2026-11-10 · Linked models outside the source folder can be added to the job.**
 Deploy lists them and the DDL ticks which ones to deploy; models named in the firm format are pre-ticked.
 Unticked or missing ones keep their local link. Why: at work, some linked models weren't in the folder.
+
+**D17 · 2026-11-10 · Discipline codes: ARCH, ELECT, INTR, MECH, PLUMB, STRU, FIRE, TELE.** Replaces D5's list.
+Set at work in `config.py`. Old `INT` file names still read as INTR.
 
 ## Repo and workflow
 

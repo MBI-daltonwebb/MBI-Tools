@@ -11,7 +11,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "FormaDeploy.extension", "lib"))
 
-from formadeploy import aps, manifest, naming  # noqa: E402
+from formadeploy import aps, config, manifest, naming  # noqa: E402
 
 
 class NamingTests(unittest.TestCase):
@@ -21,8 +21,11 @@ class NamingTests(unittest.TestCase):
                          ("123456", "SANDBOX", "2025", "ARCH", []))
 
     def test_all_disciplines(self):
-        for d in ("ARCH", "ELECT", "INT", "MECH", "PLUMB"):
+        for d in config.DISCIPLINES:
             self.assertEqual(naming.parse("PN123456_SANDBOX_2025_" + d).disc, d)
+
+    def test_old_int_code_reads_as_intr(self):
+        self.assertEqual(naming.parse("PN123456_SANDBOX_2024_INT").disc, "INTR")
 
     def test_name_with_underscores_and_discipline_word(self):
         p = naming.parse("PN123456_MECH_PLANT_ROOM_2024_ELECT.rvt")

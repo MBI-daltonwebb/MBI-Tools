@@ -27,6 +27,7 @@ DISCIPLINE_ALIASES = {
     "ARCHITECTURAL": "ARCH",
     "ELEC": "ELECT",
     "ELECTRICAL": "ELECT",
+    "INT": "INTR",  # old code, so existing ..._INT models still match
     "INTERIORS": "INTR",
     "MECHANICAL": "MECH",
     "PLUMBING": "PLUMB",

@@ -23,6 +23,6 @@ tested at work in Revit.
 - New tool = new `<Name>.extension/` or a new button; shared code in its `lib/`.
 - Never commit `.rvt` files, `_forma_deploy_job.json`, logs, or APS credentials.
 - Names: `PN######_NAME[_BUILDING]_YEAR_DISC`; YEAR = Revit version; DISC in
-  ARCH/ELECT/INT/MECH/PLUMB; buildings are free-form names entered per job.
+  ARCH/ELECT/INTR/MECH/PLUMB/STRU/FIRE/TELE (list in config.py); buildings are free-form names entered per job.
 - Things that can only be confirmed in Revit are marked unverified in TESTING.md;
   don't claim they work until a test entry says so.
