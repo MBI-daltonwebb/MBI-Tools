@@ -18,7 +18,18 @@ Built for a Digital Delivery Lead to run. See [PLAN.md](PLAN.md) for the design.
 | **Resume Job** | Continue a run that stopped or had errors. Skips anything already done. |
 | **Relink Active** | Relink the already-placed links in the open model using a job file. Keeps placement and overrides. |
 | **Link Health** | Checks that cloud worksharing is really set up, and lists links still on local or network paths. |
+| **Create Models** | New project from the team's Revit templates: tick the disciplines → enter PN and name → each template becomes a workshared central `.rvt` with standard worksets → they're linked to each other. Then run Deploy Models on the output folder. |
 | **Link Models** | For models that were never linked (e.g. built from the same template): each model gets an Overlay link to every other model it doesn't link yet. Works on cloud models from a job file or on local models in a folder. You pick origin-to-origin or shared coordinates each run. |
+
+### Create Models (from templates)
+Templates (`.rte`) can't be workshared or linked, so they're only a starting point:
+- The discipline is read from the template's file name (e.g. `Firm Mechanical 2025.rte` → MECH);
+  if it can't be, you pick it.
+- Each new model is named `PN######_NAME_YEAR_DISC.rvt` and saved as a workshared central.
+- Worksets: `Shared Levels and Grids`, the model's own discipline (e.g. `MECH`, the default
+  workset), and `LINK_<DISC>` for every other discipline in the set.
+- Each link goes on its `LINK_<DISC>` workset. Workset names are set in `config.py`.
+- Existing files are never overwritten.
 
 ### Link Models
 - **Cloud (job file):** run after Deploy. Uses every uploaded model in the job. Links the
@@ -28,6 +39,8 @@ Built for a Digital Delivery Lead to run. See [PLAN.md](PLAN.md) for the design.
 - A link counts as "already there" if it points at the model by cloud ID, path or file
   name, so an old local link isn't duplicated (use Relink Active for those).
 - Close the models first. Each host is synced (workshared) or saved, then closed.
+- In a workshared model, each link goes on `LINK_<DISC>`; the workset is created if it's missing.
+- Templates (`.rte`) aren't read; use Create Models for those.
 
 ## How it decides what's what
 - Names must be `PN######_NAME[_BLDG]_YEAR_DISC` with DISC one of ARCH, ELECT, INTR, MECH, PLUMB, STRU, FIRE, TELE (`DISCIPLINES` in config.py; old `INT` reads as INTR).

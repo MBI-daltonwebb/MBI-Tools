@@ -7,7 +7,42 @@ local models and "cloud" ({"model_guid": ...}) for cloud models.
 """
 import ntpath
 
-from . import naming
+from . import config, naming
+
+
+def link_workset(disc):
+    """Workset a link to a model of this discipline goes on, e.g. 'LINK_ARCH'."""
+    return config.LINK_WORKSET_PREFIX + disc
+
+
+def plan_templates(templates, pn, name, year, out_folder, exists=None):
+    """Plan new models from templates.
+
+    templates: [(template path, discipline code)].
+    Returns (items, blocking). Each item: template, disc, name, path, and the
+    worksets the new model gets (own discipline + LINK_ for every other one).
+    """
+    items, blocking = [], []
+    discs = [d for _, d in templates]
+    for tpl, disc in templates:
+        fname = ntpath.basename(tpl)
+        if discs.count(disc) > 1:
+            blocking.append("More than one {0} template ticked ({1}).".format(disc, fname))
+            continue
+        try:
+            model_name = naming.build_name(pn, name, year, disc)
+        except naming.InvalidNameError as ex:
+            blocking.append("{0}: {1}".format(fname, ex))
+            continue
+        path = ntpath.join(out_folder, model_name + ".rvt")
+        if exists and exists(path):
+            blocking.append("{0} already exists; move it or pick another folder.".format(path))
+            continue
+        others = [d for d in discs if d != disc]
+        items.append({"template": tpl, "disc": disc, "name": model_name, "path": path,
+                      "worksets": [config.LEVELS_GRIDS_WORKSET, disc] +
+                                  [link_workset(d) for d in others]})
+    return items, sorted(set(blocking), key=blocking.index)
 
 
 def _norm(path):

@@ -4,14 +4,16 @@ template): open each host, add an Overlay link to every model it doesn't link
 yet, place it origin-to-origin or by shared coordinates, then sync/save.
 
 Planning is in linkplan (pure). Models are linkplan dicts: "id", "label",
-"path" (local) or "cloud" (cloud), and "workshared" for local models.
+"path" (local) or "cloud" (cloud), "workshared" for local models, and "disc"
+so each link lands on its LINK_<DISC> workset (created if missing).
 """
 from Autodesk.Revit.DB import (AttachmentType, BuiltInParameter, ElementId,
-                               FilteredElementCollector, ImportPlacement, ModelPathUtils,
-                               RevitLinkInstance, RevitLinkOptions, RevitLinkType,
-                               SubTransaction, Transaction, WorksetConfiguration)
+                               FilteredElementCollector, FilteredWorksetCollector,
+                               ImportPlacement, ModelPathUtils, RevitLinkInstance,
+                               RevitLinkOptions, RevitLinkType, SubTransaction, Transaction,
+                               WorksetConfiguration, WorksetKind)
 
-from . import linkplan, relink, revit_utils
+from . import creator, linkplan, relink, revit_utils
 
 ORIGIN = "Origin to origin"
 SHARED = "Shared coordinates"
@@ -73,9 +75,31 @@ def _link_one(doc, target, placement, region):
     RevitLinkInstance.Create(doc, type_id, where)
 
 
+def _workset_ids(doc, targets, log):
+    """{disc: WorksetId of LINK_<DISC>} in a workshared doc, creating missing ones."""
+    if not doc.IsWorkshared:
+        return {}
+    discs = sorted(set(t["disc"] for t in targets if t.get("disc")))
+    names = [linkplan.link_workset(d) for d in discs]
+    try:
+        made = creator.ensure_worksets(doc, names)
+        if made:
+            log.info("  new worksets: " + ", ".join(made))
+    except Exception as ex:
+        log.warn("  couldn't create link worksets ({0}); links go on the active workset".format(ex))
+    by_name = dict((ws.Name, ws.Id) for ws in
+                   FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset))
+    return dict((d, by_name[linkplan.link_workset(d)]) for d in discs
+                if linkplan.link_workset(d) in by_name)
+
+
 def link_into(doc, targets, placement, region, log):
-    """Add the target models to doc in one transaction. Returns (added, failed) labels."""
+    """Add the target models to doc in one transaction. Returns (added, failed) labels.
+    In a workshared model each link goes on its LINK_<DISC> workset."""
     added, failed = [], []
+    ws_ids = _workset_ids(doc, targets, log)
+    table = doc.GetWorksetTable() if ws_ids else None
+    original_ws = table.GetActiveWorksetId() if table else None
     t = Transaction(doc, "Link models")
     t.Start()
     try:
@@ -83,6 +107,8 @@ def link_into(doc, targets, placement, region, log):
             st = SubTransaction(doc)
             st.Start()
             try:
+                if table and target.get("disc") in ws_ids:
+                    table.SetActiveWorksetId(ws_ids[target["disc"]])
                 _link_one(doc, target, placement, region)
                 st.Commit()
                 added.append(target["label"])
@@ -96,6 +122,12 @@ def link_into(doc, targets, placement, region, log):
         if t.HasStarted() and not t.HasEnded():
             t.RollBack()
         raise
+    finally:
+        if table and original_ws is not None:
+            try:
+                table.SetActiveWorksetId(original_ws)
+            except Exception:
+                pass
     return added, failed
 
 

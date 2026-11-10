@@ -38,6 +38,13 @@ DISCIPLINE_ALIASES = {
     "TELECOM": "TELE"
 }
 
+# --- Worksets (Create Models / Link Models) --------------------------------
+# New models from templates: levels/grids workset, and the default workset is
+# the model's own discipline code (e.g. "MECH"). Each linked model goes on
+# LINK_<DISC> (e.g. "LINK_ARCH").
+LEVELS_GRIDS_WORKSET = "Shared Levels and Grids"
+LINK_WORKSET_PREFIX = "LINK_"
+
 # --- Upload behaviour ------------------------------------------------------
 # Turn on cloud worksharing for models that aren't workshared yet.
 ENABLE_CLOUD_WORKSHARING = True

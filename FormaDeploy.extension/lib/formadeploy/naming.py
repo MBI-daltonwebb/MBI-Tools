@@ -68,6 +68,17 @@ def normalize_discipline(token):
     return config.DISCIPLINE_ALIASES.get(t)
 
 
+def discipline_in(text):
+    """Discipline code found in a free-form name, e.g. 'Firm Mechanical 2025.rte'
+    -> 'MECH'. The last recognised word wins; None if there isn't one."""
+    stem = re.sub(r"\.(rte|rvt)$", "", ntpath.basename((text or "").strip()), flags=re.IGNORECASE)
+    for token in reversed(re.split(r"[^A-Za-z0-9]+", stem)):
+        disc = normalize_discipline(token) if token else None
+        if disc:
+            return disc
+    return None
+
+
 def clean_building(text):
     """' North Tower ' -> 'NORTH-TOWER'."""
     return re.sub(r"\s+", "-", (text or "").strip()).upper()

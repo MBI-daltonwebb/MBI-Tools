@@ -13,8 +13,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [you] Blocked models in the preview: keep the hard stop, or offer "skip them and deploy the rest"?
 - [ ] [you] Multi-building job with a model that has no building: stop the run (current) or just warn?
 - [ ] [you] Replace the popup chain with one Deploy window? (Decide after using the popups)
-- [ ] [you] Link Models: put new links on a workset (e.g. "Links")? Currently they go on the active workset
-- [ ] [home] Button icons (32×32 `icon.png` per button)
+- [ ] [you] Create Models: multi-building projects (a set of models per building)?
 - [ ] [work] Ask IT/ACC admin about an APS app (needed for the "folder path" option)
 - [ ] [home] Check whether Design Automation for Revit can do `SaveAsCloudModel` (needed before proposing a Clarity trigger)
 
@@ -36,3 +35,5 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - 2026-11-10 · Deploy offers to add linked models that live outside the source folder (D16)
 - 2026-11-10 · Link Models button: links never-linked models to each other (D19)
 - 2026-11-10 · Deploy: tick which models in the folder to deploy (D20)
+- 2026-11-10 · Create Models button: templates → workshared centrals with standard worksets, linked (D21)
+- 2026-11-10 · Button icons in the Edo palette (light + dark ribbon)

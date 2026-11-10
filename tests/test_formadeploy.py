@@ -309,6 +309,30 @@ class LinkPlanTests(unittest.TestCase):
         self.assertEqual(rows[0], ["PN1_X_2025_ARCH", "-", "-"])
 
 
+class TemplateTests(unittest.TestCase):
+    def test_discipline_in_free_form_names(self):
+        self.assertEqual(naming.discipline_in(r"C:\T\Firm Mechanical Template 2025.rte"), "MECH")
+        self.assertEqual(naming.discipline_in("ARCH-Template_v3.rte"), "ARCH")
+        self.assertEqual(naming.discipline_in("Fire Protection.rte"), "FIRE")
+        self.assertIsNone(naming.discipline_in("Default.rte"))
+
+    def test_plan_templates(self):
+        items, blocking = linkplan.plan_templates(
+            [(r"C:\T\Arch.rte", "ARCH"), (r"C:\T\Mech.rte", "MECH")],
+            "123456", "SANDBOX", "2025", r"C:\Out")
+        self.assertEqual(blocking, [])
+        self.assertEqual(items[0]["name"], "PN123456_SANDBOX_2025_ARCH")
+        self.assertEqual(items[0]["path"], r"C:\Out\PN123456_SANDBOX_2025_ARCH.rvt")
+        self.assertEqual(items[1]["worksets"], ["Shared Levels and Grids", "MECH", "LINK_ARCH"])
+
+    def test_plan_templates_blocks_duplicates_and_existing(self):
+        items, blocking = linkplan.plan_templates(
+            [(r"C:\T\A1.rte", "ARCH"), (r"C:\T\A2.rte", "ARCH"), (r"C:\T\E.rte", "ELECT")],
+            "123456", "SANDBOX", "2025", r"C:\Out", exists=lambda p: "ELECT" in p)
+        self.assertEqual(items, [])
+        self.assertEqual(len(blocking), 3)
+
+
 class ApsTests(unittest.TestCase):
     GUID = "2fd5a1b2-1111-2222-3333-444455556666"
 
