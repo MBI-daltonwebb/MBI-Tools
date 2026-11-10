@@ -4,7 +4,7 @@ import os
 
 # --- Forma / ACC -----------------------------------------------------------
 # Hub (account) ID. The "b." prefix is optional. TODO: set the real value.
-HUB_ID = "b.00000000-0000-0000-0000-000000000000"
+HUB_ID = "b.f13b4bac-21c9-4e85-af79-56eaae91e9b6"
 
 # Cloud region of the hub: "US" or "EMEA".
 REGION = "US"
@@ -20,16 +20,19 @@ NAME_TEMPLATE_BUILDING = "PN{pn}_{name}_{bldg}_{year}_{disc}"
 BUILDING_MAX_LENGTH = 20
 
 # Discipline codes. The last one of these in a file name is the matching key.
-DISCIPLINES = ("ARCH", "ELECT", "INT", "MECH", "PLUMB")
+DISCIPLINES = ("ARCH", "ELECT", "INTR", "MECH", "PLUMB", "STRU", "FIRE", "TELE")
 
 # Other spellings found in old file names, mapped to a code above.
 DISCIPLINE_ALIASES = {
     "ARCHITECTURAL": "ARCH",
     "ELEC": "ELECT",
     "ELECTRICAL": "ELECT",
-    "INTERIORS": "INT",
+    "INTERIORS": "INTR",
     "MECHANICAL": "MECH",
     "PLUMBING": "PLUMB",
+    "STRUCTURAL": "STRU",
+    "FIRE PROTECTION": "FIRE",
+    "TELECOM": "TELE"
 }
 
 # --- Upload behaviour ------------------------------------------------------
