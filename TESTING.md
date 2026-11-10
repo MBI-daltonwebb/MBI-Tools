@@ -12,6 +12,11 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Resume Job after a stopped run doesn't re-upload
 - [ ] Multi-building: models go to the right building folder; cross-building links relink
 - [ ] pyRevit `TemplateListItem` pre-ticking works in the building picker
+- [ ] Deploy model picker: unticked models aren't uploaded; links to them stay local
+- [ ] Link Models (cloud): links are added as Overlay and placed origin-to-origin; sync works
+- [ ] Link Models (shared coordinates): what happens when the models don't share coordinates
+- [ ] Link Models (local folder): saving a workshared central file opened directly works
+- [ ] Link Models: an existing link isn't duplicated
 - [ ] Linked models outside the folder: the list appears, ticked ones upload and relink, unticked ones keep their local link
 
 ---

@@ -14,10 +14,20 @@ Built for a Digital Delivery Lead to run. See [PLAN.md](PLAN.md) for the design.
 ## Buttons
 | Button | What it does |
 |---|---|
-| **Deploy Models** | Pick a folder of local models → enter the new PN and name (the year is this Revit's version) → pick the Forma folder → preview → upload all → relink all. |
+| **Deploy Models** | Pick a folder of local models → tick which models to deploy (all ticked; untick disciplines the project doesn't need) → enter the new PN and name (the year is this Revit's version) → pick the Forma folder → preview → upload all → relink all. |
 | **Resume Job** | Continue a run that stopped or had errors. Skips anything already done. |
 | **Relink Active** | Relink the already-placed links in the open model using a job file. Keeps placement and overrides. |
 | **Link Health** | Checks that cloud worksharing is really set up, and lists links still on local or network paths. |
+| **Link Models** | For models that were never linked (e.g. built from the same template): each model gets an Overlay link to every other model it doesn't link yet. Works on cloud models from a job file or on local models in a folder. You pick origin-to-origin or shared coordinates each run. |
+
+### Link Models
+- **Cloud (job file):** run after Deploy. Uses every uploaded model in the job. Links the
+  models already had are skipped.
+- **Local (folder):** the files are opened and saved in place, so do this before Deploy
+  if you want the links carried into the cloud. Deploy then repoints them.
+- A link counts as "already there" if it points at the model by cloud ID, path or file
+  name, so an old local link isn't duplicated (use Relink Active for those).
+- Close the models first. Each host is synced (workshared) or saved, then closed.
 
 ## How it decides what's what
 - Names must be `PN######_NAME[_BLDG]_YEAR_DISC` with DISC one of ARCH, ELECT, INTR, MECH, PLUMB, STRU, FIRE, TELE (`DISCIPLINES` in config.py; old `INT` reads as INTR).
