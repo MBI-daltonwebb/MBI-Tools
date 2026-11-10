@@ -13,7 +13,8 @@ tested at work in Revit.
   workshared cloud models, rename, relink. Design in PLAN.md, usage in README.md.
   - `lib/formadeploy/` — `config naming manifest aps log` are pure Python (unit-tested);
     `revit_utils audit deploy relink report runner` use the Revit API.
-  - `Forma Deploy.tab/Deploy.panel/*.pushbutton/script.py` — UI only; logic lives in lib.
+  - `Forma Deploy.tab/Deploy.panel/*.pushbutton/script.py.py` — UI only; logic lives in lib.
+    Keep the `script.py.py` name: pyRevit at work does not pick up `script.py` (D18).
 - `tests/` — `python -m unittest discover tests` (no Revit needed).
 
 ## Rules

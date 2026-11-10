@@ -52,6 +52,9 @@ Unticked or missing ones keep their local link. Why: at work, some linked models
 **D17 · 2026-11-10 · Discipline codes: ARCH, ELECT, INTR, MECH, PLUMB, STRU, FIRE, TELE.** Replaces D5's list.
 Set at work in `config.py`. Old `INT` file names still read as INTR.
 
+**D18 · 2026-11-10 · Button scripts are named `script.py.py`.** pyRevit at work didn't pick up
+the buttons as `script.py`; with `script.py.py` they work. Don't rename them back. New buttons use the same name.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**
