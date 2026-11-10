@@ -49,7 +49,7 @@ def run(app, job_path, log):
                     m["error"] = None
             except Exception as ex:
                 m["status"] = manifest.FAILED
-                m["error"] = "Upload failed: {0}".format(ex)
+                m["error"] = "Upload failed: {0}: {1}".format(type(ex).__name__, ex)
                 log.error("{0}: {1}".format(m["old_name"], m["error"]))
             manifest.save(job, job_path)
 
@@ -84,7 +84,7 @@ def run(app, job_path, log):
                     m["error"] = None
             except Exception as ex:
                 m["status"] = manifest.FAILED
-                m["error"] = "Relink failed: {0}".format(ex)
+                m["error"] = "Relink failed: {0}: {1}".format(type(ex).__name__, ex)
                 log.error("{0}: {1}".format(m["new_name"], m["error"]))
             manifest.save(job, job_path)
 

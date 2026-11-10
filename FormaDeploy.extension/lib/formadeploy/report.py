@@ -10,7 +10,8 @@ def link_rows(doc):
     rows, problems = [], 0
     for lt in FilteredElementCollector(doc).OfClass(RevitLinkType):
         mp = relink.current_path(doc, lt)
-        shown = relink.visible_path(mp, lt.Name) if mp is not None else lt.Name
+        name = revit_utils.element_name(lt)
+        shown = relink.visible_path(mp, name) if mp is not None else name
         if mp is not None and mp.CloudPath:
             where = "Cloud"
         elif shown.startswith("\\\\"):

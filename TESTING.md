@@ -16,6 +16,15 @@ what was run, what happened, the exact error text, and what to try next.
 
 ---
 
+### 2026-11-10: First run, relink stage
+- Result: partly. Upload ran; relinking failed for each model.
+- Error text: `Relink failed: Name`
+- Cause: in pyRevit IronPython, `RevitLinkType.Name` raises `AttributeError: Name`. The crash happened
+  before any link matching.
+- Fix (unverified): `revit_utils.element_name()` falls back to `Element.Name.__get__` and type-name
+  parameters. A link that can't be read now fails only that link. Errors now include the exception type.
+- Next: pull, then use Resume Job on the same job file (uploads are kept; only relink reruns).
+
 ## Template
 ### YYYY-MM-DD: <what was tested>
 - Revit / pyRevit version:

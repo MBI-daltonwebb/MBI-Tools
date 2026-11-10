@@ -14,6 +14,7 @@ from . import manifest, revit_utils
 RELINK = "relink"
 ALREADY = "already linked"
 SKIP = "skip"
+ERROR = "error"  # couldn't even read the link; counts as a failure
 
 
 class RelinkItem(object):
@@ -51,44 +52,54 @@ def plan(doc, models):
 
     items = []
     for lt in FilteredElementCollector(doc).OfClass(RevitLinkType):
-        mp = current_path(doc, lt)
-        shown = visible_path(mp, lt.Name) if mp is not None else lt.Name
-
-        if lt.IsNestedLink:
-            items.append(RelinkItem(lt, shown, SKIP,
-                                    reason="nested link: fixed when its parent model is relinked"))
-            continue
-
-        target = manifest.match_link(models, shown) or manifest.match_link(models, lt.Name)
-        if target is None:
-            items.append(RelinkItem(lt, shown, SKIP, reason="not part of this deployment"))
-            continue
-
-        cloud = target.get("cloud")
-        if not cloud:
-            items.append(RelinkItem(lt, shown, SKIP, target,
-                                    "{0} isn't uploaded yet".format(target["new_name"])))
-            continue
-        if own_guid and cloud["model_guid"].lower() == own_guid:
-            items.append(RelinkItem(lt, shown, SKIP, target, "points at this model itself"))
-            continue
-
         try:
-            if mp is not None and mp.CloudPath and \
-                    str(mp.GetModelGUID()).lower() == cloud["model_guid"].lower():
-                items.append(RelinkItem(lt, shown, ALREADY, target))
-                continue
-        except Exception:
-            pass
-
-        items.append(RelinkItem(lt, shown, RELINK, target))
+            items.append(_plan_one(doc, lt, models, own_guid))
+        except Exception as ex:
+            name = revit_utils.element_name(lt) or "link {0}".format(lt.Id)
+            items.append(RelinkItem(lt, name, ERROR,
+                                    reason="couldn't read this link ({0}: {1})".format(
+                                        type(ex).__name__, ex)))
     return items
+
+
+def _plan_one(doc, lt, models, own_guid):
+    name = revit_utils.element_name(lt)
+    mp = current_path(doc, lt)
+    shown = visible_path(mp, name) if mp is not None else name
+
+    if lt.IsNestedLink:
+        return RelinkItem(lt, shown, SKIP,
+                          reason="nested link: fixed when its parent model is relinked")
+
+    target = manifest.match_link(models, shown) or (name and manifest.match_link(models, name))
+    if not target:
+        return RelinkItem(lt, shown, SKIP, reason="not part of this deployment")
+
+    cloud = target.get("cloud")
+    if not cloud:
+        return RelinkItem(lt, shown, SKIP, target,
+                          "{0} isn't uploaded yet".format(target["new_name"]))
+    if own_guid and cloud["model_guid"].lower() == own_guid:
+        return RelinkItem(lt, shown, SKIP, target, "points at this model itself")
+
+    try:
+        if mp is not None and mp.CloudPath and \
+                str(mp.GetModelGUID()).lower() == cloud["model_guid"].lower():
+            return RelinkItem(lt, shown, ALREADY, target)
+    except Exception:
+        pass
+
+    return RelinkItem(lt, shown, RELINK, target)
 
 
 def execute(items, region, log):
     """Relink the RELINK items. Returns the number that failed."""
     failed = 0
     for it in items:
+        if it.action == ERROR:
+            failed += 1
+            log.error("  {0}: {1}".format(it.link_name, it.reason))
+            continue
         if it.action != RELINK:
             continue
         cloud = it.target["cloud"]
@@ -105,7 +116,7 @@ def execute(items, region, log):
                 log.error("  {0}: {1}".format(it.link_name, it.result))
         except Exception as ex:
             failed += 1
-            it.result = "failed: {0}".format(ex)
+            it.result = "failed: {0}: {1}".format(type(ex).__name__, ex)
             log.error("  {0}: {1}".format(it.link_name, it.result))
     return failed
 

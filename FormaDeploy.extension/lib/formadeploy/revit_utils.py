@@ -3,10 +3,35 @@
 import os
 
 from System import Guid
-from Autodesk.Revit.DB import (DetachFromCentralOption, ModelPathUtils, OpenOptions,
-                               RelinquishOptions, SynchronizeWithCentralOptions,
-                               TransactWithCentralOptions, WorksetConfiguration,
-                               WorksetConfigurationOption)
+from Autodesk.Revit.DB import (BuiltInParameter, DetachFromCentralOption, Element,
+                               ModelPathUtils, OpenOptions, RelinquishOptions,
+                               SynchronizeWithCentralOptions, TransactWithCentralOptions,
+                               WorksetConfiguration, WorksetConfigurationOption)
+
+
+def element_name(el):
+    """Element name that works in IronPython too.
+
+    In pyRevit's IronPython, `type_element.Name` (e.g. RevitLinkType) raises
+    AttributeError: Name, so fall back to the Element.Name getter, then to
+    the type-name parameters.
+    """
+    try:
+        return el.Name
+    except Exception:
+        pass
+    try:
+        return Element.Name.__get__(el)
+    except Exception:
+        pass
+    for bip in (BuiltInParameter.SYMBOL_NAME_PARAM, BuiltInParameter.ALL_MODEL_TYPE_NAME):
+        try:
+            p = el.get_Parameter(bip)
+            if p is not None and p.AsString():
+                return p.AsString()
+        except Exception:
+            pass
+    return ""
 
 
 def region_value(region):
