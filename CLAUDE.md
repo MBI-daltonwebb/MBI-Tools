@@ -1,0 +1,28 @@
+# Firm scripts
+
+Revit/BIM automation for the firm, built as pyRevit extensions. Developed at home,
+tested at work in Revit.
+
+## Start here
+- TASKS.md: what's next. Tick items off and add new ones as you go.
+- DECISIONS.md: settled choices. Don't change them silently; add a new entry that replaces the old one.
+- TESTING.md: results from work, newest first. Read the latest entry before changing code.
+
+## Layout
+- `FormaDeploy.extension/` — pyRevit extension: deploy local linked models to Forma as
+  workshared cloud models, rename, relink. Design in PLAN.md, usage in README.md.
+  - `lib/formadeploy/` — `config naming manifest aps log` are pure Python (unit-tested);
+    `revit_utils audit deploy relink report runner` use the Revit API.
+  - `Forma Deploy.tab/Deploy.panel/*.pushbutton/script.py` — UI only; logic lives in lib.
+- `tests/` — `python -m unittest discover tests` (no Revit needed).
+
+## Rules
+- Code must run in pyRevit IronPython 2.7 AND CPython 3: no f-strings, use `.format()`,
+  `io.open(..., encoding="utf-8")`, import .NET (`clr`) inside functions in pure modules.
+- Keep the Revit API out of pure modules so they stay testable.
+- New tool = new `<Name>.extension/` or a new button; shared code in its `lib/`.
+- Never commit `.rvt` files, `_forma_deploy_job.json`, logs, or APS credentials.
+- Names: `PN######_NAME[_BUILDING]_YEAR_DISC`; YEAR = Revit version; DISC in
+  ARCH/ELECT/INT/MECH/PLUMB; buildings are free-form names entered per job.
+- Things that can only be confirmed in Revit are marked unverified in TESTING.md;
+  don't claim they work until a test entry says so.

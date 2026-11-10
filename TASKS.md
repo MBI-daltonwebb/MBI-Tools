@@ -1,0 +1,33 @@
+# Tasks
+
+Tag: `[work]` needs Revit or the office · `[home]` planning/building · `[you]` a decision only you can make.
+Move items to Done with the date. Big decisions go in DECISIONS.md.
+
+## Now
+- [ ] [work] Clone the repo and add it as a pyRevit custom extension folder
+- [ ] [work] Set `HUB_ID` in `FormaDeploy.extension/lib/formadeploy/config.py`
+- [ ] [work] SANDBOX test run: work through the open checks in TESTING.md and log the results
+
+## Next
+- [ ] [home] Fix whatever the SANDBOX run turns up
+- [ ] [you] Multi-building job with a model that has no building: stop the run (current) or just warn?
+- [ ] [you] Replace the popup chain with one Deploy window? (Decide after using the popups)
+- [ ] [home] Button icons (32×32 `icon.png` per button)
+- [ ] [work] Ask IT/ACC admin about an APS app (needed for the "folder path" option)
+- [ ] [home] Check whether Design Automation for Revit can do `SaveAsCloudModel` (needed before proposing a Clarity trigger)
+
+## Backlog: script ideas
+- Link health across all models in a folder (not just the open one)
+- Coordinate drift check (links that moved or had their coordinates reset)
+- Standard worksets setup; move links/grids/levels onto them
+- Project info filler from the job file
+- Grids/levels copy-monitor from ARCH into consultant models
+- Model health dashboard (warnings, size, CAD imports, in-place families) → Power BI
+- Local cloud cache cleaner
+- Relink after a model is moved or renamed in Forma (by GUID via APS)
+- Batch NWC/IFC export from cloud models
+- Archive back to local for closeout
+
+## Done
+- 2026-11-09 · Forma Deploy v1: Deploy, Resume, Relink Active, Link Health; multi-building; 36 unit tests
+- 2026-11-10 · GitHub repo, CLAUDE.md, TESTING.md, TASKS.md, DECISIONS.md

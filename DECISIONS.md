@@ -1,0 +1,53 @@
+# Decisions
+
+Settled choices, so they aren't argued again. To change one, add a new entry that
+replaces it (e.g. "Replaces D4"), and mark the old entry "Replaced by D18". Newest at the bottom.
+
+## Forma Deploy
+
+**D1 · 2026-11-09 · pyRevit (Python).** Code runs in both IronPython 2.7 and CPython 3.
+Why: quick to change and easy to deploy to one Digital Delivery Lead.
+
+**D2 · 2026-11-09 · The tools never create Forma folders.** They only find existing ones.
+Why: the ERP (Clarity) automation owns the folder structure.
+
+**D3 · 2026-11-09 · Run by one Digital Delivery Lead, with a preview before any upload.**
+Why: controlled rollout; mistakes are caught before anything reaches Forma.
+
+**D4 · 2026-11-09 · Hub ID is hard-coded in `config.py`.** Region is US.
+
+**D5 · 2026-11-09 · Naming: `PN######_NAME[_BUILDING]_YEAR_DISC`.** DISC is one of
+ARCH, ELECT, INT, MECH, PLUMB. Old and new names share the discipline, which is the matching key.
+
+**D6 · 2026-11-09 · YEAR = Revit version, taken from the running Revit.** Older models
+upgrade on open; a newer model blocks the run.
+
+**D7 · 2026-11-09 · Two phases: upload everything, then relink everything.**
+Why: it doesn't matter who links whom, and circular links are fine.
+
+**D8 · 2026-11-09 · Relink in place with `RevitLinkType.LoadFrom`.** It keeps placement,
+overrides and attachment/overlay type.
+
+**D9 · 2026-11-09 · Verify cloud worksharing after every upload, and fail loudly.**
+Why: the old tool left models that looked like cloud models with worksets but weren't workshared.
+
+**D10 · 2026-11-09 · A job file is the single record of a run.** It's saved after every
+model, so Resume never redoes work. The core logic has no UI, so a Clarity trigger could drive it later.
+
+**D11 · 2026-11-09 · Link matching goes by exact path, then by name (discipline + building
++ project number).** If a link could match more than one model, it's left alone; never guess.
+
+**D12 · 2026-11-09 · Folder from a pasted Forma link by default.** The APS
+"project + folder path" option works once an APS app is approved.
+
+**D13 · 2026-11-09 · Multi-building: optional, free-form building names entered per job.**
+Names go after the project name, with letters, numbers and hyphens. Each building gets its own
+Forma folder, all in one Forma project. A single-building job asks for no building at all.
+
+## Repo and workflow
+
+**D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**
+Plan and build at home; test in Revit at work.
+
+**D15 · 2026-11-10 · Project context lives in the repo** (CLAUDE.md, TASKS.md, DECISIONS.md,
+TESTING.md), kept short. Why: the work CLI is billed by tokens and has no home-session memory.

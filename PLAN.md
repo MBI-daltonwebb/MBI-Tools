@@ -43,26 +43,7 @@ Parse rule (project name may contain underscores, so the middle is greedy):
    and attachment/overlay type. Sync with central.
 6. **Verify** — link health report: no remaining local/UNC paths, no "Not Found" links.
 
-## Decided
-- Platform: **pyRevit** (`FormaDeploy.extension`).
-- `YEAR` = Revit version. New names take the running Revit's version, and older models upgrade on open.
-- Region: **US**.
-- The old tool's problem: models showed as cloud models with worksets but weren't actually workshared
-  in the cloud. Every upload is now checked, fixed where possible, and confirmed with a sync.
-
-- Multi-building: optional building name after the project name
-  (`PN123456_SANDBOX_LIBRARY_2025_ARCH`). Buildings go by their actual names, so there's
-  no pattern: the Digital Delivery Lead enters the job's building names, and only those
-  are recognised in file names. Each building has its own Forma folder. Old names may
-  not include the building, so the lead assigns models to buildings (pre-filled from
-  names or subfolders). Links match by path first.
-
-## Open questions
-- Real hub ID (set `HUB_ID` in config).
-- APS app approval (client ID + Custom Integration in ACC admin). Until then, use the paste-link option.
-- Whether `SaveAsCloudModel` wants `.rvt` on the name (check on the first SANDBOX run).
-
-## Later scripts (backlog)
-Link health report, coordinate drift check, standard worksets, project info filler, grids/levels
-copy-monitor, model health dashboard, local cache cleaner, relink after a move/rename, batch NWC/IFC export,
-archive back to local.
+## Decisions, tasks and test results
+- Decisions: [DECISIONS.md](DECISIONS.md)
+- Open work, open questions and the script backlog: [TASKS.md](TASKS.md)
+- What's been confirmed in Revit: [TESTING.md](TESTING.md)
