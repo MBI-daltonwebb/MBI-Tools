@@ -8,7 +8,7 @@ replaces it (e.g. "Replaces D4"), and mark the old entry "Replaced by D18". Newe
 **D1 · 2026-11-09 · pyRevit (Python).** Code runs in both IronPython 2.7 and CPython 3.
 Why: quick to change and easy to deploy to one Digital Delivery Lead.
 
-**D2 · 2026-11-09 · The tools never create Forma folders.** They only find existing ones.
+**D2 · 2026-11-09 · The tools never create Forma folders.** They only find existing ones. Replaced by D24.
 Why: the ERP (Clarity) automation owns the folder structure.
 
 **D3 · 2026-11-09 · Run by one Digital Delivery Lead, with a preview before any upload.**
@@ -74,6 +74,11 @@ for every other discipline; links go on their LINK_ workset (Link Models too).
 **D23 · 2026-11-11 · One source model can be deployed to several buildings.** Adds to D13.
 Each building's list starts with every model; each tick becomes its own cloud model. Links
 prefer the model in the host's own building. Why: buildings are often set up from the same models.
+
+**D24 · 2026-11-11 · Deploy can create a Forma folder per building.** Replaces D2. For a
+multi-building job the DDL picks one parent folder; a subfolder named after each building is
+reused if it exists, otherwise created after the preview is confirmed. Needs the APS app with
+the data:create scope. Picking existing folders still works. Other folders are never created.
 
 ## Repo and workflow
 

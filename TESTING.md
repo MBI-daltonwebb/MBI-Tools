@@ -11,6 +11,8 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Older-version model upgrades and uploads
 - [ ] Resume Job after a stopped run doesn't re-upload
 - [ ] Multi-building: models go to the right building folder; cross-building links relink
+- [ ] Create building folders: subfolders appear under the parent; existing ones are reused
+      (needs the APS app with data:create; 2-legged folder creation in ACC is unverified)
 - [ ] Multi-building: one model ticked for two buildings uploads twice; each copy links its own building
 - [ ] pyRevit `TemplateListItem` pre-ticking works in the building picker
 - [ ] Deploy model picker: unticked models aren't uploaded; links to them stay local

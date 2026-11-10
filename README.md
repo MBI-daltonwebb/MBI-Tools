@@ -72,6 +72,9 @@ Templates (`.rte`) can't be workshared or linked, so they're only a starting poi
    to at least one building. A summary shows what goes where before you continue.
    Links go to the model in the host's own building.
 4. Paste one Forma folder link per building. All the folders must be in the same Forma project.
+   Or pick **Create a folder per building**: choose one parent folder and Deploy makes a
+   subfolder per building inside it (existing ones are reused), after you confirm the
+   preview. Needs the APS credentials file and the app's data:create access.
 5. New names become `PN123456_SANDBOX_LIBRARY_2025_ARCH`, and each model uploads to its building's folder.
 
 The source folder can hold all models directly, or one subfolder per building.

@@ -14,7 +14,8 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [you] Multi-building job with a model that has no building: stop the run (current) or just warn?
 - [ ] [you] Replace the popup chain with one Deploy window? (Decide after using the popups)
 - [ ] [you] Create Models: multi-building projects (a set of models per building)?
-- [ ] [work] Ask IT/ACC admin about an APS app (needed for the "folder path" option)
+- [ ] [work] Ask IT/ACC admin about an APS app with data:read + data:create (needed for the
+      "folder path" option and for creating building folders)
 - [ ] [home] Check whether Design Automation for Revit can do `SaveAsCloudModel` (needed before proposing a Clarity trigger)
 
 ## Backlog: script ideas

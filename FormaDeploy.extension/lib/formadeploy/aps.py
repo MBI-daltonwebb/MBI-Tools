@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Autodesk Platform Services (APS) helpers for finding an EXISTING ACC folder.
+"""Autodesk Platform Services (APS) helpers for ACC folders.
 
-Two ways to get the folder URN that SaveAsCloudModel needs:
+Building folders can be created under a parent folder (create_folder, D24);
+that needs the APS app's data:create scope. Ways to get a folder URN:
   1. parse_acc_url(): the user pastes the folder's address from Forma Docs.
      No setup needed.
   2. resolve_folder(): walk a path like "Project Files/01 WIP/Revit" with
@@ -82,6 +83,21 @@ def find_child(items, name):
     return None
 
 
+def folder_body(name, parent_urn):
+    """JSON:API body for creating an ACC folder under parent_urn."""
+    return json.dumps({
+        "jsonapi": {"version": "1.0"},
+        "data": {
+            "type": "folders",
+            "attributes": {
+                "name": name,
+                "extension": {"type": "folders:autodesk.bim360:Folder", "version": "1.0"},
+            },
+            "relationships": {"parent": {"data": {"type": "folders", "id": parent_urn}}},
+        },
+    })
+
+
 def _not_found(name, parent, items):
     names = sorted(item_name(i) for i in items)
     return "Folder '{0}' not found in {1}. Folders there: {2}".format(
@@ -135,11 +151,11 @@ def load_credentials(path=None):
         raise ApsError("{0} needs both client_id and client_secret.".format(path))
 
 
-def get_token(client_id, client_secret):
+def get_token(client_id, client_secret, scopes=("data:read",)):
     raw = "{0}:{1}".format(client_id, client_secret).encode("utf-8")
     basic = base64.b64encode(raw).decode("ascii")
     data = _request("POST", BASE_URL + "/authentication/v2/token",
-                    body="grant_type=client_credentials&scope=data:read",
+                    body="grant_type=client_credentials&scope=" + quote(" ".join(scopes)),
                     headers={"Authorization": "Basic " + basic,
                              "Content-Type": "application/x-www-form-urlencoded"})
     return data["access_token"]
@@ -155,8 +171,25 @@ def _child_folders(project_id, folder_id, token):
         url = ((page.get("links") or {}).get("next") or {}).get("href")
 
 
+def find_child_folder(project_id, parent_urn, name, token):
+    """URN of the subfolder called name (case-insensitive), or None."""
+    hit = find_child(list(_child_folders(project_id, parent_urn, token)), name)
+    return hit["id"] if hit else None
+
+
+def create_folder(project_id, parent_urn, name, token):
+    """Create a subfolder; returns its URN. Token needs the data:create scope."""
+    url = "{0}/data/v1/projects/{1}/folders".format(BASE_URL, with_b(project_id))
+    data = _request("POST", url, token, body=folder_body(name, parent_urn),
+                    headers={"Content-Type": "application/vnd.api+json"})
+    try:
+        return data["data"]["id"]
+    except (KeyError, TypeError):
+        raise ApsError("Folder '{0}' was created but no ID came back: {1}".format(name, data))
+
+
 def resolve_folder(project_id, folder_path, token, hub_id=None):
-    """'Project Files/01 WIP/Revit' -> folder URN. Never creates folders."""
+    """'Project Files/01 WIP/Revit' -> folder URN. Doesn't create folders."""
     parts = split_path(folder_path)
     if not parts:
         raise ApsError("The folder path is empty.")

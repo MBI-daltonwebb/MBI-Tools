@@ -367,6 +367,16 @@ class TemplateTests(unittest.TestCase):
 class ApsTests(unittest.TestCase):
     GUID = "2fd5a1b2-1111-2222-3333-444455556666"
 
+    def test_folder_body(self):
+        import json
+        body = json.loads(aps.folder_body("LIBRARY", "urn:adsk.wipprod:fs.folder:co.abc"))
+        self.assertEqual(body["data"]["type"], "folders")
+        self.assertEqual(body["data"]["attributes"]["name"], "LIBRARY")
+        self.assertEqual(body["data"]["attributes"]["extension"]["type"],
+                         "folders:autodesk.bim360:Folder")
+        self.assertEqual(body["data"]["relationships"]["parent"]["data"]["id"],
+                         "urn:adsk.wipprod:fs.folder:co.abc")
+
     def test_parse_acc_url(self):
         url = ("https://acc.autodesk.com/docs/files/projects/" + self.GUID +
                "?folderUrn=urn%3Aadsk.wipprod%3Afs.folder%3Aco.AbC-123_x&viewModel=detail&moduleId=folders")
