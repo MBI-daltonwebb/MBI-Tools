@@ -44,6 +44,10 @@ model, so Resume never redoes work. The core logic has no UI, so a Clarity trigg
 Names go after the project name, with letters, numbers and hyphens. Each building gets its own
 Forma folder, all in one Forma project. A single-building job asks for no building at all.
 
+**D16 · 2026-11-10 · Linked models outside the source folder can be added to the job.**
+Deploy lists them and the DDL ticks which ones to deploy; models named in the firm format are pre-ticked.
+Unticked or missing ones keep their local link. Why: at work, some linked models weren't in the folder.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**

@@ -12,6 +12,7 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Resume Job after a stopped run doesn't re-upload
 - [ ] Multi-building: models go to the right building folder; cross-building links relink
 - [ ] pyRevit `TemplateListItem` pre-ticking works in the building picker
+- [ ] Linked models outside the folder: the list appears, ticked ones upload and relink, unticked ones keep their local link
 
 ---
 

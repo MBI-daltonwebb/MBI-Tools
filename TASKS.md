@@ -10,6 +10,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 
 ## Next
 - [ ] [home] Fix whatever the SANDBOX run turns up
+- [ ] [you] Blocked models in the preview: keep the hard stop, or offer "skip them and deploy the rest"?
 - [ ] [you] Multi-building job with a model that has no building: stop the run (current) or just warn?
 - [ ] [you] Replace the popup chain with one Deploy window? (Decide after using the popups)
 - [ ] [home] Button icons (32×32 `icon.png` per button)
@@ -31,3 +32,4 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 ## Done
 - 2026-11-09 · Forma Deploy v1: Deploy, Resume, Relink Active, Link Health; multi-building; 36 unit tests
 - 2026-11-10 · GitHub repo, CLAUDE.md, TESTING.md, TASKS.md, DECISIONS.md
+- 2026-11-10 · Deploy offers to add linked models that live outside the source folder (D16)
