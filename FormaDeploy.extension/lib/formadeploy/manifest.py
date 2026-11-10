@@ -1,0 +1,225 @@
+# -*- coding: utf-8 -*-
+"""The job file: the one record of a deployment. Pure Python; unit-tested.
+
+The job is written after every model, so a crashed or cancelled run can be
+resumed: uploaded models are not uploaded twice, and relinking picks up
+where it stopped.
+
+Each model has a key: its discipline, or building/discipline on
+multi-building projects (e.g. "BLDA/ARCH"). Each building has its own Forma
+folder in job["folders"]; "" is the folder for models without a building.
+"""
+import datetime
+import io
+import json
+import ntpath
+import os
+
+from . import config, naming
+
+JOB_VERSION = 2
+
+PENDING = "pending"      # not uploaded yet
+UPLOADED = "uploaded"    # in the cloud, links not repointed yet
+RELINKED = "relinked"    # done
+FAILED = "failed"        # see "error"; has "cloud" if the upload worked
+
+
+def folder_entry(project_id, folder_urn, label):
+    return {"project_id": project_id, "folder_urn": folder_urn, "label": label}
+
+
+def new_job(source_folder, folders, new_pn, new_name, new_year, hub_id=None, region=None):
+    """folders: {building code or "": folder_entry(...)}"""
+    return {
+        "version": JOB_VERSION,
+        "created": datetime.datetime.now().isoformat(),
+        "hub_id": hub_id or config.HUB_ID,
+        "region": region or config.REGION,
+        "folders": folders,
+        "source_folder": source_folder,
+        "new": {"pn": new_pn, "name": new_name, "year": str(new_year)},
+        "models": [],
+    }
+
+
+def folder_for(job, model):
+    entry = job["folders"].get(model.get("bldg") or "")
+    if entry is None:
+        raise KeyError("No Forma folder for building '{0}'.".format(model.get("bldg") or "(none)"))
+    return entry
+
+
+def missing_folders(job):
+    """Building codes used by models that have no Forma folder."""
+    needed = set(m.get("bldg") or "" for m in job["models"])
+    return sorted(b for b in needed if b not in job["folders"])
+
+
+def _version_int(value):
+    try:
+        return int(str(value).strip()[:4])
+    except (TypeError, ValueError):
+        return None
+
+
+def _norm(path):
+    return ntpath.normcase(ntpath.normpath(path or ""))
+
+
+def build_models(audited, new_pn, new_name, new_year, app_version=None, buildings=None):
+    """Turn audit results into job entries.
+
+    audited: [{"path", "version", "workshared", "links": [path, ...],
+               "bldg": optional building name assigned by the user}]
+    buildings: the job's building names. Defaults to the assigned ones. Used
+    to recognise a building in old names; if "bldg" is missing, the building
+    is read from the old name (if any).
+    Returns (models, blocking, warnings). Don't run if blocking isn't empty.
+    """
+    models, blocking, warnings = [], [], []
+    by_key = {}
+    host_ver = _version_int(app_version)
+    known = list(buildings or []) + [a["bldg"] for a in audited if a.get("bldg")]
+
+    for a in audited:
+        fname = ntpath.basename(a["path"])
+        parsed = naming.parse(a["path"], known)
+        if parsed is None:
+            blocking.append("{0}: name isn't PN######_NAME[_BLDG]_YEAR_DISC with a known "
+                            "discipline ({1}).".format(fname, ", ".join(config.DISCIPLINES)))
+            continue
+        if parsed.junk:
+            warnings.append("{0}: ignoring suffix '{1}'.".format(fname, "_".join(parsed.junk)))
+
+        src_ver = _version_int(a.get("version"))
+        if host_ver and src_ver:
+            if src_ver > host_ver:
+                blocking.append("{0} is Revit {1}; this is Revit {2}. Run it in Revit {1} "
+                                "or newer.".format(fname, src_ver, host_ver))
+            elif src_ver < host_ver:
+                warnings.append("{0} will be upgraded from Revit {1} to {2}.".format(
+                    fname, src_ver, host_ver))
+
+        bldg = naming.clean_building(a["bldg"] if "bldg" in a else parsed.bldg)
+        try:
+            new_model_name = naming.build_name(new_pn, new_name, new_year, parsed.disc, bldg)
+        except naming.InvalidNameError as ex:
+            blocking.append("{0}: {1}".format(fname, ex))
+            continue
+
+        key = naming.model_key(bldg, parsed.disc)
+        entry = {
+            "key": key,
+            "disc": parsed.disc,
+            "bldg": bldg,
+            "source_path": a["path"],
+            "old_name": naming.base_name(a["path"]),
+            "old_pn": parsed.pn,
+            "old_bldg": parsed.bldg,
+            "new_pn": new_pn,
+            "new_name": new_model_name,
+            "source_version": a.get("version"),
+            "workshared": bool(a.get("workshared")),
+            "links": [{"path": p} for p in a.get("links", [])],
+            "status": PENDING,
+            "cloud": None,
+            "error": None,
+        }
+        by_key.setdefault(key, []).append(fname)
+        models.append(entry)
+
+    for key in sorted(by_key):
+        if len(by_key[key]) > 1:
+            blocking.append("More than one {0} model: {1}. Keep one per discipline per "
+                            "building.".format(key, ", ".join(by_key[key])))
+
+    with_bldg = [m for m in models if m["bldg"]]
+    if with_bldg and len(with_bldg) != len(models):
+        names = ", ".join(m["old_name"] for m in models if not m["bldg"])
+        warnings.append("Some models have a building code and some don't ({0}). Check that's "
+                        "intended.".format(names))
+
+    for m in models:
+        host = m["old_name"]
+        for link in m["links"]:
+            lname = ntpath.basename(link["path"])
+            target = match_link(models, link["path"])
+            link["key"] = target["key"] if target else None
+            if target is None:
+                warnings.append("{0}: link '{1}' isn't part of this deployment (or matches more "
+                                "than one model); it will be left as is.".format(host, lname))
+            elif target is m:
+                warnings.append("{0} links itself; that link will be left as is.".format(host))
+                link["key"] = None
+
+    return models, blocking, warnings
+
+
+def match_link(models, link_path):
+    """Find the job model a link should point to, or None.
+
+    1. Exact source path: the most reliable, and the only way to tell apart
+       same-named models from different building folders.
+    2. Name: discipline, building and project number must match the model's
+       old identity or its new one. Stops a link to another project's (or
+       another building's) model being repointed to ours.
+    More than one name match counts as no match: never guess.
+    """
+    target = _norm(link_path)
+    for m in models:
+        if _norm(m["source_path"]) == target:
+            return m
+
+    known = [m.get("bldg") for m in models] + [m.get("old_bldg") for m in models]
+    parsed = naming.parse(link_path, known)
+    if parsed is None:
+        return None
+    hits = []
+    for m in models:
+        if m.get("disc", m["key"]) != parsed.disc:
+            continue
+        old = (m.get("old_pn"), m.get("old_bldg", ""))
+        new = (m.get("new_pn"), m.get("bldg", ""))
+        if (parsed.pn, parsed.bldg) in (old, new):
+            hits.append(m)
+    return hits[0] if len(hits) == 1 else None
+
+
+def save(job, path):
+    text = json.dumps(job, indent=2, sort_keys=True)
+    if not isinstance(text, type(u"")):
+        text = text.decode("utf-8")
+    tmp = path + ".tmp"
+    with io.open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    if os.path.exists(path):
+        os.remove(path)
+    os.rename(tmp, path)
+
+
+def _migrate_v1(job):
+    job["folders"] = {"": folder_entry(job.pop("project_id"), job.pop("folder_urn"),
+                                       job.pop("folder_label", ""))}
+    for m in job["models"]:
+        m.setdefault("disc", m["key"])
+        m.setdefault("bldg", "")
+        m.setdefault("old_bldg", "")
+    job["version"] = 2
+    return job
+
+
+def load(path):
+    with io.open(path, "r", encoding="utf-8") as f:
+        job = json.loads(f.read())
+    if job.get("version") == 1:
+        job = _migrate_v1(job)
+    if job.get("version") != JOB_VERSION:
+        raise ValueError("Job file version {0} isn't supported (expected {1}).".format(
+            job.get("version"), JOB_VERSION))
+    return job
+
+
+def summary_rows(job):
+    return [[m["old_name"], m["key"], m["new_name"], m["status"], m.get("error") or ""]
+            for m in job["models"]]

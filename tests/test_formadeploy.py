@@ -1,0 +1,264 @@
+# -*- coding: utf-8 -*-
+"""Tests for the pure-Python modules (no Revit needed).
+
+Run from the Firm scripts folder:  python -m unittest discover tests
+"""
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "FormaDeploy.extension", "lib"))
+
+from formadeploy import aps, manifest, naming  # noqa: E402
+
+
+class NamingTests(unittest.TestCase):
+    def test_parses_standard_name(self):
+        p = naming.parse(r"C:\Proj\PN123456_SANDBOX_2025_ARCH.rvt")
+        self.assertEqual((p.pn, p.name, p.year, p.disc, p.junk),
+                         ("123456", "SANDBOX", "2025", "ARCH", []))
+
+    def test_all_disciplines(self):
+        for d in ("ARCH", "ELECT", "INT", "MECH", "PLUMB"):
+            self.assertEqual(naming.parse("PN123456_SANDBOX_2025_" + d).disc, d)
+
+    def test_name_with_underscores_and_discipline_word(self):
+        p = naming.parse("PN123456_MECH_PLANT_ROOM_2024_ELECT.rvt")
+        self.assertEqual((p.name, p.year, p.disc), ("MECH_PLANT_ROOM", "2024", "ELECT"))
+
+    def test_junk_suffix_ignored(self):
+        p = naming.parse("PN123456_SANDBOX_2025_ARCH_Central_jsmith.rvt")
+        self.assertEqual(p.disc, "ARCH")
+        self.assertEqual(p.junk, ["Central", "jsmith"])
+
+    def test_alias_and_case(self):
+        self.assertEqual(naming.parse("pn123456_Sandbox_2025_elec").disc, "ELECT")
+
+    def test_cloud_path(self):
+        p = naming.parse("Autodesk Docs://Proj/PN123456_SANDBOX_2025_PLUMB.rvt")
+        self.assertEqual(p.disc, "PLUMB")
+
+    def test_rejects_bad_names(self):
+        for bad in ("SANDBOX_ARCH.rvt", "PN12345_SANDBOX_2025_ARCH", "PN123456_SANDBOX_ARCH",
+                    "PN123456_SANDBOX_2025_STRUCT", "PN123456_2025_ARCH"):
+            self.assertIsNone(naming.parse(bad), bad)
+
+    def test_backup_detection(self):
+        self.assertTrue(naming.is_backup_file("PN123456_SANDBOX_2025_ARCH.0003.rvt"))
+        self.assertFalse(naming.is_backup_file("PN123456_SANDBOX_2025_ARCH.rvt"))
+
+    def test_build_name(self):
+        self.assertEqual(naming.build_name("654321", "NEWJOB", "2025", "MECH"),
+                         "PN654321_NEWJOB_2025_MECH")
+
+    def test_build_name_validation(self):
+        with self.assertRaises(naming.InvalidNameError):
+            naming.build_name("12345", "NEWJOB", "2025", "MECH")
+        with self.assertRaises(naming.InvalidNameError):
+            naming.build_name("123456", "NEW JOB", "2025", "MECH")
+        with self.assertRaises(naming.InvalidNameError):
+            naming.build_name("123456", "NEWJOB", "2025", "STRUCT")
+
+    def test_clean_pn(self):
+        self.assertEqual(naming.clean_pn(" pn123456 "), "123456")
+
+
+def _audit(name, links=(), version="2025"):
+    return {"path": "C:\\src\\" + name + ".rvt", "version": version, "workshared": True,
+            "links": ["C:\\src\\" + l + ".rvt" for l in links]}
+
+
+class ManifestTests(unittest.TestCase):
+    def setUp(self):
+        self.audited = [
+            _audit("PN000001_TEMPLATE_2024_ARCH", ["PN000001_TEMPLATE_2024_MECH",
+                                                  "PN999999_OTHERJOB_2024_ARCH"], "2024"),
+            _audit("PN000001_TEMPLATE_2024_MECH", ["PN000001_TEMPLATE_2024_ARCH"], "2024"),
+        ]
+
+    def test_builds_new_names_and_links(self):
+        models, blocking, warnings = manifest.build_models(
+            self.audited, "123456", "SANDBOX", "2025", app_version="2025")
+        self.assertEqual(blocking, [])
+        self.assertEqual([m["new_name"] for m in models],
+                         ["PN123456_SANDBOX_2025_ARCH", "PN123456_SANDBOX_2025_MECH"])
+        self.assertEqual(models[0]["links"][0]["key"], "MECH")
+        # Another project's ARCH must not be matched to ours.
+        self.assertIsNone(models[0]["links"][1]["key"])
+        self.assertTrue(any("upgraded from Revit 2024 to 2025" in w for w in warnings))
+        self.assertTrue(any("OTHERJOB" in w for w in warnings))
+
+    def test_newer_version_blocks(self):
+        audited = [_audit("PN000001_TEMPLATE_2026_ARCH", version="2026")]
+        _, blocking, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025", "2025")
+        self.assertTrue(any("Revit 2026" in b for b in blocking))
+
+    def test_duplicate_discipline_blocks(self):
+        audited = [_audit("PN000001_TEMPLATE_2025_ARCH"), _audit("PN000001_TEMPLATE_2025_ARCH_old")]
+        _, blocking, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025", "2025")
+        self.assertTrue(any("More than one ARCH" in b for b in blocking))
+
+    def test_unparseable_blocks(self):
+        _, blocking, _ = manifest.build_models([_audit("Random_Model")], "123456", "SANDBOX", "2025")
+        self.assertEqual(len(blocking), 1)
+
+    def test_match_link_old_and_new_pn(self):
+        models, _, _ = manifest.build_models(self.audited, "123456", "SANDBOX", "2025", "2025")
+        self.assertEqual(manifest.match_link(models, "PN000001_TEMPLATE_2024_MECH.rvt")["key"], "MECH")
+        self.assertEqual(manifest.match_link(models, "PN123456_SANDBOX_2025_MECH.rvt")["key"], "MECH")
+        self.assertIsNone(manifest.match_link(models, "PN555555_X_2025_MECH.rvt"))
+
+    def test_save_and_load_roundtrip(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            path = os.path.join(tmp, "job.json")
+            job = manifest.new_job(tmp, {"": manifest.folder_entry("pid", "urn:x", "label")},
+                                   "123456", "SANDBOX", "2025", hub_id="b.hub")
+            job["models"], _, _ = manifest.build_models(self.audited, "123456", "SANDBOX", "2025")
+            manifest.save(job, path)
+            manifest.save(job, path)  # overwrite works
+            self.assertEqual(manifest.load(path), job)
+        finally:
+            shutil.rmtree(tmp)
+
+
+class BuildingTests(unittest.TestCase):
+    def test_parse_with_known_building(self):
+        p = naming.parse("PN123456_SANDBOX_LIBRARY_2025_ARCH.rvt", ["Library", "GYM"])
+        self.assertEqual((p.name, p.bldg, p.disc, p.key),
+                         ("SANDBOX", "LIBRARY", "ARCH", "LIBRARY/ARCH"))
+
+    def test_unknown_word_stays_in_name(self):
+        # Without the job's building list, LIBRARY is just part of the project name.
+        p = naming.parse("PN123456_SANDBOX_LIBRARY_2025_ARCH.rvt")
+        self.assertEqual((p.name, p.bldg), ("SANDBOX_LIBRARY", ""))
+        p = naming.parse("PN123456_SANDBOX_PHASE2_2025_ARCH", ["LIBRARY"])
+        self.assertEqual((p.name, p.bldg), ("SANDBOX_PHASE2", ""))
+
+    def test_parse_without_building(self):
+        p = naming.parse("PN123456_SANDBOX_2025_ARCH.rvt", ["LIBRARY"])
+        self.assertEqual((p.bldg, p.key), ("", "ARCH"))
+
+    def test_hyphenated_building(self):
+        p = naming.parse("PN123456_SANDBOX_NORTH-TOWER_2025_MECH", ["NORTH-TOWER"])
+        self.assertEqual(p.bldg, "NORTH-TOWER")
+
+    def test_clean_building(self):
+        self.assertEqual(naming.clean_building(" North Tower "), "NORTH-TOWER")
+
+    def test_validate_building(self):
+        for ok in ("LIBRARY", "GYM", "NORTH-TOWER", "B1"):
+            self.assertIsNone(naming.validate_building(ok), ok)
+        for bad in ("NORTH_TOWER", "LIB/RARY", "ARCH", "2025", "-X", "A" * 21):
+            self.assertIsNotNone(naming.validate_building(bad), bad)
+
+    def test_build_name_with_building(self):
+        self.assertEqual(naming.build_name("123456", "SANDBOX", "2025", "ARCH", "north tower"),
+                         "PN123456_SANDBOX_NORTH-TOWER_2025_ARCH")
+        with self.assertRaises(naming.InvalidNameError):
+            naming.build_name("123456", "SANDBOX", "2025", "ARCH", "NORTH_TOWER")
+
+    def test_name_ending_in_building_rejected(self):
+        self.assertTrue(naming.validate_parts("123456", "SANDBOX_GYM", "2025", ["GYM"]))
+        self.assertFalse(naming.validate_parts("123456", "SANDBOX_GYM", "2025", ["LIBRARY"]))
+
+    def _two_buildings(self):
+        # Old names have NO building; models sit in per-building subfolders
+        # with identical file names. Only the path tells them apart.
+        a = "C:\\src\\BLDA\\PN000001_TEMPLATE_2024_ARCH.rvt"
+        b = "C:\\src\\BLDB\\PN000001_TEMPLATE_2024_ARCH.rvt"
+        return [
+            {"path": a, "version": "2025", "workshared": True, "links": [b], "bldg": "BLDA"},
+            {"path": b, "version": "2025", "workshared": True, "links": [a], "bldg": "BLDB"},
+        ]
+
+    def test_same_discipline_different_buildings_ok(self):
+        models, blocking, _ = manifest.build_models(self._two_buildings(), "123456", "SANDBOX", "2025")
+        self.assertEqual(blocking, [])
+        self.assertEqual([m["new_name"] for m in models],
+                         ["PN123456_SANDBOX_BLDA_2025_ARCH", "PN123456_SANDBOX_BLDB_2025_ARCH"])
+        self.assertEqual(models[0]["links"][0]["key"], "BLDB/ARCH")
+        self.assertEqual(models[1]["links"][0]["key"], "BLDA/ARCH")
+
+    def test_ambiguous_name_match_returns_none(self):
+        models, _, _ = manifest.build_models(self._two_buildings(), "123456", "SANDBOX", "2025")
+        # Same old name, no path match: can't tell which building, so don't guess.
+        self.assertIsNone(manifest.match_link(models, "D:\\elsewhere\\PN000001_TEMPLATE_2024_ARCH.rvt"))
+        # New names carry the building, so they're unambiguous.
+        self.assertEqual(manifest.match_link(models, "PN123456_SANDBOX_BLDB_2025_ARCH.rvt")["bldg"], "BLDB")
+
+    def test_duplicate_within_building_blocks(self):
+        audited = self._two_buildings()
+        audited[1]["bldg"] = "BLDA"
+        _, blocking, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025")
+        self.assertTrue(any("More than one BLDA/ARCH" in b for b in blocking))
+
+    def test_building_read_from_old_name_when_not_assigned(self):
+        audited = [_audit("PN000001_TEMPLATE_LIBRARY_2024_ARCH")]
+        models, _, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025",
+                                             buildings=["LIBRARY"])
+        self.assertEqual(models[0]["new_name"], "PN123456_SANDBOX_LIBRARY_2025_ARCH")
+        self.assertEqual(models[0]["old_bldg"], "LIBRARY")
+
+    def test_folders(self):
+        job = manifest.new_job("C:\\src", {"BLDA": manifest.folder_entry("p", "urn:a", "A")},
+                               "123456", "SANDBOX", "2025")
+        job["models"], _, _ = manifest.build_models(self._two_buildings(), "123456", "SANDBOX", "2025")
+        self.assertEqual(manifest.missing_folders(job), ["BLDB"])
+        self.assertEqual(manifest.folder_for(job, job["models"][0])["folder_urn"], "urn:a")
+        with self.assertRaises(KeyError):
+            manifest.folder_for(job, job["models"][1])
+
+    def test_v1_job_migrates(self):
+        import json
+        tmp = tempfile.mkdtemp()
+        try:
+            path = os.path.join(tmp, "job.json")
+            v1 = {"version": 1, "project_id": "p", "folder_urn": "urn:x", "folder_label": "L",
+                  "models": [{"key": "ARCH", "status": "pending"}]}
+            with open(path, "w") as f:
+                json.dump(v1, f)
+            job = manifest.load(path)
+            self.assertEqual(job["folders"][""]["folder_urn"], "urn:x")
+            self.assertEqual(job["models"][0]["disc"], "ARCH")
+        finally:
+            shutil.rmtree(tmp)
+
+
+class ApsTests(unittest.TestCase):
+    GUID = "2fd5a1b2-1111-2222-3333-444455556666"
+
+    def test_parse_acc_url(self):
+        url = ("https://acc.autodesk.com/docs/files/projects/" + self.GUID +
+               "?folderUrn=urn%3Aadsk.wipprod%3Afs.folder%3Aco.AbC-123_x&viewModel=detail&moduleId=folders")
+        self.assertEqual(aps.parse_acc_url(url),
+                         (self.GUID, "urn:adsk.wipprod:fs.folder:co.AbC-123_x"))
+
+    def test_parse_acc_url_emea_and_b_prefix(self):
+        url = ("https://acc.autodesk.com/docs/files/projects/b." + self.GUID +
+               "?folderUrn=urn:adsk.wipemea:fs.folder:co.Zz9")
+        self.assertEqual(aps.parse_acc_url(url)[1], "urn:adsk.wipemea:fs.folder:co.Zz9")
+
+    def test_parse_acc_url_rejects_junk(self):
+        with self.assertRaises(aps.ApsError):
+            aps.parse_acc_url("https://example.com/nothing")
+
+    def test_ids(self):
+        self.assertEqual(aps.with_b(self.GUID), "b." + self.GUID)
+        self.assertEqual(aps.without_b("b." + self.GUID), self.GUID)
+        self.assertEqual(aps.clean_project_id("https://acc.autodesk.com/x/projects/" + self.GUID), self.GUID)
+
+    def test_split_path_and_find_child(self):
+        self.assertEqual(aps.split_path("Project Files\\01 WIP/ Revit /"),
+                         ["Project Files", "01 WIP", "Revit"])
+        items = [{"id": "a", "attributes": {"displayName": "Project Files"}},
+                 {"id": "b", "attributes": {"name": "Plans"}}]
+        self.assertEqual(aps.find_child(items, "project files")["id"], "a")
+        self.assertEqual(aps.find_child(items, "Plans")["id"], "b")
+        self.assertIsNone(aps.find_child(items, "Missing"))
+
+
+if __name__ == "__main__":
+    unittest.main()

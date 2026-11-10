@@ -1,0 +1,190 @@
+# -*- coding: utf-8 -*-
+"""Upload a folder of linked local models to Forma as cloud models, rename them, and relink them.
+Supports multi-building projects: each building gets a code and its own Forma folder."""
+__title__ = "Deploy\nModels"
+__author__ = "Digital Delivery"
+
+import os
+
+from pyrevit import HOST_APP, forms, script
+
+from formadeploy import aps, audit, config, manifest, naming, runner
+from formadeploy.log import Log
+
+output = script.get_output()
+app = HOST_APP.app
+
+
+def stop(msg):
+    forms.alert(msg, exitscript=True)
+
+
+def ask(prompt, default="", title="Forma Deploy"):
+    value = forms.ask_for_string(default=default, prompt=prompt, title=title)
+    if value is None:
+        script.exit()
+    return value.strip()
+
+
+if aps.without_b(config.HUB_ID).startswith("00000000"):
+    stop("The hub ID isn't set yet. Put it in HUB_ID in lib/formadeploy/config.py.")
+
+# 1. Source folder -----------------------------------------------------------
+folder = forms.pick_folder(title="Folder with the local Revit models")
+if not folder:
+    script.exit()
+job_path = os.path.join(folder, config.JOB_FILENAME)
+if os.path.exists(job_path):
+    stop("This folder already has a deployment job ({0}).\n\nUse Resume Job to continue it, "
+         "or delete that file to start over.".format(config.JOB_FILENAME))
+
+paths = audit.list_models(folder)
+if not paths:
+    stop("No .rvt files in that folder or its subfolders.")
+
+audited = []
+with forms.ProgressBar(title="Reading models ({value} of {max_value})") as pb:
+    for i, p in enumerate(paths, 1):
+        audited.append(audit.audit_model(p))
+        pb.update_progress(i, len(paths))
+
+
+def label(a):
+    return os.path.relpath(a["path"], folder)
+
+
+# 2. New names (year = this Revit's version) ---------------------------------
+year = app.VersionNumber
+sample = None
+for a in audited:
+    sample = naming.parse(a["path"])
+    if sample:
+        break
+
+pn = naming.clean_pn(ask("New project number (6 digits):", sample.pn if sample else "", "New model names"))
+name = ask("New project name (e.g. SANDBOX):", sample.name if sample else "", "New model names")
+errors = naming.validate_parts(pn, name, year)
+if errors:
+    stop("\n".join(errors))
+
+# 3. Buildings ----------------------------------------------------------------
+multi = forms.alert("Is this a multi-building project?\n\nYes: each model gets its building name "
+                    "(e.g. LIBRARY) and each building goes to its own Forma folder.\nNo: one folder, "
+                    "no building names.", yes=True, no=True)
+codes = [""]
+if multi:
+    codes_text = ask("Building names, comma separated (e.g. LIBRARY, GYM, NORTH-TOWER).\n"
+                     "Letters, numbers and hyphens; spaces become hyphens.",
+                     ", ".join(audit.suggest_buildings(paths, folder)), "Buildings")
+    codes = []
+    for c in codes_text.split(","):
+        c = naming.clean_building(c)
+        if c and c not in codes:
+            codes.append(c)
+    problems = [p for p in (naming.validate_building(c) for c in codes) if p]
+    problems += naming.validate_parts(pn, name, year, codes)
+    if not codes:
+        problems.append("Enter at least one building name.")
+    if problems:
+        stop("\n".join(problems))
+
+    guesses = dict((a["path"], audit.guess_building(a["path"], folder, codes)) for a in audited)
+    unassigned = list(audited)
+    for code in codes:
+        if not unassigned:
+            break
+        items = [forms.TemplateListItem(label(a), checked=(guesses[a["path"]] == code))
+                 for a in unassigned]
+        picked = forms.SelectFromList.show(items, multiselect=True, button_name="Assign to " + code,
+                                           title="Which models are in {0}?".format(code))
+        if picked is None:
+            script.exit()
+        picked = set(picked)
+        for a in list(unassigned):
+            if label(a) in picked:
+                a["bldg"] = code
+                unassigned.remove(a)
+    if unassigned:
+        stop("These models weren't assigned to a building:\n\n" +
+             "\n".join(label(a) for a in unassigned) + "\n\nRun again and assign every model.")
+else:
+    for a in audited:
+        a["bldg"] = ""
+
+# 4. Forma folder for each building --------------------------------------------
+LINK, PATH = "Paste Forma folder link", "Project ID + folder path"
+choice = forms.CommandSwitchWindow.show([LINK, PATH], message="How do you want to pick the Forma folder(s)?")
+if not choice:
+    script.exit()
+
+folders = {}
+token = None
+project_id = None
+try:
+    for code in codes:
+        for_what = " for " + code if code else ""
+        if choice == LINK:
+            url = ask("Open the Forma folder{0} in Forma Docs and paste the address:".format(for_what),
+                      title="Forma folder" + for_what)
+            pid, urn = aps.parse_acc_url(url)
+            folders[code] = manifest.folder_entry(pid, urn, urn)
+        else:
+            if project_id is None:
+                project_id = aps.clean_project_id(ask("Project ID (or the project's address):",
+                                                      title="Forma project"))
+                token = aps.get_token(*aps.load_credentials())
+            path = ask("Folder path{0}, e.g. Project Files/01 WIP/{1}:".format(for_what, code or "Revit"),
+                       "Project Files/", "Forma folder" + for_what)
+            folders[code] = manifest.folder_entry(project_id, aps.resolve_folder(project_id, path, token),
+                                                  path)
+except aps.ApsError as ex:
+    stop(str(ex))
+
+project_ids = set(f["project_id"] for f in folders.values())
+if len(project_ids) > 1:
+    stop("Those folders are in different Forma projects. All buildings must be in one project.")
+
+# 5. Preview ------------------------------------------------------------------
+models, blocking, warnings = manifest.build_models(audited, pn, name, year, app_version=app.VersionNumber,
+                                                   buildings=[c for c in codes if c])
+
+output.print_md("## Forma deployment preview")
+for code in codes:
+    output.print_md("**Folder{0}:** `{1}`".format(" for " + code if code else "", folders[code]["label"]))
+output.print_md("**Region:** {0}".format(config.REGION))
+output.print_table([[m["old_name"], m["bldg"] or "-", m["disc"], m["new_name"], str(len(m["links"]))]
+                    for m in models],
+                   columns=["Current name", "Building", "Discipline", "New cloud name", "Links"])
+for w in warnings:
+    output.print_md("- **Warning:** " + w)
+if blocking:
+    for b in blocking:
+        output.print_md("- **Blocked:** " + b)
+    stop("Fix the problems listed in the output window, then run again. Nothing was uploaded.")
+
+summary = "\n".join("{0}: {1} model(s)".format(c or "All", len([m for m in models if m["bldg"] == c]))
+                    for c in codes)
+if not forms.alert("Upload {0} models to Forma, then relink them?\n\n{1}\n\nThis can take a while; "
+                   "don't use Revit until it finishes.".format(len(models), summary), yes=True, no=True):
+    script.exit()
+
+# 6. Run ----------------------------------------------------------------------
+job = manifest.new_job(folder, folders, pn, name, year)
+job["models"] = models
+manifest.save(job, job_path)
+
+log = Log(os.path.join(folder, config.LOG_FILENAME), echo=output.print_md)
+output.print_md("## Running")
+try:
+    job = runner.run(app, job_path, log)
+except runner.RunError as ex:
+    stop(str(ex))
+
+output.print_md("## Result")
+output.print_table(manifest.summary_rows(job),
+                   columns=["Current name", "Model", "Cloud name", "Status", "Note"])
+if log.errors:
+    forms.alert("Finished with {0} error(s). See the output window and {1}. Fix the cause, then use "
+                "Resume Job.".format(log.errors, config.LOG_FILENAME))
+else:
+    forms.alert("All models are in Forma and relinked.")

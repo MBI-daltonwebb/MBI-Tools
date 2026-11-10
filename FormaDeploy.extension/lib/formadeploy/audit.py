@@ -1,0 +1,83 @@
+# -*- coding: utf-8 -*-
+"""Read local models WITHOUT opening them: version, worksharing, links."""
+import os
+import re
+
+from Autodesk.Revit.DB import (BasicFileInfo, ExternalFileReferenceType, ModelPathUtils,
+                               TransmissionData)
+
+from . import naming
+
+
+_SKIP_DIR_WORDS = ("backup", "archive", "revit_temp", "superseded")
+
+
+def _rvts(folder):
+    return [os.path.join(folder, f) for f in sorted(os.listdir(folder))
+            if f.lower().endswith(".rvt") and not naming.is_backup_file(f)]
+
+
+def _skip_dir(name):
+    low = name.lower()
+    return name.startswith(("_", ".")) or any(w in low for w in _SKIP_DIR_WORDS)
+
+
+def list_models(folder):
+    """.rvt files in folder and its immediate subfolders (e.g. one per building),
+    skipping Revit backups and backup/archive folders."""
+    out = _rvts(folder)
+    for d in sorted(os.listdir(folder)):
+        full = os.path.join(folder, d)
+        if os.path.isdir(full) and not _skip_dir(d):
+            out.extend(_rvts(full))
+    return out
+
+
+def _subfolder(path, root):
+    sub = os.path.relpath(os.path.dirname(path), root)
+    return "" if sub in (".", "") else naming.clean_building(sub)
+
+
+def suggest_buildings(paths, root):
+    """Subfolder names that would work as building names, to pre-fill the prompt."""
+    out = []
+    for p in paths:
+        sub = _subfolder(p, root)
+        if sub and sub not in out and naming.validate_building(sub) is None:
+            out.append(sub)
+    return out
+
+
+def guess_building(path, root, buildings):
+    """Which of the job's buildings a model is in: from its file name, else its
+    subfolder name, else ''."""
+    parsed = naming.parse(path, buildings)
+    if parsed and parsed.bldg:
+        return parsed.bldg
+    sub = _subfolder(path, root)
+    return sub if sub in [naming.clean_building(b) for b in buildings] else ""
+
+
+def _version(info):
+    raw = getattr(info, "Format", None) or getattr(info, "SavedInVersion", "") or ""
+    m = re.search(r"(20\d{2})", str(raw))
+    return m.group(1) if m else None
+
+
+def audit_model(path):
+    info = BasicFileInfo.Extract(path)
+    result = {
+        "path": path,
+        "version": _version(info),
+        "workshared": bool(info.IsWorkshared),
+        "links": [],
+    }
+    td = TransmissionData.ReadTransmissionData(
+        ModelPathUtils.ConvertUserVisiblePathToModelPath(path))
+    if td is not None:
+        for ref_id in td.GetAllExternalFileReferenceIds():
+            ref = td.GetLastSavedReferenceData(ref_id)
+            if ref.ExternalFileReferenceType == ExternalFileReferenceType.RevitLink:
+                result["links"].append(
+                    ModelPathUtils.ConvertModelPathToUserVisiblePath(ref.GetPath()))
+    return result
