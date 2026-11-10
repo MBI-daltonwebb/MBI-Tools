@@ -71,6 +71,10 @@ for every other discipline; links go on their LINK_ workset (Link Models too).
 **D22 · 2026-11-11 · Plumbing code is PLUM (was PLUMB).** Replaces D17's PLUMB. Changed at work in
 `config.py`; old `PLUMB` and `PLUMBING` names still read as PLUM.
 
+**D23 · 2026-11-11 · One source model can be deployed to several buildings.** Adds to D13.
+Each building's list starts with every model; each tick becomes its own cloud model. Links
+prefer the model in the host's own building. Why: buildings are often set up from the same models.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**

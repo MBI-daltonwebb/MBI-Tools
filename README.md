@@ -65,9 +65,12 @@ Templates (`.rte`) can't be workshared or linked, so they're only a starting poi
 1. Deploy Models asks "Is this a multi-building project?"
 2. Enter the building names (pre-filled from subfolder names, e.g. `...\LIBRARY\`).
    Spaces become hyphens: "North Tower" becomes `NORTH-TOWER`.
-3. For each building, tick its models in a list. Models are pre-ticked when the
-   building name is in the old file name or the subfolder name. Every model
-   must belong to a building.
+3. For each building, tick its models in a list. Each list starts fresh with every
+   model, so one model (e.g. a set built from the same template) can go to several
+   buildings: each tick becomes its own cloud model. Models are pre-ticked when the
+   building name is in the old file name or the subfolder name. Every model must go
+   to at least one building. A summary shows what goes where before you continue.
+   Links go to the model in the host's own building.
 4. Paste one Forma folder link per building. All the folders must be in the same Forma project.
 5. New names become `PN123456_SANDBOX_LIBRARY_2025_ARCH`, and each model uploads to its building's folder.
 

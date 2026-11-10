@@ -11,6 +11,7 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Older-version model upgrades and uploads
 - [ ] Resume Job after a stopped run doesn't re-upload
 - [ ] Multi-building: models go to the right building folder; cross-building links relink
+- [ ] Multi-building: one model ticked for two buildings uploads twice; each copy links its own building
 - [ ] pyRevit `TemplateListItem` pre-ticking works in the building picker
 - [ ] Deploy model picker: unticked models aren't uploaded; links to them stay local
 - [ ] Create Models: template → workshared central with the right worksets (default workset = discipline)
@@ -31,7 +32,11 @@ what was run, what happened, the exact error text, and what to try next.
 - Cause: pyRevit's SelectFromList returns ticked rows AND the highlighted row (the last one clicked).
 - Fix (unverified): every checklist now reads the ticked boxes only (`formadeploy/ui.py`). After
   assigning, Deploy shows a building summary to confirm.
-- Next: pull, run Deploy again with several buildings; check the summary matches what you ticked.
+- Follow-up: the same model often needs to go to several buildings. Each building's list now
+  starts fresh with every model; one model ticked for two buildings becomes two cloud models,
+  and links go to the copy in the host's own building.
+- Next: pull, run Deploy with several buildings using the same models; check the summary,
+  the cloud names per building folder, and that each copy links within its own building.
 
 ### 2026-11-10: First run, relink stage
 - Result: partly. Upload ran; relinking failed for each model.

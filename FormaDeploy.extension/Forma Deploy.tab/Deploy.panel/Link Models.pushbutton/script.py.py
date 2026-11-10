@@ -37,8 +37,10 @@ if source == JOB:
     skipped = [m["new_name"] for m in job["models"] if not m.get("cloud")]
     for m in job["models"]:
         if m.get("cloud"):
+            # No "path": one source model can be in several buildings, so match
+            # cloud links by model GUID and names by the new cloud name.
             models.append({"id": m["key"], "label": m["new_name"], "cloud": m["cloud"],
-                           "path": m["source_path"], "disc": m.get("disc")})
+                           "disc": m.get("disc")})
             # Links the model had locally; Deploy repointed them to the cloud.
             existing[m["key"]] = [l["key"] for l in m.get("links", []) if l.get("key")]
     if skipped:

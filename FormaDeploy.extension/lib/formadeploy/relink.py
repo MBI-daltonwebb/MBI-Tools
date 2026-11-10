@@ -50,10 +50,18 @@ def plan(doc, models):
     except Exception:
         pass
 
+    # The job model this document is, so links prefer models in its building.
+    host = None
+    if own_guid:
+        for m in models:
+            if (m.get("cloud") or {}).get("model_guid", "").lower() == own_guid:
+                host = m
+                break
+
     items = []
     for lt in FilteredElementCollector(doc).OfClass(RevitLinkType):
         try:
-            items.append(_plan_one(doc, lt, models, own_guid))
+            items.append(_plan_one(doc, lt, models, own_guid, host))
         except Exception as ex:
             name = revit_utils.element_name(lt) or "link {0}".format(lt.Id)
             items.append(RelinkItem(lt, name, ERROR,
@@ -62,7 +70,7 @@ def plan(doc, models):
     return items
 
 
-def _plan_one(doc, lt, models, own_guid):
+def _plan_one(doc, lt, models, own_guid, host=None):
     name = revit_utils.element_name(lt)
     mp = current_path(doc, lt)
     shown = visible_path(mp, name) if mp is not None else name
@@ -71,7 +79,8 @@ def _plan_one(doc, lt, models, own_guid):
         return RelinkItem(lt, shown, SKIP,
                           reason="nested link: fixed when its parent model is relinked")
 
-    target = manifest.match_link(models, shown) or (name and manifest.match_link(models, name))
+    target = manifest.match_link(models, shown, host) or (
+        name and manifest.match_link(models, name, host))
     if not target:
         return RelinkItem(lt, shown, SKIP, reason="not part of this deployment")
 

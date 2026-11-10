@@ -192,6 +192,37 @@ class BuildingTests(unittest.TestCase):
         # New names carry the building, so they're unambiguous.
         self.assertEqual(manifest.match_link(models, "PN123456_SANDBOX_BLDB_2025_ARCH.rvt")["bldg"], "BLDB")
 
+    def _one_set_two_buildings(self):
+        # One folder of models, each deployed to both buildings (the building
+        # picker can tick the same model for several buildings).
+        arch = "C:\\src\\PN000001_TEMPLATE_2024_ARCH.rvt"
+        mech = "C:\\src\\PN000001_TEMPLATE_2024_MECH.rvt"
+        out = []
+        for bldg in ("LIBRARY", "GYM"):
+            out.append({"path": arch, "version": "2025", "workshared": True, "links": [mech],
+                        "bldg": bldg})
+            out.append({"path": mech, "version": "2025", "workshared": True, "links": [arch],
+                        "bldg": bldg})
+        return out
+
+    def test_same_model_in_two_buildings(self):
+        models, blocking, _ = manifest.build_models(self._one_set_two_buildings(),
+                                                    "123456", "SANDBOX", "2025")
+        self.assertEqual(blocking, [])
+        self.assertEqual([m["key"] for m in models],
+                         ["LIBRARY/ARCH", "LIBRARY/MECH", "GYM/ARCH", "GYM/MECH"])
+        # Each copy links the model in its own building.
+        self.assertEqual([m["links"][0]["key"] for m in models],
+                         ["LIBRARY/MECH", "LIBRARY/ARCH", "GYM/MECH", "GYM/ARCH"])
+
+    def test_shared_path_without_host_is_no_match(self):
+        models, _, _ = manifest.build_models(self._one_set_two_buildings(),
+                                             "123456", "SANDBOX", "2025")
+        self.assertIsNone(manifest.match_link(models, "C:\\src\\PN000001_TEMPLATE_2024_MECH.rvt"))
+        gym_arch = models[2]
+        self.assertEqual(manifest.match_link(models, "D:\\x\\PN000001_TEMPLATE_2024_MECH.rvt",
+                                             host=gym_arch)["key"], "GYM/MECH")
+
     def test_duplicate_within_building_blocks(self):
         audited = self._two_buildings()
         audited[1]["bldg"] = "BLDA"

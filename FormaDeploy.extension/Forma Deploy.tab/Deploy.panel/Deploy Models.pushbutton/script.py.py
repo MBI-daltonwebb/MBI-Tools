@@ -135,28 +135,33 @@ if multi:
     if problems:
         stop("\n".join(problems))
 
+    # Every building gets the full list, so one model (e.g. a template) can be
+    # deployed to several buildings: each tick makes its own cloud model.
     guesses = dict((a["path"], audit.guess_building(a["path"], folder, codes)) for a in audited)
-    unassigned = list(audited)
+    assigned, used = [], set()
     for code in codes:
-        if not unassigned:
-            break
-        picked = ui.pick_checked([label(a) for a in unassigned],
-                                 [guesses[a["path"]] == code for a in unassigned],
-                                 "Tick the models in {0}".format(code), "Assign to " + code)
+        picked = ui.pick_checked([label(a) for a in audited],
+                                 [guesses[a["path"]] == code for a in audited],
+                                 "Tick the models for {0} (a model can go to more than one building)"
+                                 .format(code), "Assign to " + code)
         if picked is None:
             script.exit()
         picked = set(picked)
-        for a in list(unassigned):
+        for a in audited:
             if label(a) in picked:
-                a["bldg"] = code
-                unassigned.remove(a)
-    if unassigned:
-        stop("These models weren't assigned to a building:\n\n" +
-             "\n".join(label(a) for a in unassigned) + "\n\nRun again and assign every model.")
+                copy = dict(a)
+                copy["bldg"] = code
+                assigned.append(copy)
+                used.add(a["path"])
+    unused = [label(a) for a in audited if a["path"] not in used]
+    if unused:
+        stop("These models weren't assigned to any building:\n\n" + "\n".join(unused) +
+             "\n\nRun again and assign them, or untick them in the first list.")
     summary = "\n\n".join("{0}:\n{1}".format(code, "\n".join(
-        "  " + label(a) for a in audited if a["bldg"] == code) or "  (none)") for code in codes)
+        "  " + label(a) for a in assigned if a["bldg"] == code) or "  (none)") for code in codes)
     if not forms.alert("Check the buildings:\n\n" + summary, yes=True, no=True):
         script.exit()
+    audited = assigned
 else:
     for a in audited:
         a["bldg"] = ""

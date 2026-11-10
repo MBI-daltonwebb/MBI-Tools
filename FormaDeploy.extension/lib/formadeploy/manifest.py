@@ -144,7 +144,7 @@ def build_models(audited, new_pn, new_name, new_year, app_version=None, building
         host = m["old_name"]
         for link in m["links"]:
             lname = ntpath.basename(link["path"])
-            target = match_link(models, link["path"])
+            target = match_link(models, link["path"], host=m)
             link["key"] = target["key"] if target else None
             if target is None:
                 warnings.append("{0}: link '{1}' isn't part of this deployment (or matches more "
@@ -192,7 +192,14 @@ def outside_links(audited, exists=os.path.isfile, skip=()):
     return found, missing
 
 
-def match_link(models, link_path):
+def _pick(hits, host):
+    """One hit, or the one in the host's building; otherwise None (never guess)."""
+    if len(hits) > 1 and host is not None:
+        hits = [m for m in hits if m.get("bldg", "") == host.get("bldg", "")]
+    return hits[0] if len(hits) == 1 else None
+
+
+def match_link(models, link_path, host=None):
     """Find the job model a link should point to, or None.
 
     1. Exact source path: the most reliable, and the only way to tell apart
@@ -200,12 +207,14 @@ def match_link(models, link_path):
     2. Name: discipline, building and project number must match the model's
        old identity or its new one. Stops a link to another project's (or
        another building's) model being repointed to ours.
-    More than one name match counts as no match: never guess.
+    One source model can be deployed to several buildings, so a path or name
+    can match more than one model; then the one in the host's building wins.
+    Still more than one match counts as no match: never guess.
     """
     target = _norm(link_path)
-    for m in models:
-        if _norm(m["source_path"]) == target:
-            return m
+    by_path = [m for m in models if _norm(m["source_path"]) == target]
+    if by_path:
+        return _pick(by_path, host)
 
     known = [m.get("bldg") for m in models] + [m.get("old_bldg") for m in models]
     parsed = naming.parse(link_path, known)
@@ -219,7 +228,7 @@ def match_link(models, link_path):
         new = (m.get("new_pn"), m.get("bldg", ""))
         if (parsed.pn, parsed.bldg) in (old, new):
             hits.append(m)
-    return hits[0] if len(hits) == 1 else None
+    return _pick(hits, host)
 
 
 def save(job, path):
