@@ -31,6 +31,12 @@ Built for a Digital Delivery Lead to run. See [PLAN.md](PLAN.md) for the design.
 - A link is repointed when its file path is a model in the job. Failing that,
   its discipline, building and project number must all match exactly one model.
   Links to other projects, or matches that could be more than one model, are left alone.
+- **Linked models outside the folder:** after reading the folder, Deploy lists any
+  linked `.rvt` that lives elsewhere and that exists on disk. Tick the ones to deploy
+  too; models named in the firm format are pre-ticked. Unticked ones keep their
+  local link. Links whose file can't be found are listed in the output and left as
+  they are. A link that's only an old path to a model already in the folder isn't
+  listed.
 
 ## Multi-building projects
 1. Deploy Models asks "Is this a multi-building project?"

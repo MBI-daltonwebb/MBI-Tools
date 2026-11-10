@@ -50,7 +50,35 @@ with forms.ProgressBar(title="Reading models ({value} of {max_value})") as pb:
 
 
 def label(a):
-    return os.path.relpath(a["path"], folder)
+    try:
+        rel = os.path.relpath(a["path"], folder)
+    except ValueError:  # different drive
+        return a["path"]
+    return a["path"] if rel.startswith("..") else rel
+
+
+# 1b. Linked models outside the folder ----------------------------------------
+# Offer to add them; repeat in case an added model links further models.
+declined = set()
+while True:
+    found, missing_links = manifest.outside_links(audited)
+    found = [p for p in found if p not in declined]
+    if not found:
+        break
+    items = [forms.TemplateListItem(p, checked=naming.parse(p) is not None) for p in found]
+    picked = forms.SelectFromList.show(
+        items, multiselect=True, button_name="Add ticked models",
+        title="Linked models outside the folder: tick the ones to deploy too")
+    if picked is None:
+        script.exit()
+    picked = list(picked)
+    declined.update(p for p in found if p not in picked)  # left as is; don't ask again
+    with forms.ProgressBar(title="Reading linked models ({value} of {max_value})") as pb:
+        for i, p in enumerate(picked, 1):
+            audited.append(audit.audit_model(p))
+            pb.update_progress(i, len(picked))
+for p in missing_links:
+    output.print_md("- **Linked model not found:** `{0}` (left as is)".format(p))
 
 
 # 2. New names (year = this Revit's version) ---------------------------------

@@ -227,6 +227,40 @@ class BuildingTests(unittest.TestCase):
             shutil.rmtree(tmp)
 
 
+class OutsideLinkTests(unittest.TestCase):
+    def setUp(self):
+        self.audited = [
+            {"path": r"C:\Jobs\A\PN123456_SANDBOX_2024_ARCH.rvt", "links": [
+                r"C:\Jobs\A\PN123456_SANDBOX_2024_MECH.rvt",          # in the folder
+                r"D:\Consultants\PN123456_SANDBOX_2024_ELECT.rvt",    # outside, exists
+                r"D:\Gone\PN123456_SANDBOX_2024_PLUMB.rvt",           # outside, missing
+                r"\\old\share\PN123456_SANDBOX_2024_MECH.rvt",        # stale path to our MECH
+                r"\\old\share\PN123456_SANDBOX_2023_MECH_Central.rvt",  # stale, other year/suffix
+                "Autodesk Docs://P/PN123456_SANDBOX_2025_INT.rvt",    # cloud
+            ]},
+            {"path": r"C:\Jobs\A\PN123456_SANDBOX_2024_MECH.rvt", "links": [
+                r"d:\consultants\PN123456_SANDBOX_2024_ELECT.rvt",    # same link, other case
+            ]},
+        ]
+        self.exists = lambda p: "Gone" not in p
+
+    def test_found_and_missing(self):
+        found, missing = manifest.outside_links(self.audited, exists=self.exists)
+        self.assertEqual(found, [r"D:\Consultants\PN123456_SANDBOX_2024_ELECT.rvt"])
+        self.assertEqual(missing, [r"D:\Gone\PN123456_SANDBOX_2024_PLUMB.rvt"])
+
+    def test_added_model_is_no_longer_outside(self):
+        self.audited.append({"path": r"D:\Consultants\PN123456_SANDBOX_2024_ELECT.rvt", "links": []})
+        found, _ = manifest.outside_links(self.audited, exists=self.exists)
+        self.assertEqual(found, [])
+
+    def test_other_building_same_discipline_is_offered(self):
+        audited = [{"path": r"C:\Jobs\B\LIB\PN123456_SANDBOX_LIB_2024_ARCH.rvt",
+                    "links": [r"E:\Gym\PN123456_SANDBOX_GYM_2024_ARCH.rvt"]}]
+        found, _ = manifest.outside_links(audited, exists=lambda p: True)
+        self.assertEqual(found, [r"E:\Gym\PN123456_SANDBOX_GYM_2024_ARCH.rvt"])
+
+
 class ApsTests(unittest.TestCase):
     GUID = "2fd5a1b2-1111-2222-3333-444455556666"
 

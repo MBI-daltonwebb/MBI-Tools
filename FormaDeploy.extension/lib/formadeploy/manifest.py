@@ -156,6 +156,40 @@ def build_models(audited, new_pn, new_name, new_year, app_version=None, building
     return models, blocking, warnings
 
 
+def _identity(path, buildings):
+    parsed = naming.parse(path, buildings)
+    return (parsed.pn, parsed.name.upper(), parsed.bldg, parsed.disc) if parsed else None
+
+
+def outside_links(audited, exists=os.path.isfile):
+    """Local .rvt links that point outside the audited set.
+
+    Returns (found, missing): link paths that exist on disk and could be added
+    to the deployment, and paths that can't be found. A link that is just an
+    old path to a model we already have (same file name, or same number, name,
+    building and discipline with a different year/suffix) isn't listed.
+    Cloud links are ignored.
+    """
+    known = [a.get("bldg") for a in audited if a.get("bldg")]
+    have_paths = set(_norm(a["path"]) for a in audited)
+    have_names = set(naming.base_name(a["path"]).lower() for a in audited)
+    have_ids = set(i for i in (_identity(a["path"], known) for a in audited) if i)
+    found, missing, seen = [], [], set()
+    for a in audited:
+        for link in a.get("links", []):
+            n = _norm(link)
+            if n in seen or n in have_paths or not n.endswith(".rvt") or "://" in link:
+                continue
+            seen.add(n)
+            if naming.base_name(link).lower() in have_names:
+                continue
+            ident = _identity(link, known)
+            if ident and ident in have_ids:
+                continue
+            (found if exists(link) else missing).append(link)
+    return found, missing
+
+
 def match_link(models, link_path):
     """Find the job model a link should point to, or None.
 

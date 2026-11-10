@@ -34,8 +34,14 @@ def list_models(folder):
 
 
 def _subfolder(path, root):
-    sub = os.path.relpath(os.path.dirname(path), root)
-    return "" if sub in (".", "") else naming.clean_building(sub)
+    """Immediate subfolder of root the model is in; '' if it's in root or outside it."""
+    try:
+        sub = os.path.relpath(os.path.dirname(path), root)
+    except ValueError:  # different drive
+        return ""
+    if sub in (".", "") or sub.startswith("..") or os.sep in sub or "/" in sub:
+        return ""
+    return naming.clean_building(sub)
 
 
 def suggest_buildings(paths, root):
