@@ -8,7 +8,7 @@ replaces it (e.g. "Replaces D4"), and mark the old entry "Replaced by D18". Newe
 **D1 · 2026-11-09 · pyRevit (Python).** Code runs in both IronPython 2.7 and CPython 3.
 Why: quick to change and easy to deploy to one Digital Delivery Lead.
 
-**D2 · 2026-11-09 · The tools never create Forma folders.** They only find existing ones. Replaced by D24.
+**D2 · 2026-11-09 · The tools never create Forma folders.** They only find existing ones. Replaced by D24, back in force by D25.
 Why: the ERP (Clarity) automation owns the folder structure.
 
 **D3 · 2026-11-09 · Run by one Digital Delivery Lead, with a preview before any upload.**
@@ -78,7 +78,11 @@ prefer the model in the host's own building. Why: buildings are often set up fro
 **D24 · 2026-11-11 · Deploy can create a Forma folder per building.** Replaces D2. For a
 multi-building job the DDL picks one parent folder; a subfolder named after each building is
 reused if it exists, otherwise created after the preview is confirmed. Needs the APS app with
-the data:create scope. Picking existing folders still works. Other folders are never created.
+the data:create scope. Picking existing folders still works. Other folders are never created. Replaced by D25.
+
+**D25 · 2026-11-11 · Folder creation removed; D2 applies again.** Replaces D24. The DDL is in ACC
+anyway to copy each folder link, so they create the building folders there. Revisit once a more
+automated setup (e.g. the Clarity trigger) exists.
 
 ## Repo and workflow
 

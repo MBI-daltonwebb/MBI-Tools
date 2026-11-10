@@ -168,44 +168,15 @@ else:
 
 # 4. Forma folder for each building --------------------------------------------
 LINK, PATH = "Paste Forma folder link", "Project ID + folder path"
-CREATE = "Create a folder per building (inside one parent folder)"
-options = [CREATE, LINK, PATH] if multi else [LINK, PATH]
-choice = forms.CommandSwitchWindow.show(options, message="How do you want to pick the Forma folder(s)?")
+choice = forms.CommandSwitchWindow.show([LINK, PATH], message="How do you want to pick the Forma folder(s)?")
 if not choice:
     script.exit()
 
 folders = {}
-to_create = []      # buildings whose folder doesn't exist yet; made after the preview
-parent = None       # (project_id, parent_urn, label) when creating
 token = None
 project_id = None
 try:
-    if choice == CREATE:
-        how = forms.CommandSwitchWindow.show(
-            [LINK, PATH], message="Pick the PARENT folder. A subfolder named after each building "
-                                  "is made inside it (existing ones are reused).")
-        if not how:
-            script.exit()
-        token = aps.get_token(*aps.load_credentials(), scopes=("data:read", "data:create"))
-        if how == LINK:
-            url = ask("Open the parent folder in Forma Docs and paste the address:",
-                      title="Parent Forma folder")
-            pid, purn = aps.parse_acc_url(url)
-            plabel = purn
-        else:
-            pid = aps.clean_project_id(ask("Project ID (or the project's address):",
-                                           title="Forma project"))
-            plabel = ask("Parent folder path, e.g. Project Files/01 WIP:", "Project Files/",
-                         "Parent Forma folder")
-            purn = aps.resolve_folder(pid, plabel, token)
-        parent = (pid, purn, plabel)
-        for code in codes:
-            urn = aps.find_child_folder(pid, purn, code, token)
-            if urn:
-                folders[code] = manifest.folder_entry(pid, urn, "{0}/{1}".format(plabel, code))
-            else:
-                to_create.append(code)
-    for code in ([] if choice == CREATE else codes):
+    for code in codes:
         for_what = " for " + code if code else ""
         if choice == LINK:
             url = ask("Open the Forma folder{0} in Forma Docs and paste the address:".format(for_what),
@@ -234,11 +205,7 @@ models, blocking, warnings = manifest.build_models(audited, pn, name, year, app_
 
 output.print_md("## Forma deployment preview")
 for code in codes:
-    if code in to_create:
-        where = "{0}/{1}` (new folder, made after you confirm)".format(parent[2], code)
-    else:
-        where = folders[code]["label"] + "`"
-    output.print_md("**Folder{0}:** `{1}".format(" for " + code if code else "", where))
+    output.print_md("**Folder{0}:** `{1}`".format(" for " + code if code else "", folders[code]["label"]))
 output.print_md("**Region:** {0}".format(config.REGION))
 output.print_table([[m["old_name"], m["bldg"] or "-", m["disc"], m["new_name"], str(len(m["links"]))]
                     for m in models],
@@ -252,21 +219,9 @@ if blocking:
 
 summary = "\n".join("{0}: {1} model(s)".format(c or "All", len([m for m in models if m["bldg"] == c]))
                     for c in codes)
-if to_create:
-    summary += "\n\nNew Forma folders: " + ", ".join(to_create)
 if not forms.alert("Upload {0} models to Forma, then relink them?\n\n{1}\n\nThis can take a while; "
                    "don't use Revit until it finishes.".format(len(models), summary), yes=True, no=True):
     script.exit()
-
-# Make the missing building folders now that the DDL has confirmed.
-for code in to_create:
-    pid, purn, plabel = parent
-    try:
-        urn = aps.create_folder(pid, purn, code, token)
-    except aps.ApsError as ex:
-        stop("Couldn't create the Forma folder '{0}'. Nothing was uploaded.\n\n{1}".format(code, ex))
-    folders[code] = manifest.folder_entry(pid, urn, "{0}/{1}".format(plabel, code))
-    output.print_md("- Created Forma folder `{0}/{1}`".format(plabel, code))
 
 # 6. Run ----------------------------------------------------------------------
 job = manifest.new_job(folder, folders, pn, name, year)

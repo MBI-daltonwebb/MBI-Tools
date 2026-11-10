@@ -6,8 +6,7 @@ local, already-linked Revit models, deploy them as Revit cloud models (workshari
 existing Forma/ACC folder with new names, and relink them in place.
 
 ## Scope decisions
-- **Folders:** ERP automation owns the folder structure. The one exception (D24): Deploy can
-  create a subfolder per building inside a parent folder the DDL picks. Otherwise these
+- **Folders are NOT created here.** ERP automation owns folder structure. These
   tools only *find* existing folders.
 - **Operator:** one Digital Delivery Lead (DDL) runs it. Single entry point, with a
   preview before anything is uploaded.
