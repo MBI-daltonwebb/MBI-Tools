@@ -58,6 +58,44 @@ def open_local_detached(app, path, workshared):
     return app.OpenDocumentFile(ModelPathUtils.ConvertUserVisiblePathToModelPath(path), opts)
 
 
+def open_local(app, path, workshared):
+    """Open a local model as it is (not detached), all worksets open."""
+    opts = OpenOptions()
+    opts.Audit = False
+    if workshared:
+        opts.SetOpenWorksetsConfiguration(_all_worksets())
+    return app.OpenDocumentFile(ModelPathUtils.ConvertUserVisiblePathToModelPath(path), opts)
+
+
+def save_and_close(doc, comment):
+    """Sync (workshared) or save, then close. Returns a problem string or None."""
+    problem = None
+    try:
+        if doc.IsWorkshared:
+            try:
+                sync_and_relinquish(doc, comment)
+            except Exception:
+                doc.Save()  # e.g. a local central file opened directly
+        else:
+            doc.Save()
+    except Exception as ex:
+        problem = "save failed ({0}: {1})".format(type(ex).__name__, ex)
+    doc.Close(False)
+    return problem
+
+
+def open_cloud_guids(app):
+    """Model GUIDs (lowercase) of every cloud model open in this Revit session."""
+    out = set()
+    for d in app.Documents:
+        try:
+            if d.IsModelInCloud:
+                out.add(str(d.GetCloudModelPath().GetModelGUID()).lower())
+        except Exception:
+            pass
+    return out
+
+
 def open_cloud(app, cloud, region):
     opts = OpenOptions()
     opts.SetOpenWorksetsConfiguration(_all_worksets())

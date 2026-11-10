@@ -11,7 +11,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "FormaDeploy.extension", "lib"))
 
-from formadeploy import aps, config, manifest, naming  # noqa: E402
+from formadeploy import aps, config, linkplan, manifest, naming  # noqa: E402
 
 
 class NamingTests(unittest.TestCase):
@@ -257,11 +257,56 @@ class OutsideLinkTests(unittest.TestCase):
         found, _ = manifest.outside_links(self.audited, exists=self.exists)
         self.assertEqual(found, [])
 
+    def test_unticked_models_are_not_offered(self):
+        # MECH was in the folder but unticked: drop it from the audit, pass it as skip.
+        audited = [self.audited[0]]
+        found, _ = manifest.outside_links(audited, exists=self.exists,
+                                          skip=[r"C:\Jobs\A\PN123456_SANDBOX_2024_MECH.rvt"])
+        self.assertEqual(found, [r"D:\Consultants\PN123456_SANDBOX_2024_ELECT.rvt"])
+
     def test_other_building_same_discipline_is_offered(self):
         audited = [{"path": r"C:\Jobs\B\LIB\PN123456_SANDBOX_LIB_2024_ARCH.rvt",
                     "links": [r"E:\Gym\PN123456_SANDBOX_GYM_2024_ARCH.rvt"]}]
         found, _ = manifest.outside_links(audited, exists=lambda p: True)
         self.assertEqual(found, [r"E:\Gym\PN123456_SANDBOX_GYM_2024_ARCH.rvt"])
+
+
+class LinkPlanTests(unittest.TestCase):
+    def setUp(self):
+        self.models = [
+            {"id": "a", "label": "PN1_X_2025_ARCH", "path": r"C:\J\PN1_X_2025_ARCH.rvt",
+             "cloud": {"model_guid": "AAA"}},
+            {"id": "m", "label": "PN1_X_2025_MECH", "path": r"C:\J\PN1_X_2025_MECH.rvt",
+             "cloud": {"model_guid": "MMM"}},
+            {"id": "e", "label": "PN1_X_2025_ELECT", "path": r"C:\J\sub\PN1_X_2025_ELECT.rvt"},
+        ]
+
+    def test_every_other_model(self):
+        plan = linkplan.missing_links(self.models, {})
+        self.assertEqual(plan, {"a": ["m", "e"], "m": ["a", "e"], "e": ["a", "m"]})
+
+    def test_existing_links_skipped_and_full_hosts_left_out(self):
+        plan = linkplan.missing_links(self.models, {"a": {"m", "e"}, "m": {"a"}})
+        self.assertEqual(plan, {"m": ["e"], "e": ["a", "m"]})
+
+    def test_match_by_path_then_unique_name(self):
+        self.assertEqual(linkplan.match_model(self.models, r"c:\j\PN1_X_2025_MECH.rvt"), "m")
+        self.assertEqual(linkplan.match_model(self.models, r"\\old\share\PN1_X_2025_ELECT.rvt"), "e")
+        self.assertIsNone(linkplan.match_model(self.models, r"C:\J\Other.rvt"))
+
+    def test_same_file_name_twice_is_no_match(self):
+        self.models.append({"id": "e2", "label": "PN1_X_2025_ELECT",
+                            "path": r"C:\J\other\PN1_X_2025_ELECT.rvt"})
+        self.assertIsNone(linkplan.match_model(self.models, r"\\old\share\PN1_X_2025_ELECT.rvt"))
+
+    def test_match_guid(self):
+        self.assertEqual(linkplan.match_guid(self.models, "mmm"), "m")
+        self.assertIsNone(linkplan.match_guid(self.models, "zzz"))
+
+    def test_preview_rows(self):
+        rows = linkplan.preview_rows(self.models, {"e": ["a"]}, {"e": ["m"]})
+        self.assertEqual(rows[2], ["PN1_X_2025_ELECT", "PN1_X_2025_ARCH", "PN1_X_2025_MECH"])
+        self.assertEqual(rows[0], ["PN1_X_2025_ARCH", "-", "-"])
 
 
 class ApsTests(unittest.TestCase):

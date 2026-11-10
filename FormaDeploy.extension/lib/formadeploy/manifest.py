@@ -161,19 +161,21 @@ def _identity(path, buildings):
     return (parsed.pn, parsed.name.upper(), parsed.bldg, parsed.disc) if parsed else None
 
 
-def outside_links(audited, exists=os.path.isfile):
+def outside_links(audited, exists=os.path.isfile, skip=()):
     """Local .rvt links that point outside the audited set.
 
     Returns (found, missing): link paths that exist on disk and could be added
     to the deployment, and paths that can't be found. A link that is just an
     old path to a model we already have (same file name, or same number, name,
     building and discipline with a different year/suffix) isn't listed.
-    Cloud links are ignored.
+    Cloud links are ignored. skip: model paths the user chose not to deploy;
+    links to them (by path or file name) aren't listed either.
     """
     known = [a.get("bldg") for a in audited if a.get("bldg")]
-    have_paths = set(_norm(a["path"]) for a in audited)
-    have_names = set(naming.base_name(a["path"]).lower() for a in audited)
-    have_ids = set(i for i in (_identity(a["path"], known) for a in audited) if i)
+    have_paths = set(_norm(a["path"]) for a in audited) | set(_norm(p) for p in skip)
+    have_names = set(naming.base_name(p).lower() for p in [a["path"] for a in audited] + list(skip))
+    have_ids = set(i for i in (_identity(p, known) for p in [a["path"] for a in audited] + list(skip))
+                   if i)
     found, missing, seen = [], [], set()
     for a in audited:
         for link in a.get("links", []):

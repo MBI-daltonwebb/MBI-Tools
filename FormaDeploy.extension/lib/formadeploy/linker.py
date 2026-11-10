@@ -1,0 +1,145 @@
+# -*- coding: utf-8 -*-
+"""Link models that were never linked to each other (e.g. built from the same
+template): open each host, add an Overlay link to every model it doesn't link
+yet, place it origin-to-origin or by shared coordinates, then sync/save.
+
+Planning is in linkplan (pure). Models are linkplan dicts: "id", "label",
+"path" (local) or "cloud" (cloud), and "workshared" for local models.
+"""
+from Autodesk.Revit.DB import (AttachmentType, BuiltInParameter, ElementId,
+                               FilteredElementCollector, ImportPlacement, ModelPathUtils,
+                               RevitLinkInstance, RevitLinkOptions, RevitLinkType,
+                               SubTransaction, Transaction, WorksetConfiguration)
+
+from . import linkplan, relink, revit_utils
+
+ORIGIN = "Origin to origin"
+SHARED = "Shared coordinates"
+
+
+def _model_path(model, region):
+    cloud = model.get("cloud")
+    if cloud:
+        return revit_utils.cloud_path(cloud.get("region") or region,
+                                      cloud["project_guid"], cloud["model_guid"])
+    return ModelPathUtils.ConvertUserVisiblePathToModelPath(model["path"])
+
+
+def existing_in_doc(doc, models):
+    """ids of the job's models that doc already links (any placement/path)."""
+    found = set()
+    for lt in FilteredElementCollector(doc).OfClass(RevitLinkType):
+        try:
+            if lt.IsNestedLink:
+                continue
+            mp = relink.current_path(doc, lt)
+            mid = None
+            if mp is not None:
+                try:
+                    if mp.CloudPath:
+                        mid = linkplan.match_guid(models, mp.GetModelGUID())
+                except Exception:
+                    pass
+                if mid is None:
+                    mid = linkplan.match_model(models, relink.visible_path(mp, ""))
+            if mid is None:
+                mid = linkplan.match_model(models, revit_utils.element_name(lt))
+            if mid is not None:
+                found.add(mid)
+        except Exception:
+            pass
+    return found
+
+
+def _set_overlay(link_type):
+    try:
+        link_type.AttachmentType = AttachmentType.Overlay
+        return
+    except Exception:
+        pass
+    p = link_type.get_Parameter(BuiltInParameter.RVT_LINK_REFERENCE_TYPE)
+    if p is not None and not p.IsReadOnly:
+        p.Set(1)  # 0 = Attachment, 1 = Overlay
+
+
+def _link_one(doc, target, placement, region):
+    opts = RevitLinkOptions(not target.get("cloud"), WorksetConfiguration())
+    res = RevitLinkType.Create(doc, _model_path(target, region), opts)
+    type_id = res.ElementId
+    if type_id is None or type_id == ElementId.InvalidElementId:
+        raise Exception("link not loaded ({0})".format(res.LoadResult))
+    _set_overlay(doc.GetElement(type_id))
+    where = ImportPlacement.Shared if placement == SHARED else ImportPlacement.Origin
+    RevitLinkInstance.Create(doc, type_id, where)
+
+
+def link_into(doc, targets, placement, region, log):
+    """Add the target models to doc in one transaction. Returns (added, failed) labels."""
+    added, failed = [], []
+    t = Transaction(doc, "Link models")
+    t.Start()
+    try:
+        for target in targets:
+            st = SubTransaction(doc)
+            st.Start()
+            try:
+                _link_one(doc, target, placement, region)
+                st.Commit()
+                added.append(target["label"])
+                log.info("  + {0}".format(target["label"]))
+            except Exception as ex:
+                st.RollBack()
+                failed.append(target["label"])
+                log.error("  {0}: {1}: {2}".format(target["label"], type(ex).__name__, ex))
+        t.Commit()
+    except Exception:
+        if t.HasStarted() and not t.HasEnded():
+            t.RollBack()
+        raise
+    return added, failed
+
+
+def run(app, models, plan, placement, region, log, comment):
+    """Open each host in plan, link its targets, save. Returns result rows:
+    [host, added, already linked, failed/problem]."""
+    by_id = dict((m["id"], m) for m in models)
+    rows = []
+    hosts = [m for m in models if m["id"] in plan]
+    with revit_utils.SuppressWarnings(app):
+        for i, host in enumerate(hosts, 1):
+            log.info("Linking into {0} of {1}: {2}".format(i, len(hosts), host["label"]))
+            try:
+                if host.get("cloud"):
+                    doc = revit_utils.open_cloud(app, host["cloud"], region)
+                else:
+                    doc = revit_utils.open_local(app, host["path"], host.get("workshared"))
+            except Exception as ex:
+                msg = "couldn't open ({0}: {1})".format(type(ex).__name__, ex)
+                log.error("  " + msg)
+                rows.append([host["label"], "-", "-", msg])
+                continue
+            try:
+                have = existing_in_doc(doc, models)
+                targets = [by_id[t] for t in plan[host["id"]] if t not in have]
+                already = [by_id[t]["label"] for t in plan[host["id"]] if t in have]
+                added, failed = link_into(doc, targets, placement, region, log) if targets else ([], [])
+            except Exception as ex:
+                doc.Close(False)
+                msg = "failed ({0}: {1}); nothing saved".format(type(ex).__name__, ex)
+                log.error("  " + msg)
+                rows.append([host["label"], "-", "-", msg])
+                continue
+            problem = revit_utils.save_and_close(doc, comment) if added else None
+            if not added:
+                doc.Close(False)
+            if problem:
+                log.error("  " + problem)
+            notes = []
+            if failed:
+                notes.append("failed: " + ", ".join(failed))
+            if problem:
+                notes.append(problem)
+            note = "; ".join(notes)
+            rows.append([host["label"], ", ".join(added) or "-", ", ".join(already) or "-",
+                         note or "OK"])
+    return rows

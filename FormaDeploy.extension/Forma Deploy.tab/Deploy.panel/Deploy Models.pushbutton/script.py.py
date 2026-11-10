@@ -42,6 +42,35 @@ paths = audit.list_models(folder)
 if not paths:
     stop("No .rvt files in that folder or its subfolders.")
 
+
+def rel_label(path):
+    try:
+        rel = os.path.relpath(path, folder)
+    except ValueError:  # different drive
+        return path
+    return path if rel.startswith("..") else rel
+
+
+def label(a):
+    return rel_label(a["path"])
+
+
+# Pick which models to deploy (not every project has every discipline).
+picked = forms.SelectFromList.show(
+    [forms.TemplateListItem(rel_label(p), checked=True) for p in paths],
+    multiselect=True, button_name="Deploy ticked models",
+    title="Which models should be deployed? Untick any you don't need")
+if picked is None:
+    script.exit()
+picked = set(picked)
+if not picked:
+    stop("No models ticked.")
+left_out = [p for p in paths if rel_label(p) not in picked]
+paths = [p for p in paths if rel_label(p) in picked]
+for p in left_out:
+    output.print_md("- **Not deployed (unticked):** `{0}`; links to it stay as they are".format(
+        rel_label(p)))
+
 audited = []
 with forms.ProgressBar(title="Reading models ({value} of {max_value})") as pb:
     for i, p in enumerate(paths, 1):
@@ -49,19 +78,11 @@ with forms.ProgressBar(title="Reading models ({value} of {max_value})") as pb:
         pb.update_progress(i, len(paths))
 
 
-def label(a):
-    try:
-        rel = os.path.relpath(a["path"], folder)
-    except ValueError:  # different drive
-        return a["path"]
-    return a["path"] if rel.startswith("..") else rel
-
-
 # 1b. Linked models outside the folder ----------------------------------------
 # Offer to add them; repeat in case an added model links further models.
 declined = set()
 while True:
-    found, missing_links = manifest.outside_links(audited)
+    found, missing_links = manifest.outside_links(audited, skip=left_out)
     found = [p for p in found if p not in declined]
     if not found:
         break

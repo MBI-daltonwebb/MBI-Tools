@@ -55,6 +55,14 @@ Set at work in `config.py`. Old `INT` file names still read as INTR.
 **D18 · 2026-11-10 · Button scripts are named `script.py.py`.** pyRevit at work didn't pick up
 the buttons as `script.py`; with `script.py.py` they work. Don't rename them back. New buttons use the same name.
 
+**D19 · 2026-11-10 · Link Models: every model links every other, as Overlay.** Placement
+(origin to origin or shared coordinates) is asked each run. Works on cloud models from a job file
+or local models in a folder. Overlay avoids circular nesting when everything links everything.
+
+**D20 · 2026-11-10 · Deploy asks which models in the folder to deploy.** All start ticked.
+Why: not every project has every discipline. Unticked models aren't uploaded, aren't offered as
+outside links, and links to them stay as they are.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**
