@@ -15,12 +15,16 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [work] IT/ACC admin: APS app approval (also on the root TASKS list); add Design Automation to the request
 
 ## Now: Design Automation for Revit (PS7)
+- [ ] [work] First check (PS9): root SANDBOX run of Create Models → Deploy → Link Models (cloud).
+      If cloud links are created, the Design Automation linking step is very likely to work; log it in root TESTING.md
 - [ ] [work] APS app: Design Automation API enabled + billing (who pays, how it's charged)
 - [ ] [work] Pick the ACC account the 3-legged token comes from (service user?) and confirm its licence and project access
 - [ ] [work] Which Revit year(s) the firm is on; check those engines are offered in Design Automation
 - [ ] [work] Where the team templates live, and whether they're `.rvt` or `.rte`
 - [ ] [home] Set up the C# build (Visual Studio / .NET SDK, `DesignAutomationBridge`); home has .NET runtimes 6/8/10 but no SDK yet: install the .NET 8 SDK
-- [ ] [home] Spike 1: one template → workshared cloud model in a SANDBOX folder (Step 1); record run time and cost
+- [ ] [home] Build the add-in as one core class + two entry points (Design Automation, desktop button) (PS9)
+- [ ] [work] Run the add-in's desktop button on SANDBOX (needs the add-in installed in the user Revit add-ins folder; check IT allows it)
+- [ ] [home] Spike 1 (Design Automation): one template → workshared cloud model in a SANDBOX folder (Step 1); record run time and cost
 - [ ] [home] Spike 2: two cloud models link to each other in Design Automation (Step 2), Overlay, on LINK_ worksets
 - [ ] [home] Spike 3: Python checks the results with the Data Management API (Step 3)
 - [ ] [home] Log the spike results in a new ProjectStartup/TESTING.md
@@ -45,3 +49,4 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 ## Done
 - 2026-11-10 · Plan, decisions PS1–PS6, task list
 - 2026-11-10 · Design Automation chosen for Revit (PS7, PS8); pipeline in PLAN.md
+- 2026-11-10 · Desktop-first testing of the Revit steps (PS9)

@@ -56,6 +56,8 @@ Status per target: **Blocked** (lists the missing fields) → **Ready** → **Ru
 ## Revit via Design Automation
 Design Automation (APS, also called Revit Automation) runs Revit in Autodesk's cloud with a C# add-in
 (an "app bundle"). Python plans the job; the add-in only carries it out (PS8).
+The add-in is one core class (job JSON in, `result.json` out) with two thin entry points: Design Automation,
+and a desktop Revit button for testing at work with your own ACC sign-in (PS9).
 
 **Step 0 · Plan (Python, Azure Function).** Build the job from ERP/Salesforce data: models (discipline,
 building, team template, name), ACC account/project GUIDs, the folder URN per building, Revit version.

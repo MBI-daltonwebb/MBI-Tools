@@ -38,3 +38,11 @@ Why: the team wants project setup automated, with no Revit desktop in the loop.
 and verification live in Python (reusing `formadeploy`). The Design Automation add-in takes a JSON job,
 does exactly that, and returns `result.json`. Why: the logic stays unit-testable without Revit, and there's one
 set of naming rules for pyRevit and the cloud.
+
+**PS9 · 2026-11-10 · Test the Revit steps in desktop Revit before Design Automation.** Two stages:
+(1) The SANDBOX run of Create Models → Deploy → Link Models (cloud) is the first check, because the pyRevit tools
+make the same API calls (`SaveAsCloudModel`, `EnableCloudWorksharing`, `ConvertCloudGUIDsToCloudPath`,
+`RevitLinkType.Create`). (2) The C# add-in is one core class (job JSON in, `result.json` out) with two thin
+entry points: Design Automation, and a desktop Revit button that runs with the user's own ACC sign-in.
+Why: proves the Revit API part at work before the APS app and token exist. Only the token, engine version,
+headless behaviour and cost need Design Automation itself.
