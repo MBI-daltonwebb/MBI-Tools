@@ -16,9 +16,12 @@ tested at work in Revit.
   - `Forma Deploy.tab/Deploy.panel/*.pushbutton/script.py.py` — UI only; logic lives in lib.
     Keep the `script.py.py` name: pyRevit at work does not pick up `script.py` (D18).
 - `tests/` — `python -m unittest discover tests` (no Revit needed).
+- `ProjectStartup/` — planning: landing page (Power Apps) + Azure Functions provisioners that set up
+  file server, Teams, Forma/ACC, ProjectWise and design template files from ERP + Salesforce.
+  Has its own CLAUDE.md, PLAN.md, TASKS.md, DECISIONS.md (PS1…).
 
 ## Rules
-- Code must run in pyRevit IronPython 2.7 AND CPython 3: no f-strings, use `.format()`,
+- pyRevit code (`*.extension/`) must run in IronPython 2.7 AND CPython 3: no f-strings, use `.format()`,
   `io.open(..., encoding="utf-8")`, import .NET (`clr`) inside functions in pure modules.
 - Keep the Revit API out of pure modules so they stay testable.
 - New tool = new `<Name>.extension/` or a new button; shared code in its `lib/`.

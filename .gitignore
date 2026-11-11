@@ -8,6 +8,7 @@ _forma_deploy_job.json.tmp
 _forma_deploy_log.txt
 
 # Credentials (normally in %APPDATA%, but just in case)
+local.settings.json
 aps_credentials.json
 *.secret.json
 

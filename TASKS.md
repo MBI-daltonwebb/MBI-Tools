@@ -15,7 +15,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [you] Replace the popup chain with one Deploy window? (Decide after using the popups)
 - [ ] [you] Create Models: multi-building projects (a set of models per building)?
 - [ ] [work] Ask IT/ACC admin about an APS app (needed for the "folder path" option)
-- [ ] [home] Check whether Design Automation for Revit can do `SaveAsCloudModel` (needed before proposing a Clarity trigger)
+- [ ] [home] Design Automation for Revit: APS documents `SaveAsCloudModel` (workshared) since Revit 2022; the hands-on spike is in ProjectStartup/TASKS.md
 
 ## Backlog: script ideas
 - Create building folders automatically (built and removed, see D24/D25); revisit with the Clarity trigger
