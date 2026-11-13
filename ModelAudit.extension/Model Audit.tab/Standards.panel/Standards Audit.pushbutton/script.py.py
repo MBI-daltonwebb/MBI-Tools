@@ -12,6 +12,7 @@ from pyrevit import HOST_APP, forms, script
 from modelaudit import shared  # noqa: F401  (puts formadeploy on the path)
 from modelaudit import formafolder, opener, runner, sources, ui
 from formadeploy import aps, manifest
+from formadeploy import config as fd_config
 from formadeploy.log import Log
 
 output = script.get_output()
@@ -21,6 +22,8 @@ uiapp = HOST_APP.uiapp
 
 LOCAL = "Local folder"
 FORMA = "Forma folder (paste its link)"
+if not os.path.exists(fd_config.APS_CREDENTIALS_FILE):
+    FORMA = "Forma folder link (needs the APS app from IT; not set up on this PC)"
 JOB = "Forma Deploy job file"
 LINKED = "Models linked in the open model"
 
@@ -63,9 +66,11 @@ elif source == FORMA:
     try:
         found = formafolder.list_models(link.strip(), recurse=(sub == "Include subfolders"))
     except aps.ApsError as ex:
-        stop("Couldn't list the models in that folder.\n\n{0}\n\nListing a Forma folder needs "
-             "the APS app (same as Forma Deploy's 'folder path' option). Until it's set up, "
-             "use a Forma Deploy job file or the models linked in an open model.".format(ex))
+        stop("Couldn't list the models in that folder.\n\n{0}\n\nRevit can't list a Forma "
+             "folder by itself. It takes an APS app that IT/the ACC admin adds to the account "
+             "(Account Admin > Custom Integrations); your own Autodesk login isn't enough. "
+             "Until then, use a Forma Deploy job file or the models linked in an open "
+             "model.".format(ex))
     if not found:
         stop("No Revit cloud models in that folder.")
     targets = [sources.cloud_target((m["folder"] + "/" if m["folder"] else "") + m["name"],
@@ -88,9 +93,15 @@ else:
     doc = HOST_APP.doc
     if doc is None or doc.IsFamilyDocument:
         stop("Open a project model that links the models you want to audit.")
-    targets = opener.linked_targets(doc)
+    targets, skipped = opener.linked_targets(doc)
+    if skipped:
+        output.print_md("**Links in {0} that can't be audited:**".format(doc.Title))
+        for line in skipped:
+            output.print_md("- " + line)
     if not targets:
-        stop("{0} has no linked models that can be opened.".format(doc.Title))
+        stop("{0} has no linked models that can be opened.\n\n{1}".format(
+            doc.Title, "\n".join(skipped[:15]) if skipped else
+            "It has no Revit links at all (checked RevitLinkType)."))
     if forms.alert("Also audit {0} itself?".format(doc.Title), yes=True, no=True):
         if doc.IsModelInCloud:
             pg, mg = opener.cloud_ids(doc)

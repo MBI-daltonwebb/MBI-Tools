@@ -43,6 +43,19 @@ what was run, what happened, the exact error text, and what to try next.
 
 ---
 
+### 2026-11-13: Model Audit, first try (cloud models)
+- Result: failed on both cloud options.
+- Forma folder link: stopped with the APS message. That's expected: listing a Forma folder needs the
+  APS app from IT (D29). The option is now labelled "needs the APS app from IT" when there's no
+  credentials file on the PC, and the message says it's an app the ACC admin adds, not a personal account.
+- Linked models: "has no linked models that can be opened". Cause unknown: the old code skipped every
+  link it couldn't read without saying why.
+- Fix (unverified): loaded links are now read from their open linked document (cloud IDs or file
+  path); unloaded links from their absolute path (the stored path can be relative). Every skipped
+  link is listed in the output with its reason.
+- Next: pull, open the host model (links loaded), run Standards Audit > Models linked in the open
+  model. If it still finds nothing, copy the "Links ... that can't be audited" list here.
+
 ### 2026-11-11: Multi-building assignment
 - Result: failed. After assigning models to the first building, the next building only listed the
   last model left; the others had been assigned without being ticked.

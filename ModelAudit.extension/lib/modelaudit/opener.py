@@ -7,8 +7,9 @@ A model that's already open in Revit is audited as it is and left open.
 """
 import os
 
-from Autodesk.Revit.DB import (BasicFileInfo, DetachFromCentralOption, FilteredElementCollector,
-                               ModelPathUtils, OpenOptions, RevitLinkType, WorksetConfiguration,
+from Autodesk.Revit.DB import (BasicFileInfo, DetachFromCentralOption, ExternalFileUtils,
+                               FilteredElementCollector, ModelPathUtils, OpenOptions,
+                               RevitLinkInstance, RevitLinkType, WorksetConfiguration,
                                WorksetConfigurationOption)
 
 from . import config, shared, sources  # noqa: F401
@@ -97,28 +98,84 @@ def cloud_ids(doc):
     return "", ""
 
 
-def linked_targets(doc):
-    """Models linked in doc (cloud and local), as audit targets. Local links
-    whose file isn't there are left out. Nested links are included."""
-    out = []
-    for lt in FilteredElementCollector(doc).OfClass(RevitLinkType):
+def _strip_rvt(name):
+    return os.path.splitext(name)[0] if name.lower().endswith(".rvt") else name
+
+
+def _loaded_link_docs(doc):
+    """{link type id value: the linked Document} for links that are loaded."""
+    out = {}
+    for inst in FilteredElementCollector(doc).OfClass(RevitLinkInstance):
         try:
-            mp = relink.current_path(doc, lt)
-            if mp is None:
-                continue
-            name = revit_utils.element_name(lt)
-            if mp.CloudPath:
-                region = to_text(getattr(mp, "Region", "") or "") or fd_config.REGION
-                label = os.path.splitext(name)[0] if name.lower().endswith(".rvt") else name
-                out.append(sources.cloud_target(label, mp.GetProjectGUID(),
-                                                mp.GetModelGUID(), region))
-            else:
-                path = relink.visible_path(mp, "")
-                if path and os.path.isfile(path):
-                    out.append(sources.local_target(path))
+            ldoc = inst.GetLinkDocument()
+            if ldoc is not None:
+                out.setdefault(inst.GetTypeId().Value, ldoc)
         except Exception:
             pass
-    return sorted(sources.dedupe(out), key=lambda t: t["label"].lower())
+    return out
+
+
+def _target_from_doc(ldoc, name):
+    if ldoc.IsModelInCloud:
+        pg, mg = cloud_ids(ldoc)
+        if mg:
+            return sources.cloud_target(_strip_rvt(ldoc.Title or name), pg, mg,
+                                        fd_config.REGION)
+    if ldoc.PathName and os.path.isfile(ldoc.PathName):
+        return sources.local_target(ldoc.PathName)
+    return None
+
+
+def _target_from_reference(doc, lt, name):
+    """(target, reason it couldn't be used)."""
+    ref = ExternalFileUtils.GetExternalFileReference(doc, lt.Id)
+    if ref is None:
+        return None, "no file reference"
+    mp = None
+    for get in (ref.GetAbsolutePath, ref.GetPath):  # GetPath can be relative
+        try:
+            mp = get()
+            if mp is not None:
+                break
+        except Exception:
+            pass
+    if mp is None:
+        return None, "no path stored"
+    if mp.CloudPath:
+        region = to_text(getattr(mp, "Region", "") or "") or fd_config.REGION
+        return sources.cloud_target(_strip_rvt(name), mp.GetProjectGUID(),
+                                    mp.GetModelGUID(), region), None
+    path = relink.visible_path(mp, "")
+    if path and os.path.isfile(path):
+        return sources.local_target(path), None
+    return None, u"file not found: {0}".format(path or "(no path)")
+
+
+def linked_targets(doc):
+    """Models linked in doc (cloud and local), as audit targets.
+    Returns (targets, skipped) where skipped is ["link name: reason"].
+    A loaded link is read from its open document (most reliable); an
+    unloaded one from its stored path."""
+    out, skipped = [], []
+    loaded = _loaded_link_docs(doc)
+    for lt in FilteredElementCollector(doc).OfClass(RevitLinkType):
+        name = u"?"
+        try:
+            name = to_text(revit_utils.element_name(lt)) or u"(unnamed link)"
+            target, reason = None, None
+            ldoc = loaded.get(lt.Id.Value)
+            if ldoc is not None:
+                target = _target_from_doc(ldoc, name)
+            if target is None:
+                target, reason = _target_from_reference(doc, lt, name)
+            if target is not None:
+                out.append(target)
+            else:
+                skipped.append(u"{0}: {1}".format(name, reason or "couldn't find its file"))
+        except Exception as ex:
+            skipped.append(u"{0}: couldn't read the link ({1}: {2})".format(
+                name, type(ex).__name__, to_text(ex)))
+    return sorted(sources.dedupe(out), key=lambda t: t["label"].lower()), skipped
 
 
 class DismissDialogs(object):
