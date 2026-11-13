@@ -43,6 +43,17 @@ what was run, what happened, the exact error text, and what to try next.
 
 ---
 
+### 2026-11-13: Model Audit, Build Dashboard
+- Result: failed after picking the run folder.
+- Error text: `UnicodeDecodeError: 'unknown' codec can't decode byte 0xe9 ... Unable to translate
+  bytes [E9]` in `json\encoder.py py_encode_basestring_ascii`, from `dashboard.render_html`.
+- Cause: IronPython 2.7's json crashes on accented text (0xE9 = "é" in a name) when ensure_ascii
+  is on. CPython (the unit tests) doesn't, so the tests missed it.
+- Fix (unverified): the dashboard data is written by our own `dashboard.to_json` (plain ASCII,
+  tested with accents, emoji, control characters). Forma Deploy's job file had the same risk;
+  `manifest.save` now uses ensure_ascii=False.
+- Next: pull, run Build Dashboard on the same folder. Note how long it takes for that many models.
+
 ### 2026-11-13: Model Audit, first try (cloud models)
 - Result: failed on both cloud options.
 - Forma folder link: stopped with the APS message. That's expected: listing a Forma folder needs the

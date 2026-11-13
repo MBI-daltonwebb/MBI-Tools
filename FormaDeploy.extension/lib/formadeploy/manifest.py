@@ -235,7 +235,9 @@ def match_link(models, link_path, host=None):
 
 
 def save(job, path):
-    text = json.dumps(job, indent=2, sort_keys=True)
+    # ensure_ascii=False: with True, IronPython 2.7's json crashes on accented
+    # characters (it tries to decode text that's already unicode). Written as UTF-8.
+    text = json.dumps(job, indent=2, sort_keys=True, ensure_ascii=False)
     if not isinstance(text, type(u"")):
         text = text.decode("utf-8")
     tmp = path + ".tmp"

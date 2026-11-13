@@ -10,7 +10,7 @@ Also reads run folders made by the old Dynamo script (same CSV files).
 """
 import datetime
 import io
-import json
+import re
 import os
 
 from . import csvio
@@ -185,12 +185,69 @@ def build_data(runs, now=None):
     }
 
 
+# Characters escaped in JSON strings: quote, backslash, control characters,
+# everything outside printable ASCII (so the file is plain ASCII), and "/"
+# (so "</script>" in a name can't end the page's script early).
+_JSON_ESCAPE = re.compile(u'[^ -~]|["\\\\/]')
+_JSON_SHORT = {u'"': u'\\"', u"\\": u"\\\\", u"/": u"\\/", u"\n": u"\\n", u"\r": u"\\r",
+               u"\t": u"\\t", u"\b": u"\\b", u"\f": u"\\f"}
+
+
+def _escape_char(match):
+    ch = match.group(0)
+    short = _JSON_SHORT.get(ch)
+    if short:
+        return short
+    code = ord(ch)
+    if code > 0xFFFF:  # CPython: write as a UTF-16 surrogate pair, as JSON needs
+        code -= 0x10000
+        return u"\\u{0:04x}\\u{1:04x}".format(0xD800 + (code >> 10), 0xDC00 + (code & 0x3FF))
+    return u"\\u{0:04x}".format(code)
+
+
+def _json_string(s):
+    return u'"' + _JSON_ESCAPE.sub(_escape_char, csvio.to_text(s)) + u'"'
+
+
+def to_json(value, out=None):
+    """Compact JSON as ASCII text. Written here instead of json.dumps because
+    IronPython 2.7's json crashes on non-ASCII text (e.g. an "e" with an accent
+    in a family name): it tries to decode the already-unicode string."""
+    top = out is None
+    out = [] if top else out
+    if value is None:
+        out.append(u"null")
+    elif value is True:
+        out.append(u"true")
+    elif value is False:
+        out.append(u"false")
+    elif isinstance(value, dict):
+        out.append(u"{")
+        for i, (k, v) in enumerate(value.items()):
+            if i:
+                out.append(u",")
+            out.append(_json_string(k))
+            out.append(u":")
+            to_json(v, out)
+        out.append(u"}")
+    elif isinstance(value, (list, tuple)):
+        out.append(u"[")
+        for i, v in enumerate(value):
+            if i:
+                out.append(u",")
+            to_json(v, out)
+        out.append(u"]")
+    elif isinstance(value, (int, float)) or type(value).__name__ == "long":
+        out.append(csvio.to_text(repr(value)).rstrip(u"L"))
+    else:
+        out.append(_json_string(value))
+    return u"".join(out) if top else None
+
+
 def render_html(data, template_text):
     if PLACEHOLDER not in template_text:
         raise DashboardError("The dashboard template has no data placeholder.")
-    blob = json.dumps(data, ensure_ascii=True, separators=(",", ":"))
-    blob = blob.replace("</", "<\\/")  # never end the <script> early
-    return template_text.replace(PLACEHOLDER, blob, 1)
+    return template_text.replace(PLACEHOLDER, to_json(data), 1)
 
 
 def write_dashboard(run_folders, out_path=None):

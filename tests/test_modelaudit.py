@@ -237,6 +237,27 @@ class DashboardTests(unittest.TestCase):
         blob = html[len("<script>const DATA = "):-len(";</script>")]
         self.assertEqual(json.loads(blob), {"x": "</script><b>"})
 
+    def test_to_json_handles_accents_and_odd_characters(self):
+        # The IronPython crash was an "é" (0xE9) in a template's names.
+        value = {u"Café": [u"Élévation", u"Größe 3/32\"", u"tab\there", u"line\nbreak",
+                           u"back\\slash", u"\u0001", u"\u2028", u"\U0001F600", u""],
+                 u"n": [0, -3, 2.5, 1e-07, True, False, None], u"empty": {}, u"list": []}
+        text = dashboard.to_json(value)
+        text.encode("ascii")  # plain ASCII, so the file encoding can't matter
+        self.assertEqual(json.loads(text), value)
+
+    def test_dashboard_with_accented_names(self):
+        run = make_run(self.tmp, "run1", [(u"Modèle", u"C:\\a\\Modèle.rte", "Local")],
+                       {"line_styles": [self.ls(u"Modèle", u"C:\\a\\Modèle.rte",
+                                                u"Ligne fine é", "0,0,0")]})
+        with io.open(dashboard.write_dashboard([run]), encoding="utf-8") as f:
+            html = f.read()
+        blob = html.split("const DATA = ", 1)[1].split(";\n", 1)[0]
+        data = json.loads(blob)
+        self.assertEqual(data["models"][0]["name"], u"Modèle")
+        cat = [c for c in data["categories"] if c["id"] == "line_styles"][0]
+        self.assertEqual(cat["items"][0]["identity"], u"LineStyleName: Ligne fine é")
+
     def test_write_dashboard_end_to_end(self):
         run = make_run(self.tmp, "run1", [("T1", r"C:\a\T1.rte", "Local")],
                        {"line_styles": [self.ls("T1", r"C:\a\T1.rte", "Thin", "0,0,0")]})

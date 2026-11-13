@@ -160,7 +160,8 @@ class ManifestTests(unittest.TestCase):
         tmp = tempfile.mkdtemp()
         try:
             path = os.path.join(tmp, "job.json")
-            job = manifest.new_job(tmp, {"": manifest.folder_entry("pid", "urn:x", "label")},
+            # Accented label: IronPython's json crashed on these with ensure_ascii=True.
+            job = manifest.new_job(tmp, {"": manifest.folder_entry("pid", "urn:x", u"Élévations")},
                                    "123456", "SANDBOX", "2025", hub_id="b.hub")
             job["models"], _, _ = manifest.build_models(self.audited, "123456", "SANDBOX", "2025")
             manifest.save(job, path)
