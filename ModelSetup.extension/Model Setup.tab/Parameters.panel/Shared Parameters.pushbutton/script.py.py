@@ -1,0 +1,244 @@
+# -*- coding: utf-8 -*-
+"""Add shared parameters to models: pick them from the shared parameter file, choose
+categories, instance/type and group, then add them to the open model, a folder of models
+or templates, or Forma cloud models. The setup is saved so it can be run on other models."""
+__title__ = "Shared\nParameters"
+__author__ = "Digital Delivery"
+
+import os
+
+from pyrevit import HOST_APP, forms, script
+
+from modelsetup import shared  # noqa: F401  (puts formadeploy and modelaudit on the path)
+from modelsetup import config, params, runner, spfile, spplan, spsetup
+from modelaudit import picker
+from modelaudit.ui import unique_labels as unique
+from formadeploy import ui as fd_ui
+from formadeploy.log import Log
+
+output = script.get_output()
+app = HOST_APP.app
+doc = HOST_APP.doc
+
+
+def stop(msg):
+    forms.alert(msg, exitscript=True)
+
+
+def show_setup(setup, title):
+    output.print_md(u"**{0}** ({1} parameter(s), from `{2}`)".format(
+        title, len(setup["parameters"]), setup.get("shared_parameter_file") or u"?"))
+    for line in spsetup.summary_lines(setup):
+        output.print_md(u"- " + line)
+
+
+# 1. Which parameters, and how? -------------------------------------------------
+def pick_sp_file():
+    current = app.SharedParametersFilename
+    OTHER = "Choose a file..."
+    if current and os.path.isfile(current):
+        choice = forms.CommandSwitchWindow.show(
+            [current, OTHER], message="Which shared parameter file?")
+        if not choice:
+            script.exit()
+        if choice != OTHER:
+            return current
+    path = forms.pick_file(file_ext="txt", title="Shared parameter file")
+    if not path:
+        script.exit()
+    return path
+
+
+def new_setup():
+    if doc is None or doc.IsFamilyDocument:
+        stop("Open a project model or template first: the list of categories comes from it.")
+    sp_path = pick_sp_file()
+    data = spfile.read(sp_path)
+    if data["problems"]:
+        output.print_md(u"**Notes on the shared parameter file:**")
+        for p in data["problems"]:
+            output.print_md(u"- " + p)
+    if not data["params"]:
+        stop(u"No parameters found in:\n{0}".format(sp_path))
+
+    file_params = sorted(data["params"], key=lambda p: (p["group"].lower(), p["name"].lower()))
+    p_labels = unique([spfile.label(p) for p in file_params])
+    p_by_label = dict(zip(p_labels, file_params))
+    cats = params.bindable_categories(doc)
+    c_labels = unique([c[1] for c in cats])
+    c_by_label = dict(zip(c_labels, [c[0] for c in cats]))
+    groups = params.parameter_groups()
+    g_by_label = dict((g[1], g) for g in groups)
+
+    setup = spsetup.new_setup(sp_path)
+    n = 1
+    while True:
+        picked = fd_ui.pick_checked(p_labels, False, u"Shared parameters to add (set {0})".format(n),
+                                    "Next")
+        if not picked:
+            if setup["parameters"]:
+                break
+            script.exit()
+        picked_cats = fd_ui.pick_checked(
+            c_labels, False, u"Categories for these {0} parameter(s)".format(len(picked)), "Next")
+        if not picked_cats:
+            script.exit()
+        kind = forms.CommandSwitchWindow.show(
+            ["Instance", "Type"], message=u"Instance or type parameter(s)?")
+        if not kind:
+            script.exit()
+        group_label = forms.SelectFromList.show(
+            [g[1] for g in groups], multiselect=False, button_name="Select",
+            title="Group under (in the Properties palette)")
+        if not group_label:
+            script.exit()
+        group = g_by_label[group_label]
+        bics = [c_by_label[l] for l in picked_cats]
+        names = dict((c_by_label[l], l) for l in picked_cats)
+        problems = spsetup.add_set(setup, [p_by_label[l] for l in picked], kind == "Instance",
+                                   bics, group[0], group[1], names)
+        for p in problems:
+            output.print_md(u"**Note:** " + p)
+        if not forms.alert("Add more parameters with different categories or settings?",
+                           yes=True, no=True):
+            break
+        n += 1
+
+    show_setup(setup, "New setup")
+    if forms.alert("Save this setup to a file, to run it again or share it?\n\n"
+                   "(The last setup is also kept on this PC.)", yes=True, no=True):
+        path = forms.save_file(file_ext="json", default_name="Shared parameters setup")
+        if path:
+            spsetup.save(path, setup)
+            output.print_md(u"Setup saved: `{0}`".format(path))
+    return setup
+
+
+def last_setup():
+    try:
+        return spsetup.load(config.LAST_SETUP_FILE)
+    except Exception:
+        return None
+
+
+NEW = "New setup (pick from the shared parameter file)"
+OPEN = "Open a saved setup (.json)"
+last = last_setup()
+choices = [NEW, OPEN]
+LAST = None
+if last is not None:
+    LAST = u"Last setup: {0} parameter(s) ({1}{2})".format(
+        len(last["parameters"]),
+        u", ".join(p["name"] for p in last["parameters"][:3]),
+        u", ..." if len(last["parameters"]) > 3 else u"")
+    choices.insert(0, LAST)
+choice = forms.CommandSwitchWindow.show(choices, message="Which shared parameters?")
+if not choice:
+    script.exit()
+if choice == LAST:
+    setup = last
+    show_setup(setup, "Last setup")
+elif choice == OPEN:
+    path = forms.pick_file(file_ext="json", title="Shared parameter setup")
+    if not path:
+        script.exit()
+    try:
+        setup = spsetup.load(path)
+    except Exception as ex:
+        stop(u"Couldn't use that setup:\n{0}".format(ex))
+    show_setup(setup, os.path.basename(path))
+else:
+    setup = new_setup()
+
+# The shared parameter file has the definitions Revit needs to add them.
+sp_path = setup.get("shared_parameter_file")
+if not sp_path or not os.path.isfile(sp_path):
+    forms.alert(u"The setup's shared parameter file isn't there:\n{0}\n\n"
+                u"Pick the file it's in now.".format(sp_path or "(none)"))
+    sp_path = forms.pick_file(file_ext="txt", title="Shared parameter file")
+    if not sp_path:
+        script.exit()
+    setup["shared_parameter_file"] = sp_path
+try:
+    definitions = params.load_definitions(app, sp_path)
+except Exception as ex:
+    stop(u"Couldn't read the shared parameter file:\n{0}".format(ex))
+# Keep it as the last setup on this PC.
+try:
+    folder = os.path.dirname(config.LAST_SETUP_FILE)
+    if not os.path.isdir(folder):
+        os.makedirs(folder)
+    spsetup.save(config.LAST_SETUP_FILE, setup)
+except Exception as ex:
+    output.print_md(u"**Note:** couldn't keep this setup as the last one ({0}).".format(ex))
+
+missing = [p["name"] for p in setup["parameters"] if p["guid"] not in definitions]
+if len(missing) == len(setup["parameters"]):
+    stop(u"None of the setup's parameters are in:\n{0}".format(sp_path))
+if missing and not forms.alert(
+        u"Not in the shared parameter file (by GUID), so they can't be added:\n{0}\n\n"
+        u"Carry on with the rest?".format(u"\n".join(missing)), yes=True, no=True):
+    script.exit()
+
+# 2. Which models? ---------------------------------------------------------------
+source, targets = picker.choose_targets(doc, output,
+                                        "Which models should get these parameters?",
+                                        "add them to", "Add to these")
+log = Log(path=None, echo=output.print_md)
+
+
+def cat_label(c):
+    return spsetup.category_label(setup, c)
+
+
+# 3a. The open model: show what changes, confirm, change it, leave it unsaved.
+if source == picker.CURRENT:
+    actions, bound = params.check(doc, setup)
+    output.print_md(u"## {0}".format(doc.Title))
+    for a in actions:
+        output.print_md(u"- " + spplan.describe_action(a, cat_label))
+    if not spplan.has_changes(actions):
+        stop(u"Nothing to add to {0}. See the list in the output window.".format(doc.Title))
+    c = spplan.counts(actions)
+    if not forms.alert(u"In {0}: add {1} parameter(s) and add categories to {2}?\n\n"
+                       u"Nothing is saved: save or sync afterwards.".format(
+                           doc.Title, c[spplan.ADD], c[spplan.ADD_CATEGORIES]),
+                       yes=True, no=True):
+        script.exit()
+    made = params.apply(doc, setup, actions, definitions, bound)
+    output.print_md(u"**Done: {0} change(s).** Save or sync {1} to keep them.".format(
+        made, doc.Title))
+    for a in actions:
+        if a.get("result"):
+            output.print_md(u"- {0}: {1}".format(a["name"], a["result"]))
+    script.exit()
+
+# 3b. Several models.
+ADD = "Add the parameters"
+CHECK = "Check only (change nothing, just report)"
+mode = forms.CommandSwitchWindow.show([ADD, CHECK], message="Add them, or check first?")
+if not mode:
+    script.exit()
+check_only = mode == CHECK
+if check_only:
+    question = (u"Check {0} model(s)?\n\nEach is opened, checked and closed without "
+                u"saving.").format(len(targets))
+else:
+    question = (u"Add the parameters to {0} model(s)?\n\nEach is opened, changed, then synced "
+                u"with central (cloud and workshared models, everything relinquished) or saved, "
+                u"and closed. Models already open in Revit are changed but not saved. Models "
+                u"from another Revit version are skipped.").format(len(targets))
+if not forms.alert(question, yes=True, no=True):
+    script.exit()
+
+output.print_md(u"## Shared parameters: {0}".format(u"check only" if check_only else u"add"))
+with forms.ProgressBar(title="Shared parameters...", cancellable=True) as pb:
+    def progress(i, n, label):
+        pb.title = u"{0} of {1}: {2}".format(i, n, label)
+        pb.update_progress(i - 1, n)
+
+    rows = runner.run(app, targets, setup, definitions, check_only, log, config.SYNC_COMMENT,
+                      progress=progress, cancelled=lambda: pb.cancelled)
+
+output.print_md(u"## Summary")
+output.print_table(rows, columns=runner.HEADERS)

@@ -115,6 +115,25 @@ Same CSV files and columns as the Dynamo script (old runs still load), plus Sour
 in document_info. Build Dashboard can combine several runs. Records match case-sensitively.
 The repo keeps only the empty template, not dashboards with data.
 
+## Model Setup
+
+**D32 · 2026-11-13 · Shared Parameters: picked by hand from the shared parameter file, kept as a
+setup file.** The .txt has no bindings, so categories, instance/type and Properties group are
+chosen per set of parameters in Revit. The setup is saved as JSON (categories by built-in name,
+e.g. OST_Doors, so any Revit language works) and kept as "last setup" on the PC, so the same
+setup runs on other models. In a model: missing parameters are added; one already there (same
+GUID) gets any missing categories added, keeping its own categories and group. Skipped and
+reported: instance/type differs from the setup (switching deletes its values), or a different
+parameter has the name (another GUID or a project parameter). Nothing is ever removed or renamed.
+Why: the user's choices; never risk losing data in a model.
+
+**D33 · 2026-11-13 · Model Setup is its own extension; models are changed for real.** Writes,
+so unlike Model Audit (D28) models are NOT detached: cloud and workshared models are synced with
+central (everything relinquished), others saved. A model already open is changed but left
+unsaved. Models from another Revit version are skipped (opening would upgrade them). Picking
+models is Model Audit's (`modelaudit/picker.py`, now used by Standards Audit too), and
+`modelsetup/shared.py` puts both other libs on the path. Batch runs offer "Check only" first.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**

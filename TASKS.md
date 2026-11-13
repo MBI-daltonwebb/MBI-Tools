@@ -9,8 +9,12 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [work] SANDBOX test run: work through the open checks in TESTING.md and log the results
 
 - [ ] [work] Model Audit: pull, reload pyRevit, run Standards Audit on the Template Review folder; work through the Model Audit checks in TESTING.md
+- [ ] [work] Shared Parameters: on a copy of a model, make a setup and add it to the open model; then "Check only" on a folder; work through its TESTING.md checks
 
 ## Next
+- [ ] [you] Shared Parameters: keep one firm setup `.json` next to the shared parameter file? (Where?)
+- [ ] [home] Shared Parameters: "values can vary by group instance" option, if it's needed
+- [ ] [home] Shared Parameters: add them to families (.rfa) too, if needed
 - [ ] [work] Upgrade Files: try it on the templates folder in a newer Revit; work through its TESTING.md checks
 - [ ] [home] Model Audit: fix whatever the first run turns up
 - [ ] [work] Model Audit: try "Forma folder link" once the APS app exists
@@ -36,6 +40,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - Archive back to local for closeout
 
 ## Done
+- 2026-11-13 · Shared Parameters button (new Model Setup tab): shared param file → setup → open model, folder or Forma models (D32, D33)
 - 2026-11-13 · Upgrade Files button: local templates/models to this Revit version (D31)
 - 2026-11-13 · HOWTO.md: one user guide for every button
 - 2026-11-13 · Model Audit: Dynamo "File review" ported to pyRevit (local, Forma link, job file, linked models) + dashboard builder (D27–D30)

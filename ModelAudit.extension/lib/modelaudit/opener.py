@@ -33,6 +33,11 @@ def _options(detach):
     return opts
 
 
+def find_open(app, target):
+    """The target's document if it's already open in this Revit session, else None."""
+    return _already_open(app, target)
+
+
 def _already_open(app, target):
     for d in app.Documents:
         try:

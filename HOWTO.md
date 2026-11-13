@@ -1,10 +1,11 @@
 # How to use the firm's Revit tools
 
-One guide for every button in this repo. Two pyRevit tabs:
+One guide for every button in this repo. Three pyRevit tabs:
 
 - **Forma Deploy**: set up a project's Revit models on Forma (create, link, upload, relink, check),
   and upgrade local templates/models to a newer Revit version.
 - **Model Audit**: compare the standards in models and templates (read-only).
+- **Model Setup**: put firm standards into models, starting with shared parameters.
 
 > **Status:** these tools are still being tested at work. If something doesn't behave as
 > described here, note it in [TESTING.md](TESTING.md) with the exact error text.
@@ -16,9 +17,11 @@ One guide for every button in this repo. Two pyRevit tabs:
 1. Install **pyRevit**.
 2. Get this repo onto your computer (clone it, or download the ZIP from GitHub and unzip it).
 3. In Revit: **pyRevit tab → Settings → Custom Extension Directories → Add**, pick the repo
-   folder (the one that contains `FormaDeploy.extension` and `ModelAudit.extension`), then
+   folder (the one that contains `FormaDeploy.extension`, `ModelAudit.extension` and
+   `ModelSetup.extension`), then
    **Save Settings and Reload**.
-4. You should now see a **Forma Deploy** tab (7 buttons) and a **Model Audit** tab (2 buttons).
+4. You should now see a **Forma Deploy** tab (7 buttons), a **Model Audit** tab (2 buttons)
+   and a **Model Setup** tab (1 button).
 
 Optional, only for the "Project ID + folder path" option and Forma folders in Model Audit:
 an APS app added to the ACC account (**Account Admin → Custom Integrations**) and a file at
@@ -44,6 +47,7 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 | Check a model is really workshared in the cloud and has no local links left | **Link Health** |
 | Upgrade our templates or standard models to a newer Revit version | **Upgrade Files** |
 | Compare standards (line styles, filters, templates...) across models/templates | **Standards Audit**, **Build Dashboard** |
+| Add shared parameters to a model, our templates, or a project's Forma models | **Shared Parameters** |
 
 ---
 
@@ -201,7 +205,45 @@ models from another. Pick a run folder, or a folder of runs and tick which ones.
 
 ---
 
-## 6. Naming rules
+## 6. Model Setup tab
+
+### Shared Parameters
+Adds shared parameters as project parameters, with the categories, instance/type and
+Properties group you choose. Make the setup once, then run it on as many models as you like.
+
+1. **Which shared parameters?**
+   - **New setup**: pick the shared parameter file (the one set in Revit is offered first).
+     Then, for each set of parameters that share the same settings:
+     tick the parameters → tick their categories → **Instance** or **Type** → the group they
+     show under in the Properties palette. Say **Yes** to "Add more..." for another set with
+     different settings. At the end you can save the setup as a `.json` file (e.g. next to the
+     shared parameter file) so anyone can run it again.
+   - **Last setup**: the last one used on this PC.
+   - **Open a saved setup**: a `.json` saved before.
+2. **Which models?** The same choices as Standards Audit: this open model, a local folder
+   (e.g. the team templates; `.rvt` and `.rte`), a Forma folder, a Forma Deploy job file, or
+   the models linked in the open model. Then tick them.
+3. **This open model:** you see what will change, confirm, and it's changed but **not saved**:
+   save or sync it yourself.
+   **Several models:** choose **Add the parameters** or **Check only** (opens each model,
+   reports what would change, saves nothing). When adding, each model is opened, changed,
+   synced with central (everything relinquished) or saved, and closed. A summary table shows
+   what each model got.
+
+What it never does:
+- Change a parameter that's already **type** when the setup says **instance** (or the other
+  way): Revit can only do that by deleting it and its values. It's reported; fix it by hand.
+- Touch a different parameter with the same name (another GUID, or a project parameter).
+  It's reported and skipped.
+- Remove categories. If the parameter is already there, missing categories are added and
+  the ones it has are kept (its group stays as it is).
+- Open a model from another Revit version: it would be upgraded. Those are skipped.
+
+Categories in the setup that a model doesn't have are left out and noted in the report.
+
+---
+
+## 7. Naming rules
 
 New names: `PN######_NAME_YEAR_DISC`, or with a building `PN######_NAME_BUILDING_YEAR_DISC`.
 
@@ -219,7 +261,7 @@ The lists live in `FormaDeploy.extension/lib/formadeploy/config.py`.
 
 ---
 
-## 7. Multi-building
+## 8. Multi-building
 
 1. Create one Forma folder per building in ACC.
 2. In Deploy Models answer **Yes** to "Is this a multi-building project?"
@@ -233,7 +275,7 @@ Links always go to the model in the host's own building.
 
 ---
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 | You see | Do this |
 |---|---|
@@ -245,6 +287,8 @@ Links always go to the model in the host's own building.
 | **needs attention** in the result | Cloud worksharing couldn't be confirmed. Check it in Revit, then Resume Job and say Yes to retry. |
 | "Need at least two .rvt models" (Link Models) | The folder only has templates: use **Create Models** first. |
 | A link wasn't relinked | It may point to another project, or match more than one model. Check the preview notes, or use **Relink Active**. |
+| Shared Parameters: "a different parameter named ... is already in the model" | The model has its own parameter with that name. Decide which one to keep and fix it by hand (Manage → Project Parameters). |
+| Shared Parameters: "The setup's shared parameter file isn't there" | The file moved or you're on another PC. Pick it; parameters are matched by GUID. |
 | Upgrade Files: "already exists in the output folder" | Pick an empty output folder, or delete the old upgraded copy. |
 | The buttons don't appear | pyRevit → Reload. Check the repo folder is in Custom Extension Directories. Button scripts are named `script.py.py` on purpose; don't rename them. |
 

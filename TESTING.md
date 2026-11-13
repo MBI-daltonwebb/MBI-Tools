@@ -29,6 +29,24 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Upgrade Files: "Audit while opening" works and no dialog stalls the batch
 - [ ] Upgrade Files: the icon shows on the light and dark ribbon
 
+## Open checks (Model Setup / Shared Parameters): unverified until tested in Revit
+- [ ] The Model Setup tab and button load (IronPython); the icon shows on the light and dark ribbon
+- [ ] Standards Audit still works after its model picking moved to `modelaudit/picker.py`
+- [ ] The shared parameter file lists every parameter (Revit's UTF-16 file); Revit's own shared parameter file setting is put back afterwards
+- [ ] Category list: the usual categories are there; annotation ones are marked
+- [ ] Group list: names read right; "Other" works; the parameter lands in the chosen group
+- [ ] Open model: new parameters are added with the right categories and instance/type; nothing saved
+- [ ] Parameter already there (same GUID) with fewer categories: missing ones added, existing kept, group unchanged
+- [ ] Same name, different GUID / project parameter: skipped and reported, model untouched
+- [ ] Instance vs type differs: skipped and reported
+- [ ] Shared parameter only in a family (not bound): added as a project parameter
+- [ ] Local folder of `.rte` templates: each opens, gets the parameters, is saved, still a template
+- [ ] Workshared local central: changes saved to the central
+- [ ] Forma job file / linked models: each cloud model opens (not detached), syncs, relinquishes (check Forma version history and that nothing stays borrowed)
+- [ ] Model from another Revit version is skipped, not upgraded
+- [ ] Check only: report matches what Add does, nothing saved
+- [ ] Last setup is offered on the next run; a saved `.json` opens on another PC (shared parameter file path asked if missing)
+
 ## Open checks (Model Audit): unverified until tested in Revit
 - [ ] Both buttons load (IronPython): Standards Audit and Build Dashboard appear on the Model Audit tab
 - [ ] `formadeploy` imports from Model Audit (shared.py path fallback)

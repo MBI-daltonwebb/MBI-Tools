@@ -18,7 +18,12 @@ tested at work in Revit.
 - `ModelAudit.extension/` — pyRevit extension: read-only standards audit of local or Forma models
   → CSVs → comparison dashboard. Replaces the Dynamo `reference/dynamo/File review.dyn`. Usage in its README.md.
   - `lib/modelaudit/` — `inventories csvio dashboard sources formafolder` are pure (unit-tested);
-    `collect opener runner ui` use Revit/pyRevit. Reuses `formadeploy` via `shared.py`.
+    `collect opener runner ui picker` use Revit/pyRevit. Reuses `formadeploy` via `shared.py`.
+    `picker` (which models: open, folder, Forma, job file, linked) is shared with Model Setup.
+- `ModelSetup.extension/` — pyRevit extension: put standards into models (writes and syncs).
+  Shared Parameters button: shared param file → setup `.json` → open model / folder / Forma models.
+  - `lib/modelsetup/` — `spfile spsetup spplan config` are pure (unit-tested); `params runner` use
+    the Revit API. Reuses `formadeploy` and `modelaudit` via `shared.py`.
 - `HOWTO.md` — user guide for every button on both tabs; update it when a button's steps change.
 - `tests/` — `python -m unittest discover tests` (no Revit needed).
 - `ProjectStartup/` — planning: landing page (Power Apps) + Azure Functions provisioners that set up

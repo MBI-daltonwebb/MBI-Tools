@@ -16,11 +16,11 @@ def unique_labels(labels):
     return out
 
 
-def pick_targets(targets, title, checked=True):
+def pick_targets(targets, title, checked=True, button="Audit these"):
     """Checklist of targets (ticked boxes only, see formadeploy.ui). None if closed."""
     labels = unique_labels([t["label"] for t in targets])
     by_label = dict(zip(labels, targets))
-    picked = fd_ui.pick_checked(labels, checked, title, "Audit these")
+    picked = fd_ui.pick_checked(labels, checked, title, button)
     if picked is None:
         return None
     return [by_label[l] for l in picked]

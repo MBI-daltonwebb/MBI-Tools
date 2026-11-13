@@ -3,6 +3,7 @@
 Run from the repo root (needs Pillow):
   python tools/make_icons.py "FormaDeploy.extension/Forma Deploy.tab/Deploy.panel" preview.png
   python tools/make_icons.py "ModelAudit.extension/Model Audit.tab/Standards.panel" preview.png
+  python tools/make_icons.py "ModelSetup.extension/Model Setup.tab/Parameters.panel" preview.png
 """
 import os
 import sys
@@ -124,7 +125,19 @@ def upgrade_files(d, ink):
     line(d, (31, 53, 44, 40, 57, 53), BENI)
 
 
+def shared_parameters(d, ink):
+    # luggage tag (a parameter label) + Beni plus
+    d.polygon(p(10, 30, 26, 14, 66, 14, 66, 62, 26, 62), outline=ink, width=LW)
+    r = 5
+    d.ellipse(p(26 - r, 38 - r, 26 + r, 38 + r), fill=ink)
+    line(d, (40, 30, 56, 30), ink)
+    line(d, (40, 46, 52, 46), ink)
+    line(d, (72, 58, 72, 86), BENI)
+    line(d, (58, 72, 86, 72), BENI)
+
+
 ICONS = {
+    "Shared Parameters": shared_parameters,
     "Deploy Models": deploy,
     "Resume Job": resume,
     "Relink Active": relink,
