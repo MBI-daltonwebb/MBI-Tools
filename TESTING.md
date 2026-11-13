@@ -66,6 +66,17 @@ what was run, what happened, the exact error text, and what to try next.
 
 ---
 
+### 2026-11-13: Shared Parameters, fourth try (Revit 2023, open model)
+- Result: the progress bar ran, but the output panel stayed BLANK, so none of the result lines
+  (or "Done") could be read. It has probably been blank on every run so far, including the plan
+  printed before the confirmation. Whether parameters were created this time: not reported.
+- Cause of the blank panel: unknown. Everything went through `output.print_md`.
+- Change (unverified): result lines are printed as plain text, and also written to
+  `%APPDATA%\\FirmScripts\\shared_params_report.txt` (new each run). The run ends with a popup
+  giving the counts that offers to open that file.
+- Next: run it, read the popup, open the report and paste it here. Note whether the panel shows
+  text now. Check Manage > Project Parameters.
+
 ### 2026-11-13: Shared Parameters, third try (Revit 2023, open model)
 - Result: the progress bar ran through quickly, but nothing was created (not in Manage > Project
   Parameters).

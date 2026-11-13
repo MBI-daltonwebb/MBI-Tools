@@ -5,6 +5,7 @@ or templates, or Forma cloud models. The setup is saved so it can be run on othe
 __title__ = "Shared\nParameters"
 __author__ = "Digital Delivery"
 
+import io
 import os
 import time
 import traceback
@@ -14,7 +15,7 @@ from pyrevit import HOST_APP, forms, script
 from modelsetup import shared  # noqa: F401  (puts formadeploy and modelaudit on the path)
 from modelsetup import config, params, runner, spfile, spplan, spsetup
 from modelaudit import picker
-from modelaudit.ui import unique_labels as unique
+from modelaudit.ui import open_file, unique_labels as unique
 from formadeploy import revit_utils
 from formadeploy import ui as fd_ui
 from formadeploy.log import Log
@@ -22,17 +23,53 @@ from formadeploy.log import Log
 output = script.get_output()
 app = HOST_APP.app
 doc = HOST_APP.doc
+REPORT = config.REPORT_FILE
+
+
+def _start_report():
+    folder = os.path.dirname(REPORT)
+    if not os.path.isdir(folder):
+        os.makedirs(folder)
+    with io.open(REPORT, "w", encoding="utf-8") as f:
+        f.write(u"Shared Parameters, {0}\n".format(time.strftime("%Y-%m-%d %H:%M")))
+
+
+def say(text):
+    """One line of the report: to the output panel (plain text) and to the report
+    file, so results can be read even when the panel stays blank (2026-11-13)."""
+    text = text.replace(u"**", u"")
+    print(text)
+    try:
+        with io.open(REPORT, "a", encoding="utf-8") as f:
+            f.write(text + u"\n")
+    except Exception:
+        pass
+
+
+def finish(title, message):
+    """Popup with the outcome; offers to open the full report."""
+    say(message)
+    if forms.alert(u"{0}\n\nOpen the full report?".format(message), title=title,
+                   yes=True, no=True):
+        open_file(REPORT)
 
 
 def stop(msg):
+    say(msg)
     forms.alert(msg, exitscript=True)
 
 
+try:
+    _start_report()
+except Exception:
+    pass
+
+
 def show_setup(setup, title):
-    output.print_md(u"**{0}** ({1} parameter(s), from `{2}`)".format(
+    say(u"**{0}** ({1} parameter(s), from `{2}`)".format(
         title, len(setup["parameters"]), setup.get("shared_parameter_file") or u"?"))
     for line in spsetup.summary_lines(setup):
-        output.print_md(u"- " + line)
+        say(u"- " + line)
 
 
 # 1. Which parameters, and how? -------------------------------------------------
@@ -58,9 +95,9 @@ def new_setup():
     sp_path = pick_sp_file()
     data = spfile.read(sp_path)
     if data["problems"]:
-        output.print_md(u"**Notes on the shared parameter file:**")
+        say(u"**Notes on the shared parameter file:**")
         for p in data["problems"]:
-            output.print_md(u"- " + p)
+            say(u"- " + p)
     if not data["params"]:
         stop(u"No parameters found in:\n{0}".format(sp_path))
 
@@ -101,7 +138,7 @@ def new_setup():
         problems = spsetup.add_set(setup, [p_by_label[l] for l in picked], kind == "Instance",
                                    bics, group[0], group[1], names)
         for p in problems:
-            output.print_md(u"**Note:** " + p)
+            say(u"**Note:** " + p)
         if not forms.alert("Add more parameters with different categories or settings?",
                            yes=True, no=True):
             break
@@ -113,7 +150,7 @@ def new_setup():
         path = forms.save_file(file_ext="json", default_name="Shared parameters setup")
         if path:
             spsetup.save(path, setup)
-            output.print_md(u"Setup saved: `{0}`".format(path))
+            say(u"Setup saved: `{0}`".format(path))
     return setup
 
 
@@ -173,7 +210,7 @@ try:
         os.makedirs(folder)
     spsetup.save(config.LAST_SETUP_FILE, setup)
 except Exception as ex:
-    output.print_md(u"**Note:** couldn't keep this setup as the last one ({0}).".format(ex))
+    say(u"**Note:** couldn't keep this setup as the last one ({0}).".format(ex))
 
 missing = [p["name"] for p in setup["parameters"] if p["guid"] not in definitions]
 if len(missing) == len(setup["parameters"]):
@@ -187,7 +224,7 @@ if missing and not forms.alert(
 source, targets = picker.choose_targets(doc, output,
                                         "Which models should get these parameters?",
                                         "add them to", "Add to these")
-log = Log(path=None, echo=output.print_md)
+log = Log(path=None, echo=say)
 
 
 def cat_label(c):
@@ -197,9 +234,9 @@ def cat_label(c):
 # 3a. The open model: show what changes, confirm, change it, leave it unsaved.
 if source == picker.CURRENT:
     actions, bound = params.check(doc, setup)
-    output.print_md(u"## {0}".format(doc.Title))
+    say(u"## {0}".format(doc.Title))
     for a in actions:
-        output.print_md(u"- " + spplan.describe_action(a, cat_label))
+        say(u"- " + spplan.describe_action(a, cat_label))
     if not spplan.has_changes(actions):
         stop(u"Nothing to add to {0}. See the list in the output window.".format(doc.Title))
     c = spplan.counts(actions)
@@ -208,10 +245,10 @@ if source == picker.CURRENT:
                            doc.Title, c[spplan.ADD], c[spplan.ADD_CATEGORIES]),
                        yes=True, no=True):
         script.exit()
-    output.print_md(u"**Adding...** (one line per parameter as it's done)")
+    say(u"**Adding...** (one line per parameter as it's done)")
 
     def report(a, seconds):
-        output.print_md(u"- {0}: {1} ({2:.1f} s)".format(a["name"], a.get("result", u"?"), seconds))
+        say(u"- {0}: {1} ({2:.1f} s)".format(a["name"], a.get("result", u"?"), seconds))
 
     started = time.time()
     made = 0
@@ -232,21 +269,22 @@ if source == picker.CURRENT:
                     made = params.apply(doc, setup, actions, sp_definitions, bound,
                                         progress=progress, report=report, notes=notes)
         except Exception as ex:
-            output.print_md(u"**Error, nothing was changed:** {0}".format(ex))
-            output.print_code(traceback.format_exc())
+            say(u"**Error, nothing was changed:** {0}".format(ex))
+            say(traceback.format_exc())
             script.exit()
     if notes:
-        output.print_md(u"**Revit's messages:**")
+        say(u"**Revit's messages:**")
         for n in notes:
-            output.print_md(u"- " + n)
+            say(u"- " + n)
     failed = [a for a in actions if a.get("result", u"").startswith(u"failed")]
     if failed:
-        output.print_md(u"**Not added ({0}):**".format(len(failed)))
+        say(u"**Not added ({0}):**".format(len(failed)))
         for a in failed:
-            output.print_md(u"- {0}: {1}".format(a["name"], a["result"]))
-    output.print_md(u"**Done: {0} change(s) checked in the model, in {1:.0f} s.** "
-                    u"Save or sync {2} to keep them.".format(made, time.time() - started,
-                                                             doc.Title))
+            say(u"- {0}: {1}".format(a["name"], a["result"]))
+    finish("Shared Parameters",
+           u"{0}: {1} change(s) are in the model (checked after adding), {2} not added, "
+           u"in {3:.0f} s.\n\nNothing is saved yet: save or sync {0} to keep them.".format(
+               doc.Title, made, len(failed), time.time() - started))
     script.exit()
 
 # 3b. Several models.
@@ -267,7 +305,7 @@ else:
 if not forms.alert(question, yes=True, no=True):
     script.exit()
 
-output.print_md(u"## Shared parameters: {0}".format(u"check only" if check_only else u"add"))
+say(u"## Shared parameters: {0}".format(u"check only" if check_only else u"add"))
 with forms.ProgressBar(title="Shared parameters...", cancellable=True) as pb:
     def progress(i, n, label):
         pb.title = u"{0} of {1}: {2}".format(i, n, label)
@@ -276,5 +314,16 @@ with forms.ProgressBar(title="Shared parameters...", cancellable=True) as pb:
     rows = runner.run(app, targets, setup, sp_path, check_only, log, config.SYNC_COMMENT,
                       progress=progress, cancelled=lambda: pb.cancelled)
 
-output.print_md(u"## Summary")
+say(u"## Summary")
 output.print_table(rows, columns=runner.HEADERS)
+for r in rows:
+    try:
+        with io.open(REPORT, "a", encoding="utf-8") as f:
+            f.write(u" | ".join(u"{0}".format(c) for c in r) + u"\n")
+    except Exception:
+        pass
+fine = (u"saved", u"synced", u"check only", u"no changes",
+        u"left open, not saved: save or sync it")
+failed_models = [r for r in rows if r[5] != u"-" or r[6] not in fine]
+finish("Shared Parameters",
+       u"{0} model(s) done, {1} with problems.".format(len(rows), len(failed_models)))

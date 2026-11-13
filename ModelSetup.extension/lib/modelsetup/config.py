@@ -8,3 +8,7 @@ SYNC_COMMENT = "Model Setup: shared parameters added"
 # The last setup used on this PC, so it can be run again on other models.
 LAST_SETUP_FILE = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"),
                                "FirmScripts", "shared_params_last_setup.json")
+
+# Report of the last run (overwritten each run). The output panel was blank at work,
+# so every result line also goes here and the run ends with a popup that opens it.
+REPORT_FILE = os.path.join(os.path.dirname(LAST_SETUP_FILE), "shared_params_report.txt")
