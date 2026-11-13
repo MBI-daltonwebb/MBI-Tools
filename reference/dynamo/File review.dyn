@@ -1,0 +1,331 @@
+{
+  "Uuid": "9bad441a-acc7-4b21-bd24-69813c6a175f",
+  "IsCustomNode": false,
+  "Description": "",
+  "Name": "File review",
+  "ElementResolver": {
+    "ResolutionMap": {}
+  },
+  "Inputs": [],
+  "Outputs": [],
+  "Nodes": [
+    {
+      "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+      "Code": "# Dynamo Python Script - Revit 2025 Template / Model Survey\r\n# Inputs:\r\n#   IN[0] = input folder path, string\r\n#   IN[1] = output folder path, string\r\n#   IN[2] = recurse subfolders, bool\r\n#   IN[3] = include RTE files, bool\r\n#   IN[4] = include RVT files, bool\r\n#\r\n# Output:\r\n#   OUT = summary message and output folder\r\n#\r\n# Notes:\r\n#   - Audit-only.\r\n#   - Opens files, reads standards/content, closes without saving.\r\n#   - Exports combined CSV files for all processed models/templates.\r\n\r\nimport os\r\nimport codecs\r\nimport datetime\r\nimport traceback\r\n\r\nimport clr\r\n\r\nclr.AddReference(\"RevitAPI\")\r\nclr.AddReference(\"RevitServices\")\r\n\r\nfrom Autodesk.Revit.DB import (\r\n    BuiltInCategory,\r\n    BuiltInParameter,\r\n    Category,\r\n    DimensionType,\r\n    ElementId,\r\n    ExternalDefinition,\r\n    Family,\r\n    FamilySymbol,\r\n    FillPatternElement,\r\n    FilteredElementCollector,\r\n    GraphicsStyleType,\r\n    InstanceBinding,\r\n    LinePatternElement,\r\n    Material,\r\n    ModelPathUtils,\r\n    OpenOptions,\r\n    ParameterFilterElement,\r\n    StorageType,\r\n    TextNoteType,\r\n    TypeBinding,\r\n    View,\r\n    ViewSchedule\r\n)\r\n\r\nfrom RevitServices.Persistence import DocumentManager\r\n\r\n\r\n# -----------------------------------------------------------------------------\r\n# INPUTS\r\n# -----------------------------------------------------------------------------\r\n\r\nINPUT_FOLDER = IN[0]\r\nOUTPUT_ROOT = IN[1]\r\nRECURSE_SUBFOLDERS = bool(IN[2]) if len(IN) > 2 and IN[2] is not None else False\r\nINCLUDE_RTE = bool(IN[3]) if len(IN) > 3 and IN[3] is not None else True\r\nINCLUDE_RVT = bool(IN[4]) if len(IN) > 4 and IN[4] is not None else True\r\n\r\nTEXT_TYPE_PARAM_NAMES = [\r\n    \"Text Font\",\r\n    \"Text Size\",\r\n    \"Width Factor\",\r\n    \"Background\",\r\n    \"Bold\",\r\n    \"Italic\",\r\n    \"Underline\",\r\n    \"Leader Arrowhead\",\r\n    \"Show Border\"\r\n]\r\n\r\nDIMENSION_TYPE_PARAM_NAMES = [\r\n    \"Text Font\",\r\n    \"Text Size\",\r\n    \"Tick Mark\",\r\n    \"Witness Line Gap to Element\",\r\n    \"Witness Line Extension\",\r\n    \"Dimension Line Extension\",\r\n    \"Centerline Symbol\",\r\n    \"Alternate Units\",\r\n    \"Units Format\",\r\n    \"Rounding\"\r\n]\r\n\r\n\r\n# -----------------------------------------------------------------------------\r\n# HELPERS\r\n# -----------------------------------------------------------------------------\r\n\r\ndef to_text(value):\r\n    if value is None:\r\n        return \"\"\r\n    try:\r\n        return str(value)\r\n    except Exception:\r\n        try:\r\n            return repr(value)\r\n        except Exception:\r\n            return \"\"\r\n\r\n\r\ndef csv_escape(value):\r\n    s = to_text(value)\r\n    s = s.replace('\"', '\"\"')\r\n    if \",\" in s or \"\\n\" in s or \"\\r\" in s or '\"' in s:\r\n        s = '\"' + s + '\"'\r\n    return s\r\n\r\n\r\ndef write_csv(path, headers, rows):\r\n    folder = os.path.dirname(path)\r\n    if folder and not os.path.exists(folder):\r\n        os.makedirs(folder)\r\n\r\n    with codecs.open(path, \"w\", \"utf-8-sig\") as f:\r\n        f.write(\",\".join([csv_escape(h) for h in headers]) + \"\\n\")\r\n        for row in rows:\r\n            f.write(\",\".join([csv_escape(v) for v in row]) + \"\\n\")\r\n\r\n\r\ndef safe_name(name):\r\n    invalid = '<>:\"/\\\\|?*'\r\n    cleaned = []\r\n    for ch in to_text(name):\r\n        cleaned.append(\"_\" if ch in invalid else ch)\r\n    result = \"\".join(cleaned).strip().strip(\".\")\r\n    return result or \"untitled\"\r\n\r\n\r\ndef unique_folder(path):\r\n    if not os.path.exists(path):\r\n        return path\r\n\r\n    base = path\r\n    i = 2\r\n    while True:\r\n        candidate = base + \"_{0}\".format(i)\r\n        if not os.path.exists(candidate):\r\n            return candidate\r\n        i += 1\r\n\r\n\r\ndef collect_files(folder, include_rte=True, include_rvt=True, recurse=False):\r\n    extensions = []\r\n    if include_rte:\r\n        extensions.append(\".rte\")\r\n    if include_rvt:\r\n        extensions.append(\".rvt\")\r\n\r\n    extensions = tuple([e.lower() for e in extensions])\r\n    results = []\r\n\r\n    if recurse:\r\n        for root, dirs, files in os.walk(folder):\r\n            for fname in files:\r\n                if fname.lower().endswith(extensions):\r\n                    results.append(os.path.join(root, fname))\r\n    else:\r\n        for fname in os.listdir(folder):\r\n            full = os.path.join(folder, fname)\r\n            if os.path.isfile(full) and fname.lower().endswith(extensions):\r\n                results.append(full)\r\n\r\n    results.sort(key=lambda x: x.lower())\r\n    return results\r\n\r\n\r\ndef color_to_string(color):\r\n    try:\r\n        return \"{0},{1},{2}\".format(color.Red, color.Green, color.Blue)\r\n    except Exception:\r\n        return \"\"\r\n\r\n\r\ndef element_id_int(element_id):\r\n    try:\r\n        return element_id.Value\r\n    except Exception:\r\n        try:\r\n            return element_id.IntegerValue\r\n        except Exception:\r\n            return -1\r\n\r\n\r\ndef element_name(element):\r\n    if element is None:\r\n        return \"\"\r\n\r\n    try:\r\n        return to_text(element.Name)\r\n    except Exception:\r\n        pass\r\n\r\n    try:\r\n        p = element.get_Parameter(BuiltInParameter.SYMBOL_NAME_PARAM)\r\n        if p:\r\n            return to_text(p.AsString())\r\n    except Exception:\r\n        pass\r\n\r\n    return \"\"\r\n\r\n\r\ndef family_name(element):\r\n    try:\r\n        return to_text(element.FamilyName)\r\n    except Exception:\r\n        return \"\"\r\n\r\n\r\ndef get_element_name_from_id(doc, element_id):\r\n    try:\r\n        if element_id and element_id != ElementId.InvalidElementId and element_id_int(element_id) >= 0:\r\n            elem = doc.GetElement(element_id)\r\n            if elem:\r\n                return element_name(elem)\r\n            return to_text(element_id_int(element_id))\r\n    except Exception:\r\n        pass\r\n    return \"\"\r\n\r\n\r\ndef get_category_name(doc, category_id):\r\n    try:\r\n        cat = Category.GetCategory(doc, category_id)\r\n        if cat:\r\n            return to_text(cat.Name)\r\n    except Exception:\r\n        pass\r\n    return \"\"\r\n\r\n\r\ndef parameter_value_to_string(doc, param):\r\n    if param is None:\r\n        return \"\"\r\n\r\n    try:\r\n        if not param.HasValue:\r\n            return \"\"\r\n    except Exception:\r\n        pass\r\n\r\n    try:\r\n        avs = param.AsValueString()\r\n        if avs:\r\n            return to_text(avs)\r\n    except Exception:\r\n        pass\r\n\r\n    try:\r\n        st = param.StorageType\r\n\r\n        if st == StorageType.String:\r\n            return to_text(param.AsString())\r\n\r\n        if st == StorageType.Integer:\r\n            return to_text(param.AsInteger())\r\n\r\n        if st == StorageType.Double:\r\n            return to_text(param.AsDouble())\r\n\r\n        if st == StorageType.ElementId:\r\n            eid = param.AsElementId()\r\n            return get_element_name_from_id(doc, eid)\r\n\r\n    except Exception:\r\n        pass\r\n\r\n    return \"\"\r\n\r\n\r\ndef get_param_value_by_name(doc, element, param_name):\r\n    try:\r\n        p = element.LookupParameter(param_name)\r\n        if p:\r\n            return parameter_value_to_string(doc, p)\r\n    except Exception:\r\n        pass\r\n    return \"\"\r\n\r\n\r\ndef categories_to_string(category_set):\r\n    names = []\r\n    try:\r\n        for cat in category_set:\r\n            names.append(to_text(cat.Name))\r\n    except Exception:\r\n        pass\r\n\r\n    names = sorted(list(set(names)), key=lambda x: x.lower())\r\n    return \"; \".join(names)\r\n\r\n\r\ndef get_shared_guid(definition):\r\n    try:\r\n        if isinstance(definition, ExternalDefinition):\r\n            return to_text(definition.GUID)\r\n    except Exception:\r\n        pass\r\n    return \"\"\r\n\r\n\r\ndef get_line_weight(category, graphics_style_type):\r\n    try:\r\n        return category.GetLineWeight(graphics_style_type)\r\n    except Exception:\r\n        return \"\"\r\n\r\n\r\ndef get_line_pattern_name(doc, category, graphics_style_type):\r\n    try:\r\n        pat_id = category.GetLinePatternId(graphics_style_type)\r\n        return get_element_name_from_id(doc, pat_id)\r\n    except Exception:\r\n        return \"\"\r\n\r\n\r\ndef open_revit_document(app, file_path):\r\n    open_options = OpenOptions()\r\n    model_path = ModelPathUtils.ConvertUserVisiblePathToModelPath(file_path)\r\n    doc = app.OpenDocumentFile(model_path, open_options)\r\n    return doc\r\n\r\n\r\ndef close_document(doc):\r\n    try:\r\n        if doc:\r\n            doc.Close(False)\r\n    except Exception:\r\n        pass\r\n\r\n\r\n# -----------------------------------------------------------------------------\r\n# ROW COLLECTORS\r\n# -----------------------------------------------------------------------------\r\n\r\ndef rows_document_info(doc, source_file):\r\n    return [[\r\n        doc.Title,\r\n        source_file,\r\n        doc.PathName,\r\n        doc.Application.VersionName,\r\n        doc.Application.VersionNumber,\r\n        doc.IsFamilyDocument,\r\n        datetime.datetime.now().isoformat()\r\n    ]]\r\n\r\n\r\ndef rows_line_styles(doc, source_file):\r\n    rows = []\r\n\r\n    try:\r\n        lines_cat = doc.Settings.Categories.get_Item(BuiltInCategory.OST_Lines)\r\n\r\n        for subcat in lines_cat.SubCategories:\r\n            rows.append([\r\n                doc.Title,\r\n                source_file,\r\n                to_text(subcat.Name),\r\n                color_to_string(subcat.LineColor),\r\n                get_line_weight(subcat, GraphicsStyleType.Projection),\r\n                get_line_pattern_name(doc, subcat, GraphicsStyleType.Projection),\r\n                get_line_weight(subcat, GraphicsStyleType.Cut),\r\n                get_line_pattern_name(doc, subcat, GraphicsStyleType.Cut)\r\n            ])\r\n    except Exception:\r\n        pass\r\n\r\n    rows.sort(key=lambda r: r[2].lower() if r[2] else \"\")\r\n    return rows\r\n\r\n\r\ndef rows_line_patterns(doc, source_file):\r\n    rows = []\r\n\r\n    collector = FilteredElementCollector(doc).OfClass(LinePatternElement)\r\n\r\n    for elem in collector:\r\n        segment_desc = []\r\n\r\n        try:\r\n            pattern = elem.GetLinePattern()\r\n            segments = pattern.GetSegments()\r\n\r\n            for seg in segments:\r\n                segment_desc.append(\"{0}:{1}\".format(seg.Type, seg.Length))\r\n        except Exception:\r\n            pass\r\n\r\n        rows.append([\r\n            doc.Title,\r\n            source_file,\r\n            element_name(elem),\r\n            \"; \".join(segment_desc)\r\n        ])\r\n\r\n    rows.sort(key=lambda r: r[2].lower() if r[2] else \"\")\r\n    return rows\r\n\r\n\r\ndef rows_object_styles(doc, source_file):\r\n    rows = []\r\n\r\n    def append_category(cat, parent_path):\r\n        material_name = \"\"\r\n\r\n        try:\r\n            material = cat.Material\r\n            if material:\r\n                material_name = material.Name\r\n        except Exception:\r\n            material_name = \"\"\r\n\r\n        try:\r\n            rows.append([\r\n                doc.Title,\r\n                source_file,\r\n                parent_path,\r\n                to_text(cat.Name),\r\n                to_text(cat.CategoryType),\r\n                color_to_string(cat.LineColor),\r\n                get_line_weight(cat, GraphicsStyleType.Projection),\r\n                get_line_pattern_name(doc, cat, GraphicsStyleType.Projection),\r\n                get_line_weight(cat, GraphicsStyleType.Cut),\r\n                get_line_pattern_name(doc, cat, GraphicsStyleType.Cut),\r\n                material_name\r\n            ])\r\n        except Exception:\r\n            pass\r\n\r\n        try:\r\n            for subcat in cat.SubCategories:\r\n                new_parent = to_text(cat.Name) if not parent_path else parent_path + \" > \" + to_text(cat.Name)\r\n                append_category(subcat, new_parent)\r\n        except Exception:\r\n            pass\r\n\r\n    try:\r\n        for cat in doc.Settings.Categories:\r\n            append_category(cat, \"\")\r\n    except Exception:\r\n        pass\r\n\r\n    rows.sort(key=lambda r: ((r[2] or \"\").lower(), (r[3] or \"\").lower()))\r\n    return rows\r\n\r\n\r\ndef rows_text_note_types(doc, source_file):\r\n    rows = []\r\n\r\n    collector = FilteredElementCollector(doc).OfClass(TextNoteType)\r\n\r\n    for elem in collector:\r\n        row = [\r\n            doc.Title,\r\n            source_file,\r\n            family_name(elem),\r\n            element_name(elem)\r\n        ]\r\n\r\n        for param_name in TEXT_TYPE_PARAM_NAMES:\r\n            row.append(get_param_value_by_name(doc, elem, param_name))\r\n\r\n        rows.append(row)\r\n\r\n    rows.sort(key=lambda r: ((r[2] or \"\").lower(), (r[3] or \"\").lower()))\r\n    return rows\r\n\r\n\r\ndef rows_dimension_types(doc, source_file):\r\n    rows = []\r\n\r\n    collector = FilteredElementCollector(doc).OfClass(DimensionType)\r\n\r\n    for elem in collector:\r\n        style_type = \"\"\r\n        try:\r\n            style_type = to_text(elem.StyleType)\r\n        except Exception:\r\n            pass\r\n\r\n        row = [\r\n            doc.Title,\r\n            source_file,\r\n            family_name(elem),\r\n            element_name(elem),\r\n            style_type\r\n        ]\r\n\r\n        for param_name in DIMENSION_TYPE_PARAM_NAMES:\r\n            row.append(get_param_value_by_name(doc, elem, param_name))\r\n\r\n        rows.append(row)\r\n\r\n    rows.sort(key=lambda r: ((r[2] or \"\").lower(), (r[3] or \"\").lower()))\r\n    return rows\r\n\r\n\r\ndef rows_fill_patterns(doc, source_file):\r\n    rows = []\r\n\r\n    collector = FilteredElementCollector(doc).OfClass(FillPatternElement)\r\n\r\n    for elem in collector:\r\n        target = \"\"\r\n        is_solid = \"\"\r\n\r\n        try:\r\n            fp = elem.GetFillPattern()\r\n            target = to_text(fp.Target)\r\n            is_solid = to_text(fp.IsSolidFill)\r\n        except Exception:\r\n            pass\r\n\r\n        rows.append([\r\n            doc.Title,\r\n            source_file,\r\n            element_name(elem),\r\n            target,\r\n            is_solid\r\n        ])\r\n\r\n    rows.sort(key=lambda r: r[2].lower() if r[2] else \"\")\r\n    return rows\r\n\r\n\r\ndef rows_view_templates(doc, source_file):\r\n    rows = []\r\n\r\n    collector = FilteredElementCollector(doc).OfClass(View)\r\n\r\n    for view in collector:\r\n        try:\r\n            if not view.IsTemplate:\r\n                continue\r\n        except Exception:\r\n            continue\r\n\r\n        filter_names = []\r\n\r\n        try:\r\n            for fid in view.GetFilters():\r\n                filter_names.append(get_element_name_from_id(doc, fid))\r\n        except Exception:\r\n            pass\r\n\r\n        detail_level = \"\"\r\n        scale = \"\"\r\n\r\n        try:\r\n            detail_level = to_text(view.DetailLevel)\r\n        except Exception:\r\n            pass\r\n\r\n        try:\r\n            scale = to_text(view.Scale)\r\n        except Exception:\r\n            pass\r\n\r\n        rows.append([\r\n            doc.Title,\r\n            source_file,\r\n            element_name(view),\r\n            to_text(view.ViewType),\r\n            scale,\r\n            detail_level,\r\n            \"; \".join(sorted(filter_names, key=lambda x: x.lower()))\r\n        ])\r\n\r\n    rows.sort(key=lambda r: r[2].lower() if r[2] else \"\")\r\n    return rows\r\n\r\n\r\ndef rows_view_filters(doc, source_file):\r\n    rows = []\r\n\r\n    collector = FilteredElementCollector(doc).OfClass(ParameterFilterElement)\r\n\r\n    for elem in collector:\r\n        categories = []\r\n        filter_rules_text = \"\"\r\n\r\n        try:\r\n            for cid in elem.GetCategories():\r\n                cname = get_category_name(doc, cid)\r\n                if cname:\r\n                    categories.append(cname)\r\n        except Exception:\r\n            pass\r\n\r\n        try:\r\n            filter_rules_text = to_text(elem.GetElementFilter())\r\n        except Exception:\r\n            pass\r\n\r\n        rows.append([\r\n            doc.Title,\r\n            source_file,\r\n            element_name(elem),\r\n            \"; \".join(sorted(categories, key=lambda x: x.lower())),\r\n            filter_rules_text\r\n        ])\r\n\r\n    rows.sort(key=lambda r: r[2].lower() if r[2] else \"\")\r\n    return rows\r\n\r\n\r\ndef rows_families(doc, source_file):\r\n    rows = []\r\n\r\n    collector = FilteredElementCollector(doc).OfClass(Family)\r\n\r\n    for elem in collector:\r\n        category_name = \"\"\r\n        type_count = 0\r\n\r\n        try:\r\n            if elem.FamilyCategory:\r\n                category_name = to_text(elem.FamilyCategory.Name)\r\n        except Exception:\r\n            pass\r\n\r\n        try:\r\n            type_count = len(list(elem.GetFamilySymbolIds()))\r\n        except Exception:\r\n            pass\r\n\r\n        rows.append([\r\n            doc.Title,\r\n            source_file,\r\n            element_name(elem),\r\n            category_name,\r\n            type_count,\r\n            elem.IsInPlace\r\n        ])\r\n\r\n    rows.sort(key=lambda r: r[2].lower() if r[2] else \"\")\r\n    return rows\r\n\r\n\r\ndef rows_family_types(doc, source_file):\r\n    rows = []\r\n\r\n    collector = FilteredElementCollector(doc).OfClass(FamilySymbol)\r\n\r\n    for elem in collector:\r\n        fam_name = \"\"\r\n        cat_name = \"\"\r\n\r\n        try:\r\n            fam_name = elem.Family.Name\r\n        except Exception:\r\n            fam_name = family_name(elem)\r\n\r\n        try:\r\n            if elem.Category:\r\n                cat_name = elem.Category.Name\r\n        except Exception:\r\n            pass\r\n\r\n        rows.append([\r\n            doc.Title,\r\n            source_file,\r\n            fam_name,\r\n            element_name(elem),\r\n            cat_name\r\n        ])\r\n\r\n    rows.sort(key=lambda r: ((r[2] or \"\").lower(), (r[3] or \"\").lower()))\r\n    return rows\r\n\r\n\r\ndef rows_materials(doc, source_file):\r\n    rows = []\r\n\r\n    collector = FilteredElementCollector(doc).OfClass(Material)\r\n\r\n    for mat in collector:\r\n        surface_fg_pattern = \"\"\r\n        cut_fg_pattern = \"\"\r\n        surface_fg_color = \"\"\r\n        cut_fg_color = \"\"\r\n        transparency = \"\"\r\n\r\n        try:\r\n            surface_fg_pattern = get_element_name_from_id(doc, mat.SurfaceForegroundPatternId)\r\n        except Exception:\r\n            pass\r\n\r\n        try:\r\n            cut_fg_pattern = get_element_name_from_id(doc, mat.CutForegroundPatternId)\r\n        except Exception:\r\n            pass\r\n\r\n        try:\r\n            surface_fg_color = color_to_string(mat.SurfaceForegroundPatternColor)\r\n        except Exception:\r\n            pass\r\n\r\n        try:\r\n            cut_fg_color = color_to_string(mat.CutForegroundPatternColor)\r\n        except Exception:\r\n            pass\r\n\r\n        try:\r\n            transparency = mat.Transparency\r\n        except Exception:\r\n            pass\r\n\r\n        rows.append([\r\n            doc.Title,\r\n            source_file,\r\n            element_name(mat),\r\n            to_text(mat.MaterialClass),\r\n            surface_fg_pattern,\r\n            surface_fg_color,\r\n            cut_fg_pattern,\r\n            cut_fg_color,\r\n            transparency\r\n        ])\r\n\r\n    rows.sort(key=lambda r: r[2].lower() if r[2] else \"\")\r\n    return rows\r\n\r\n\r\ndef rows_project_parameters(doc, source_file):\r\n    rows = []\r\n\r\n    try:\r\n        iterator = doc.ParameterBindings.ForwardIterator()\r\n        iterator.Reset()\r\n\r\n        while iterator.MoveNext():\r\n            definition = iterator.Key\r\n            binding = iterator.Current\r\n\r\n            binding_type = \"\"\r\n            if isinstance(binding, InstanceBinding):\r\n                binding_type = \"Instance\"\r\n            elif isinstance(binding, TypeBinding):\r\n                binding_type = \"Type\"\r\n\r\n            categories = \"\"\r\n            try:\r\n                categories = categories_to_string(binding.Categories)\r\n            except Exception:\r\n                pass\r\n\r\n            visible = \"\"\r\n            try:\r\n                visible = definition.Visible\r\n            except Exception:\r\n                pass\r\n\r\n            rows.append([\r\n                doc.Title,\r\n                source_file,\r\n                to_text(definition.Name),\r\n                binding_type,\r\n                categories,\r\n                get_shared_guid(definition),\r\n                visible\r\n            ])\r\n    except Exception:\r\n        pass\r\n\r\n    rows.sort(key=lambda r: r[2].lower() if r[2] else \"\")\r\n    return rows\r\n\r\n\r\ndef rows_schedules(doc, source_file):\r\n    rows = []\r\n\r\n    collector = FilteredElementCollector(doc).OfClass(ViewSchedule)\r\n\r\n    for sched in collector:\r\n        field_count = \"\"\r\n        category_name = \"\"\r\n        is_template = \"\"\r\n\r\n        try:\r\n            is_template = to_text(sched.IsTemplate)\r\n        except Exception:\r\n            pass\r\n\r\n        try:\r\n            definition = sched.Definition\r\n            field_count = definition.GetFieldCount()\r\n        except Exception:\r\n            pass\r\n\r\n        try:\r\n            category_name = get_category_name(doc, sched.Definition.CategoryId)\r\n        except Exception:\r\n            pass\r\n\r\n        rows.append([\r\n            doc.Title,\r\n            source_file,\r\n            element_name(sched),\r\n            category_name,\r\n            field_count,\r\n            is_template\r\n        ])\r\n\r\n    rows.sort(key=lambda r: r[2].lower() if r[2] else \"\")\r\n    return rows\r\n\r\n\r\n# -----------------------------------------------------------------------------\r\n# MAIN\r\n# -----------------------------------------------------------------------------\r\n\r\ndef main():\r\n    if not INPUT_FOLDER or not os.path.exists(INPUT_FOLDER):\r\n        raise Exception(\"Input folder does not exist: {0}\".format(INPUT_FOLDER))\r\n\r\n    if not OUTPUT_ROOT:\r\n        raise Exception(\"Output folder input is blank.\")\r\n\r\n    app = DocumentManager.Instance.CurrentUIApplication.Application\r\n\r\n    files = collect_files(\r\n        INPUT_FOLDER,\r\n        include_rte=INCLUDE_RTE,\r\n        include_rvt=INCLUDE_RVT,\r\n        recurse=RECURSE_SUBFOLDERS\r\n    )\r\n\r\n    if not files:\r\n        raise Exception(\"No Revit files were found in: {0}\".format(INPUT_FOLDER))\r\n\r\n    timestamp = datetime.datetime.now().strftime(\"%Y%m%d_%H%M%S\")\r\n    run_folder = unique_folder(os.path.join(OUTPUT_ROOT, \"Dynamo_TemplateSurvey_{0}\".format(timestamp)))\r\n    os.makedirs(run_folder)\r\n\r\n    tables = {\r\n        \"document_info\": [],\r\n        \"line_styles\": [],\r\n        \"line_patterns\": [],\r\n        \"object_styles\": [],\r\n        \"text_note_types\": [],\r\n        \"dimension_types\": [],\r\n        \"fill_patterns\": [],\r\n        \"view_templates\": [],\r\n        \"view_filters\": [],\r\n        \"families\": [],\r\n        \"family_types\": [],\r\n        \"materials\": [],\r\n        \"project_parameters\": [],\r\n        \"schedules\": []\r\n    }\r\n\r\n    manifest_rows = []\r\n    error_log = []\r\n\r\n    for file_path in files:\r\n        doc = None\r\n        file_name = os.path.basename(file_path)\r\n\r\n        try:\r\n            doc = open_revit_document(app, file_path)\r\n\r\n            document_info = rows_document_info(doc, file_path)\r\n            line_styles = rows_line_styles(doc, file_path)\r\n            line_patterns = rows_line_patterns(doc, file_path)\r\n            object_styles = rows_object_styles(doc, file_path)\r\n            text_note_types = rows_text_note_types(doc, file_path)\r\n            dimension_types = rows_dimension_types(doc, file_path)\r\n            fill_patterns = rows_fill_patterns(doc, file_path)\r\n            view_templates = rows_view_templates(doc, file_path)\r\n            view_filters = rows_view_filters(doc, file_path)\r\n            families = rows_families(doc, file_path)\r\n            family_types = rows_family_types(doc, file_path)\r\n            materials = rows_materials(doc, file_path)\r\n            project_parameters = rows_project_parameters(doc, file_path)\r\n            schedules = rows_schedules(doc, file_path)\r\n\r\n            tables[\"document_info\"].extend(document_info)\r\n            tables[\"line_styles\"].extend(line_styles)\r\n            tables[\"line_patterns\"].extend(line_patterns)\r\n            tables[\"object_styles\"].extend(object_styles)\r\n            tables[\"text_note_types\"].extend(text_note_types)\r\n            tables[\"dimension_types\"].extend(dimension_types)\r\n            tables[\"fill_patterns\"].extend(fill_patterns)\r\n            tables[\"view_templates\"].extend(view_templates)\r\n            tables[\"view_filters\"].extend(view_filters)\r\n            tables[\"families\"].extend(families)\r\n            tables[\"family_types\"].extend(family_types)\r\n            tables[\"materials\"].extend(materials)\r\n            tables[\"project_parameters\"].extend(project_parameters)\r\n            tables[\"schedules\"].extend(schedules)\r\n\r\n            manifest_rows.append([\r\n                file_name,\r\n                file_path,\r\n                \"SUCCESS\",\r\n                len(line_styles),\r\n                len(line_patterns),\r\n                len(object_styles),\r\n                len(text_note_types),\r\n                len(dimension_types),\r\n                len(fill_patterns),\r\n                len(view_templates),\r\n                len(view_filters),\r\n                len(families),\r\n                len(family_types),\r\n                len(materials),\r\n                len(project_parameters),\r\n                len(schedules),\r\n                \"\"\r\n            ])\r\n\r\n        except Exception as ex:\r\n            err = traceback.format_exc()\r\n            error_log.append(\"FILE: {0}\\n{1}\\n\".format(file_path, err))\r\n\r\n            manifest_rows.append([\r\n                file_name,\r\n                file_path,\r\n                \"FAILED\",\r\n                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,\r\n                to_text(ex)\r\n            ])\r\n\r\n        finally:\r\n            close_document(doc)\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"run_manifest.csv\"),\r\n        [\r\n            \"FileName\",\r\n            \"FilePath\",\r\n            \"Status\",\r\n            \"LineStyles\",\r\n            \"LinePatterns\",\r\n            \"ObjectStyles\",\r\n            \"TextNoteTypes\",\r\n            \"DimensionTypes\",\r\n            \"FillPatterns\",\r\n            \"ViewTemplates\",\r\n            \"ViewFilters\",\r\n            \"Families\",\r\n            \"FamilyTypes\",\r\n            \"Materials\",\r\n            \"ProjectParameters\",\r\n            \"Schedules\",\r\n            \"Error\"\r\n        ],\r\n        manifest_rows\r\n    )\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"document_info.csv\"),\r\n        [\"Document\", \"SourceFile\", \"DocumentPath\", \"RevitVersionName\", \"RevitVersionNumber\", \"IsFamilyDocument\", \"AuditTimestamp\"],\r\n        tables[\"document_info\"]\r\n    )\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"line_styles.csv\"),\r\n        [\"Document\", \"SourceFile\", \"LineStyleName\", \"ColorRGB\", \"ProjectionWeight\", \"ProjectionPattern\", \"CutWeight\", \"CutPattern\"],\r\n        tables[\"line_styles\"]\r\n    )\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"line_patterns.csv\"),\r\n        [\"Document\", \"SourceFile\", \"LinePatternName\", \"Segments\"],\r\n        tables[\"line_patterns\"]\r\n    )\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"object_styles.csv\"),\r\n        [\"Document\", \"SourceFile\", \"ParentPath\", \"CategoryName\", \"CategoryType\", \"ColorRGB\", \"ProjectionWeight\", \"ProjectionPattern\", \"CutWeight\", \"CutPattern\", \"Material\"],\r\n        tables[\"object_styles\"]\r\n    )\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"text_note_types.csv\"),\r\n        [\"Document\", \"SourceFile\", \"FamilyName\", \"TypeName\"] + TEXT_TYPE_PARAM_NAMES,\r\n        tables[\"text_note_types\"]\r\n    )\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"dimension_types.csv\"),\r\n        [\"Document\", \"SourceFile\", \"FamilyName\", \"TypeName\", \"StyleType\"] + DIMENSION_TYPE_PARAM_NAMES,\r\n        tables[\"dimension_types\"]\r\n    )\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"fill_patterns.csv\"),\r\n        [\"Document\", \"SourceFile\", \"FillPatternName\", \"Target\", \"IsSolidFill\"],\r\n        tables[\"fill_patterns\"]\r\n    )\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"view_templates.csv\"),\r\n        [\"Document\", \"SourceFile\", \"ViewTemplateName\", \"ViewType\", \"Scale\", \"DetailLevel\", \"AssignedFilters\"],\r\n        tables[\"view_templates\"]\r\n    )\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"view_filters.csv\"),\r\n        [\"Document\", \"SourceFile\", \"FilterName\", \"Categories\", \"FilterRulesText\"],\r\n        tables[\"view_filters\"]\r\n    )\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"families.csv\"),\r\n        [\"Document\", \"SourceFile\", \"FamilyName\", \"Category\", \"TypeCount\", \"IsInPlace\"],\r\n        tables[\"families\"]\r\n    )\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"family_types.csv\"),\r\n        [\"Document\", \"SourceFile\", \"FamilyName\", \"TypeName\", \"Category\"],\r\n        tables[\"family_types\"]\r\n    )\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"materials.csv\"),\r\n        [\"Document\", \"SourceFile\", \"MaterialName\", \"MaterialClass\", \"SurfaceForegroundPattern\", \"SurfaceForegroundColorRGB\", \"CutForegroundPattern\", \"CutForegroundColorRGB\", \"Transparency\"],\r\n        tables[\"materials\"]\r\n    )\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"project_parameters.csv\"),\r\n        [\"Document\", \"SourceFile\", \"ParameterName\", \"BindingType\", \"Categories\", \"SharedGUID\", \"Visible\"],\r\n        tables[\"project_parameters\"]\r\n    )\r\n\r\n    write_csv(\r\n        os.path.join(run_folder, \"schedules.csv\"),\r\n        [\"Document\", \"SourceFile\", \"ScheduleName\", \"Category\", \"FieldCount\", \"IsTemplate\"],\r\n        tables[\"schedules\"]\r\n    )\r\n\r\n    with codecs.open(os.path.join(run_folder, \"errors.log\"), \"w\", \"utf-8-sig\") as f:\r\n        f.write(\"\\n\".join(error_log))\r\n\r\n    return {\r\n        \"status\": \"complete\",\r\n        \"input_folder\": INPUT_FOLDER,\r\n        \"output_folder\": run_folder,\r\n        \"files_found\": len(files),\r\n        \"files_processed\": len(manifest_rows),\r\n        \"failures\": len([r for r in manifest_rows if r[2] == \"FAILED\"])\r\n    }\r\n\r\n\r\nOUT = main()\r\n",
+      "Engine": "CPython3",
+      "VariableInputPorts": true,
+      "Id": "491d5b7e0b92432892fb0673235c4f79",
+      "NodeType": "PythonScriptNode",
+      "Inputs": [
+        {
+          "Id": "246fc5d5dc4a42ae89b9e67faf84ced0",
+          "Name": "IN[0]",
+          "Description": "Input #0",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "387b86e7559d4589934cd5dd4df147ab",
+          "Name": "IN[1]",
+          "Description": "Input #1",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "a84d886ed0f34643be802a1c60a7929e",
+          "Name": "IN[2]",
+          "Description": "Input #2",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "a6dee84244774845a7298019ba4a9e24",
+          "Name": "IN[3]",
+          "Description": "Input #3",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "36eaa6abdb3540a79e251a358d995a65",
+          "Name": "IN[4]",
+          "Description": "Input #4",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "e8f01021e394444d92e329a29b96bb2d",
+          "Name": "OUT",
+          "Description": "Result of the python script",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Runs an embedded Python script."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "Id": "694ebd022c714b9eb78fcfcc54fc0b72",
+      "NodeType": "StringInputNode",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "73a395b776c747f4b96bf6fbbcc5166a",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string",
+      "InputValue": "false"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "Id": "4ef738c36bb64bde9276a9eb81bc0e8d",
+      "NodeType": "StringInputNode",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "58bcd27bec7f45a187e9a15264e589a1",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string",
+      "InputValue": "true"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "Id": "59c46541c4664e30a175ec43218442e1",
+      "NodeType": "StringInputNode",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "4358526156d84120a370deefd2ba992a",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string",
+      "InputValue": "true"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.Directory, CoreNodeModels",
+      "Id": "7f06ea2eb335446787041d08cf402050",
+      "NodeType": "ExtensionNode",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "3ad314d8dc8742f0a31d1a1aa15a0637",
+          "Name": "",
+          "Description": "Directory path",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Allows you to select a directory on the system and returns its path",
+      "HintPath": "C:\\Users\\Dalton.Webb\\OneDrive - Michael Baker International\\Desktop\\Template Review\\Models",
+      "InputValue": "C:\\Users\\Dalton.Webb\\OneDrive - Michael Baker International\\Desktop\\Template Review\\Models"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.Directory, CoreNodeModels",
+      "Id": "2c44af9c75604e36ba8aabece05bdae6",
+      "NodeType": "ExtensionNode",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "baa19cd642e54ec781be8ede0c32ee53",
+          "Name": "",
+          "Description": "Directory path",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Allows you to select a directory on the system and returns its path",
+      "HintPath": "C:\\Users\\Dalton.Webb\\OneDrive - Michael Baker International\\Desktop\\Template Review\\Review results",
+      "InputValue": "C:\\Users\\Dalton.Webb\\OneDrive - Michael Baker International\\Desktop\\Template Review\\Review results"
+    }
+  ],
+  "Connectors": [
+    {
+      "Start": "73a395b776c747f4b96bf6fbbcc5166a",
+      "End": "a84d886ed0f34643be802a1c60a7929e",
+      "Id": "9ba764f19e724a2494065c3b88a9f939",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "58bcd27bec7f45a187e9a15264e589a1",
+      "End": "a6dee84244774845a7298019ba4a9e24",
+      "Id": "c8aa92a6efda4c70824eef94b86c0213",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "4358526156d84120a370deefd2ba992a",
+      "End": "36eaa6abdb3540a79e251a358d995a65",
+      "Id": "b90415de091746f1975df445e0dbd369",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "3ad314d8dc8742f0a31d1a1aa15a0637",
+      "End": "246fc5d5dc4a42ae89b9e67faf84ced0",
+      "Id": "0228dcf9ce444c76b3aed29131a60f3b",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "baa19cd642e54ec781be8ede0c32ee53",
+      "End": "387b86e7559d4589934cd5dd4df147ab",
+      "Id": "d95f71c6faf64c2a958ec755db14a43d",
+      "IsHidden": "False"
+    }
+  ],
+  "Dependencies": [],
+  "NodeLibraryDependencies": [],
+  "EnableLegacyPolyCurveBehavior": true,
+  "Thumbnail": "",
+  "GraphDocumentationURL": null,
+  "ExtensionWorkspaceData": [
+    {
+      "ExtensionGuid": "28992e1d-abb9-417f-8b1b-05e053bee670",
+      "Name": "Properties",
+      "Version": "3.3",
+      "Data": {}
+    },
+    {
+      "ExtensionGuid": "DFBD9CC0-DB40-457A-939E-8C8555555A9D",
+      "Name": "Generative Design",
+      "Version": "8.2",
+      "Data": {}
+    }
+  ],
+  "Author": "",
+  "Linting": {
+    "activeLinter": "None",
+    "activeLinterId": "7b75fb44-43fd-4631-a878-29f4d5d8399a",
+    "warningCount": 0,
+    "errorCount": 0
+  },
+  "Bindings": [],
+  "View": {
+    "Dynamo": {
+      "ScaleFactor": 1.0,
+      "HasRunWithoutCrash": true,
+      "IsVisibleInDynamoLibrary": true,
+      "Version": "3.3.0.6316",
+      "RunType": "Manual",
+      "RunPeriod": "1000"
+    },
+    "Camera": {
+      "Name": "_Background Preview",
+      "EyeX": -17.0,
+      "EyeY": 24.0,
+      "EyeZ": 50.0,
+      "LookX": 12.0,
+      "LookY": -13.0,
+      "LookZ": -58.0,
+      "UpX": 0.0,
+      "UpY": 1.0,
+      "UpZ": 0.0
+    },
+    "ConnectorPins": [],
+    "NodeViews": [
+      {
+        "Id": "491d5b7e0b92432892fb0673235c4f79",
+        "Name": "Python Script",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 581.5999999999999,
+        "Y": 159.2
+      },
+      {
+        "Id": "694ebd022c714b9eb78fcfcc54fc0b72",
+        "Name": "String",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 174.00000000000017,
+        "Y": 512.4000000000001
+      },
+      {
+        "Id": "4ef738c36bb64bde9276a9eb81bc0e8d",
+        "Name": "String",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 169.20000000000016,
+        "Y": 644.4000000000001
+      },
+      {
+        "Id": "59c46541c4664e30a175ec43218442e1",
+        "Name": "String",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 162.40000000000003,
+        "Y": 765.6000000000001
+      },
+      {
+        "Id": "7f06ea2eb335446787041d08cf402050",
+        "Name": "Directory Path",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": -103.20000000000005,
+        "Y": -205.59999999999985
+      },
+      {
+        "Id": "2c44af9c75604e36ba8aabece05bdae6",
+        "Name": "Directory Path",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": -299.60000000000014,
+        "Y": -27.999999999999886
+      }
+    ],
+    "Annotations": [],
+    "X": 367.7661392391825,
+    "Y": 237.00877369220365,
+    "Zoom": 0.7891610329248159
+  }
+}
