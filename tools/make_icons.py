@@ -2,6 +2,7 @@
 
 Run from the repo root (needs Pillow):
   python tools/make_icons.py "FormaDeploy.extension/Forma Deploy.tab/Deploy.panel" preview.png
+  python tools/make_icons.py "ModelAudit.extension/Model Audit.tab/Standards.panel" preview.png
 """
 import os
 import sys
@@ -99,6 +100,22 @@ def create(d, ink):
     line(d, (62, 28, 90, 28), BENI)
 
 
+def audit(d, ink):
+    # clipboard with checklist rows + Beni tick
+    d.rounded_rectangle(p(18, 14, 78, 86), radius=6 * S, outline=ink, width=LW)
+    line(d, (38, 14, 58, 14), ink, LW + 2 * S)
+    for y in (36, 52, 68):
+        line(d, (44, y, 66, y), ink)
+    line(d, (26, 52, 31, 58, 38, 46), BENI)
+
+
+def build_dashboard(d, ink):
+    # bar chart, one Beni bar
+    line(d, (14, 84, 84, 84), ink)
+    for x, top, c in ((24, 56, ink), (42, 30, BENI), (60, 46, ink), (76, 64, ink)):
+        line(d, (x, 76, x, top), c, LW + 3 * S)
+
+
 ICONS = {
     "Deploy Models": deploy,
     "Resume Job": resume,
@@ -106,7 +123,12 @@ ICONS = {
     "Link Health": health,
     "Link Models": link_models,
     "Create Models": create,
+    "Standards Audit": audit,
+    "Build Dashboard": build_dashboard,
 }
+# Only the buttons that exist in the panel given on the command line.
+ICONS = dict((k, v) for k, v in ICONS.items()
+             if os.path.isdir(os.path.join(PANEL, k + ".pushbutton")))
 
 sheet = Image.new("RGBA", (N * len(ICONS) + 16 * (len(ICONS) + 1), N * 2 + 48), (0, 0, 0, 0))
 sd = ImageDraw.Draw(sheet)

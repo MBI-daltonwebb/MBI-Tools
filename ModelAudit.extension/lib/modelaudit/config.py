@@ -1,0 +1,13 @@
+# -*- coding: utf-8 -*-
+"""Model Audit settings. Change values here, not in the scripts.
+Hub, region and the APS credentials file are Forma Deploy's (formadeploy/config.py)."""
+
+# Open models with their user worksets closed. Much faster, and links on
+# those worksets don't load. Types, styles, templates and filters aren't on
+# user worksets, so they should all still be read. UNVERIFIED: compare the
+# counts against an all-worksets run (see TESTING.md); set False if they differ.
+CLOSE_WORKSETS = True
+
+# Dismiss Revit dialogs that pop up while a model opens, so a batch run
+# doesn't stall. Safe because the audit never saves.
+DISMISS_DIALOGS = True

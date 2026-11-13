@@ -25,6 +25,22 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Link Models: an existing link isn't duplicated
 - [ ] Linked models outside the folder: the list appears, ticked ones upload and relink, unticked ones keep their local link
 
+## Open checks (Model Audit): unverified until tested in Revit
+- [ ] Both buttons load (IronPython): Standards Audit and Build Dashboard appear on the Model Audit tab
+- [ ] `formadeploy` imports from Model Audit (shared.py path fallback)
+- [ ] Local folder run of Template Review: counts in `run_manifest.csv` match the last Dynamo run
+- [ ] Closed user worksets (`CLOSE_WORKSETS`): counts match a run with it set to False
+- [ ] Workshared local central opens detached; the central file's date doesn't change
+- [ ] Cloud model from a job file opens detached and closes; nothing synced (check Forma version history)
+- [ ] Single-user cloud model falls back to a normal open
+- [ ] Linked-models option finds cloud links (project + model GUID, region)
+- [ ] A model already open is audited and left open
+- [ ] Dialogs during open are dismissed and logged, and the run doesn't stall
+- [ ] FilterRulesText reads sensibly (strings, numbers, NOT rules, AND/OR groups)
+- [ ] Dashboard opens in the browser after the run; time to build it from IronPython on ~10 models
+- [ ] Cancel on the progress bar stops after the current model
+- [ ] Forma folder link (needs the APS app): lists cloud models, subfolders option works
+
 ---
 
 ### 2026-11-11: Multi-building assignment

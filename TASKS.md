@@ -8,7 +8,11 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [work] Set `HUB_ID` in `FormaDeploy.extension/lib/formadeploy/config.py`
 - [ ] [work] SANDBOX test run: work through the open checks in TESTING.md and log the results
 
+- [ ] [work] Model Audit: pull, reload pyRevit, run Standards Audit on the Template Review folder; work through the Model Audit checks in TESTING.md
+
 ## Next
+- [ ] [home] Model Audit: fix whatever the first run turns up
+- [ ] [work] Model Audit: try "Forma folder link" once the APS app exists
 - [ ] [home] Fix whatever the SANDBOX run turns up
 - [ ] [you] Blocked models in the preview: keep the hard stop, or offer "skip them and deploy the rest"?
 - [ ] [you] Multi-building job with a model that has no building: stop the run (current) or just warn?
@@ -31,6 +35,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - Archive back to local for closeout
 
 ## Done
+- 2026-11-13 · Model Audit: Dynamo "File review" ported to pyRevit (local, Forma link, job file, linked models) + dashboard builder (D27–D30)
 - 2026-11-09 · Forma Deploy v1: Deploy, Resume, Relink Active, Link Health; multi-building; 36 unit tests
 - 2026-11-10 · GitHub repo, CLAUDE.md, TESTING.md, TASKS.md, DECISIONS.md
 - 2026-11-10 · Deploy offers to add linked models that live outside the source folder (D16)

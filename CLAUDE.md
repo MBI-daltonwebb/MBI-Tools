@@ -15,6 +15,10 @@ tested at work in Revit.
     `linkplan` is pure too; `ui` wraps pyRevit checklists (ticked boxes only); `revit_utils audit creator deploy relink linker report runner` use the Revit API.
   - `Forma Deploy.tab/Deploy.panel/*.pushbutton/script.py.py` — UI only; logic lives in lib.
     Keep the `script.py.py` name: pyRevit at work does not pick up `script.py` (D18).
+- `ModelAudit.extension/` — pyRevit extension: read-only standards audit of local or Forma models
+  → CSVs → comparison dashboard. Replaces the Dynamo `reference/dynamo/File review.dyn`. Usage in its README.md.
+  - `lib/modelaudit/` — `inventories csvio dashboard sources formafolder` are pure (unit-tested);
+    `collect opener runner ui` use Revit/pyRevit. Reuses `formadeploy` via `shared.py`.
 - `tests/` — `python -m unittest discover tests` (no Revit needed).
 - `ProjectStartup/` — planning: landing page (Power Apps) + Azure Functions provisioners that set up
   file server, Teams, Forma/ACC, ProjectWise and design template files from ERP + Salesforce.

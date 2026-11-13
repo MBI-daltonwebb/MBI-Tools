@@ -4,6 +4,9 @@ Uploads a folder of linked local Revit models to Forma as workshared cloud
 models with new names, then repoints every placed link to the cloud copies.
 Built for a Digital Delivery Lead to run. See [PLAN.md](PLAN.md) for the design.
 
+Also in this repo: **Model Audit**, a standards audit and comparison dashboard for local or
+Forma models. See [ModelAudit.extension/README.md](ModelAudit.extension/README.md).
+
 ## Install
 1. Install pyRevit.
 2. pyRevit tab → Settings → Custom Extension Directories → add the folder that

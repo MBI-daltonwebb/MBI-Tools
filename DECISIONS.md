@@ -90,6 +90,25 @@ Models ask whether new names end in the full code or the letter; the style most 
 listed first. Worksets keep full codes (MECH, LINK_ARCH). Template names ignore single letters
 ("Rev A"), and one-letter buildings are allowed.
 
+## Model Audit
+
+**D27 · 2026-11-13 · Model Audit is its own extension and reuses Forma Deploy's lib.**
+`ModelAudit.extension/`; `modelaudit/shared.py` adds `FormaDeploy.extension/lib` to the path if
+pyRevit hasn't. Why: cloud paths, job files and APS calls stay in one place.
+
+**D28 · 2026-11-13 · Read-only: workshared models open detached and nothing is ever saved.**
+Single-user cloud models (can't be detached) open normally. A model already open in Revit is
+audited in place and left open. Dialogs are dismissed and warnings deleted during the run.
+
+**D29 · 2026-11-13 · Four ways to pick models: local folder, Forma folder link, Forma Deploy job
+file, models linked in the open model.** The folder link needs the APS app (Revit can't list a
+Forma folder); the other three don't. Why: the user wanted the same pasted-link step as Deploy.
+
+**D30 · 2026-11-13 · The dashboard is built in Python, one self-contained HTML per run.**
+Same CSV files and columns as the Dynamo script (old runs still load), plus Source and cloud IDs
+in document_info. Build Dashboard can combine several runs. Records match case-sensitively.
+The repo keeps only the empty template, not dashboards with data.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**
