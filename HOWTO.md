@@ -1,0 +1,229 @@
+# How to use the firm's Revit tools
+
+One guide for every button in this repo. Two pyRevit tabs:
+
+- **Forma Deploy**: set up a project's Revit models on Forma (create, link, upload, relink, check).
+- **Model Audit**: compare the standards in models and templates (read-only).
+
+> **Status:** these tools are still being tested at work. If something doesn't behave as
+> described here, note it in [TESTING.md](TESTING.md) with the exact error text.
+
+---
+
+## 1. Setup (once per computer)
+
+1. Install **pyRevit**.
+2. Get this repo onto your computer (clone it, or download the ZIP from GitHub and unzip it).
+3. In Revit: **pyRevit tab → Settings → Custom Extension Directories → Add**, pick the repo
+   folder (the one that contains `FormaDeploy.extension` and `ModelAudit.extension`), then
+   **Save Settings and Reload**.
+4. You should now see a **Forma Deploy** tab (6 buttons) and a **Model Audit** tab (2 buttons).
+
+Optional, only for the "Project ID + folder path" option and Forma folders in Model Audit:
+an APS app added to the ACC account (**Account Admin → Custom Integrations**) and a file at
+`%APPDATA%\FormaDeploy\aps_credentials.json`:
+```json
+{"client_id": "...", "client_secret": "..."}
+```
+Never put this file in the repo. Without it, use **Paste Forma folder link**, which needs no setup.
+
+To get updates later: pull the repo (or download it again), then **pyRevit → Reload**.
+
+---
+
+## 2. Which tool do I need?
+
+| I want to... | Use |
+|---|---|
+| Start a new project from our discipline templates | **Create Models**, then **Deploy Models** |
+| Move an existing set of local models to Forma | **Deploy Models** |
+| Link models that were never linked to each other | **Link Models** |
+| Finish a Deploy run that stopped or had errors | **Resume Job** |
+| Repoint the links in the model I have open to their Forma copies | **Relink Active** |
+| Check a model is really workshared in the cloud and has no local links left | **Link Health** |
+| Compare standards (line styles, filters, templates...) across models/templates | **Standards Audit**, **Build Dashboard** |
+
+---
+
+## 3. Common workflows
+
+### A. New project from templates
+1. Create the project's folders in Forma/ACC (one per building if it has several).
+2. **Create Models**: pick the templates folder, tick the disciplines this project needs,
+   enter the project number and name. New workshared models are saved to a folder you pick
+   and linked to each other.
+3. **Deploy Models** on that folder: they're uploaded to Forma with their final names and
+   the links are repointed to the cloud copies.
+4. **Link Health** on one or two of the cloud models to confirm.
+
+### B. Existing local project to Forma
+1. Create the Forma folder(s) in ACC and keep the page open: you'll paste the address.
+2. Close the models in Revit.
+3. **Deploy Models** on the folder of local models.
+4. If it reports errors, fix the cause and run **Resume Job** (it skips what's already done).
+5. **Link Health** to confirm.
+
+### C. Multi-building project
+Same as A or B. When Deploy asks **"Is this a multi-building project?"**, say **Yes**, enter
+the building names, tick each building's models, and paste each building's Forma folder link.
+See [Multi-building](#multi-building) below.
+
+### D. Standards check
+**Standards Audit** on the templates, then on a project's models. Then **Build Dashboard**
+and tick both runs to see them side by side.
+
+---
+
+## 4. Forma Deploy tab
+
+### Deploy Models
+Uploads local models to Forma as workshared cloud models with new names, then relinks them.
+
+**Before you start:** close the models; create the Forma folder(s) in ACC; know the new
+project number and name. Run it in the Revit version the project will use: that version
+becomes the year in the names, and older models are upgraded.
+
+1. **Pick the folder** of local models. Subfolders one level down are included (handy for
+   one subfolder per building). Folders starting with `_`, or named backup/archive, are skipped.
+2. **Tick the models to deploy.** Untick disciplines the project doesn't need.
+3. **Linked models outside the folder** (only if there are any): tick the ones to deploy too.
+   Unticked ones keep their old link.
+4. **Project number** (6 digits) and **project name** (no spaces).
+5. **Name ending:** full code (`..._2025_ARCH`) or one letter (`..._2025_A`).
+6. **Multi-building?** Yes or No (see [Multi-building](#multi-building)).
+7. **Forma folder:** choose **Paste Forma folder link**, open the folder in Forma Docs and
+   paste the whole address bar. (Or **Project ID + folder path** if the APS app is set up.)
+8. **Check the preview** in the output window: current name → new cloud name, building,
+   links, warnings. Anything marked **Blocked** must be fixed first; nothing has been uploaded.
+9. **Confirm.** Don't use Revit until it finishes. Every model is uploaded first, then each
+   cloud model is opened and its links are repointed.
+10. **Result table** at the end. On errors, fix the cause and use **Resume Job**.
+
+Files left in the source folder: `_forma_deploy_job.json` (the record of the run, used by
+Resume Job, Relink Active and Link Models) and `_forma_deploy_log.txt`.
+
+After each upload the tool checks the model is properly workshared in the cloud. If it can't
+be fixed automatically, the model is marked **needs attention** and isn't relinked.
+
+### Resume Job
+Continues a Deploy run that stopped or had errors.
+1. Pick the `_forma_deploy_job.json` in the source folder.
+2. Read the current state in the output window.
+3. If some models are flagged **needs attention** and you've fixed them, say Yes to retry them.
+4. It uploads only what isn't uploaded yet, then relinks what isn't relinked yet.
+
+No job file? Deploy only writes it once you confirm the preview. If it stopped at the
+preview, just run Deploy Models again.
+
+### Create Models
+Makes workshared models from the team's discipline templates (`.rte`). Templates are only
+the starting point; they're never deployed or linked themselves.
+1. Pick the templates folder and tick the disciplines this project needs.
+2. If a template's discipline can't be read from its file name (e.g. `Firm Mechanical 2025.rte`
+   → MECH), pick it from the list.
+3. Project number, project name, and the name ending (full code or one letter).
+4. Pick the folder to save the new models in. Existing files are never overwritten.
+5. Check the preview (template → new model → worksets), pick how links are placed
+   (origin to origin, or shared coordinates), confirm.
+6. Each model gets these worksets: `Shared Levels and Grids`, its own discipline (e.g. `MECH`,
+   the default workset), and `LINK_<DISC>` for every other discipline. Links go on their
+   `LINK_` workset.
+7. Next: **Deploy Models** on that output folder.
+
+### Link Models
+Links models that were never linked to each other: every model gets an Overlay link to
+every other model it doesn't link yet.
+1. Choose **Cloud models from a job file** (after Deploy) or **Local models in a folder**.
+   Local files are opened and saved in place.
+2. Pick placement: **Origin to origin** (models from the same template) or **Shared
+   coordinates** (only if they already share coordinates).
+3. Check the preview (links to add / already linked), confirm.
+4. Each model is opened, linked, synced or saved, and closed. In workshared models each link
+   goes on its `LINK_<DISC>` workset (created if missing).
+
+Close the models first. Existing links are never duplicated.
+
+### Relink Active
+Repoints the links in the **open** model to their cloud models from a job file, keeping
+placement, overrides and overlay/attachment.
+1. Open the model, click **Relink Active**, pick the job file.
+2. Check the preview, confirm.
+3. **Sync with central** afterwards to keep the changes.
+
+### Link Health
+Checks the **open** model: is it really workshared in the cloud, and which links still point
+to local or network paths, or aren't found. Output only; changes nothing.
+
+---
+
+## 5. Model Audit tab
+
+Read-only: models are opened, read and closed **without saving**. Workshared models open
+detached, so the central is never touched.
+
+### Standards Audit
+1. Pick where the models come from:
+   - **Local folder** (choose subfolders on/off and `.rvt` / `.rte`)
+   - **Forma folder** (paste its link; needs the APS app)
+   - **Forma Deploy job file** (every model that job put on Forma)
+   - **Models linked in the open model**
+2. Tick the models to audit.
+3. Pick where results go. A new `ModelAudit_<date>_<time>` folder is made with one CSV per
+   inventory (line styles, view filters, view templates, materials, families, ...), a log, and
+   `dashboard.html`, which opens when it's done.
+
+### Build Dashboard
+Combines runs into one dashboard, e.g. the templates from one run against a project's cloud
+models from another. Pick a run folder, or a folder of runs and tick which ones. Old Dynamo
+"File review" run folders work too.
+
+---
+
+## 6. Naming rules
+
+New names: `PN######_NAME_YEAR_DISC`, or with a building `PN######_NAME_BUILDING_YEAR_DISC`.
+
+- **YEAR** is the Revit version you run the tool in.
+- **DISC**: `ARCH ELECT INTR MECH PLUM STRU FIRE TELE`, or the one-letter version
+  `A E I M P S F T` if you choose it.
+- Old names are read the same way. Spelled-out or older codes work too (`ARCHITECTURAL`,
+  `ELEC`, `INT`, `PLUMB`, `_A`, ...). Anything after the discipline (`_Central`,
+  `_jsmith`) is ignored.
+- **Building names** are free-form: letters, numbers and hyphens (`LIBRARY`,
+  `NORTH-TOWER`, `A`). Spaces become hyphens.
+- One model per discipline per building.
+
+The lists live in `FormaDeploy.extension/lib/formadeploy/config.py`.
+
+---
+
+## 7. Multi-building
+
+1. Create one Forma folder per building in ACC.
+2. In Deploy Models answer **Yes** to "Is this a multi-building project?"
+3. Enter the building names, comma separated (pre-filled from subfolder names).
+4. For each building, tick its models. Every list starts with all models, so the same
+   model can go to several buildings (each tick becomes its own cloud model).
+5. Check the summary of what goes where, then paste each building's folder link.
+   All folders must be in the same Forma project.
+
+Links always go to the model in the host's own building.
+
+---
+
+## 8. Troubleshooting
+
+| You see | Do this |
+|---|---|
+| **Blocked:** name isn't `PN######_...` | Rename the file to the firm format, or untick it in the first list. |
+| **Blocked:** is Revit 20XX; this is Revit 20YY | Run the tool in that newer Revit version. |
+| **Blocked:** more than one ARCH model | Keep one per discipline (per building); untick the extra one. |
+| "Close these models in Revit first" | Close them and run again. |
+| "This folder already has a deployment job" | Use **Resume Job**, or delete `_forma_deploy_job.json` to start over. |
+| **needs attention** in the result | Cloud worksharing couldn't be confirmed. Check it in Revit, then Resume Job and say Yes to retry. |
+| "Need at least two .rvt models" (Link Models) | The folder only has templates: use **Create Models** first. |
+| A link wasn't relinked | It may point to another project, or match more than one model. Check the preview notes, or use **Relink Active**. |
+| The buttons don't appear | pyRevit → Reload. Check the repo folder is in Custom Extension Directories. Button scripts are named `script.py.py` on purpose; don't rename them. |
+
+Anything else: copy the exact error text into [TESTING.md](TESTING.md) under a new dated
+entry, or send it to the Digital Delivery team.

@@ -19,6 +19,7 @@ tested at work in Revit.
   → CSVs → comparison dashboard. Replaces the Dynamo `reference/dynamo/File review.dyn`. Usage in its README.md.
   - `lib/modelaudit/` — `inventories csvio dashboard sources formafolder` are pure (unit-tested);
     `collect opener runner ui` use Revit/pyRevit. Reuses `formadeploy` via `shared.py`.
+- `HOWTO.md` — user guide for every button on both tabs; update it when a button's steps change.
 - `tests/` — `python -m unittest discover tests` (no Revit needed).
 - `ProjectStartup/` — planning: landing page (Power Apps) + Azure Functions provisioners that set up
   file server, Teams, Forma/ACC, ProjectWise and design template files from ERP + Salesforce.

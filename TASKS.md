@@ -35,6 +35,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - Archive back to local for closeout
 
 ## Done
+- 2026-11-13 · HOWTO.md: one user guide for every button
 - 2026-11-13 · Model Audit: Dynamo "File review" ported to pyRevit (local, Forma link, job file, linked models) + dashboard builder (D27–D30)
 - 2026-11-09 · Forma Deploy v1: Deploy, Resume, Relink Active, Link Health; multi-building; 36 unit tests
 - 2026-11-10 · GitHub repo, CLAUDE.md, TESTING.md, TASKS.md, DECISIONS.md
