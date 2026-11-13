@@ -28,8 +28,9 @@ class InvalidNameError(ValueError):
 
 
 class ParsedName(object):
-    def __init__(self, pn, name, bldg, year, disc, junk, source):
+    def __init__(self, pn, name, bldg, year, disc, junk, source, code=None):
         self.pn = pn
+        self.code = code or disc  # the word as written: "ARCH", "A", "ARCHITECTURAL"...
         self.name = name
         self.bldg = bldg        # "" when there's no building
         self.year = year
@@ -61,10 +62,14 @@ def is_backup_file(filename):
     return bool(_BACKUP_RE.search(filename))
 
 
-def normalize_discipline(token):
+def normalize_discipline(token, letters=True):
+    """Discipline code for a word, or None. letters=False ignores one-letter
+    aliases (A, M, ...), which are only safe in the strict PN_..._YEAR_X format."""
     t = token.strip().upper()
     if t in config.DISCIPLINES:
         return t
+    if len(t) == 1 and not letters:
+        return None
     return config.DISCIPLINE_ALIASES.get(t)
 
 
@@ -73,10 +78,17 @@ def discipline_in(text):
     -> 'MECH'. The last recognised word wins; None if there isn't one."""
     stem = re.sub(r"\.(rte|rvt)$", "", ntpath.basename((text or "").strip()), flags=re.IGNORECASE)
     for token in reversed(re.split(r"[^A-Za-z0-9]+", stem)):
-        disc = normalize_discipline(token) if token else None
+        disc = normalize_discipline(token, letters=False) if token else None
         if disc:
             return disc
     return None
+
+
+def discipline_of(path_or_name):
+    """Discipline of a model: from the firm format if it parses (one-letter
+    codes included), else from any recognised word in the name."""
+    parsed = parse(path_or_name)
+    return parsed.disc if parsed else discipline_in(path_or_name)
 
 
 def clean_building(text):
@@ -113,7 +125,7 @@ def parse(path_or_name, buildings=None):
         if m:
             name, bldg = _split_building(m.group("rest"), known)
             return ParsedName(m.group("pn"), name, bldg, m.group("year"),
-                              disc, tokens[i + 1:], path_or_name)
+                              disc, tokens[i + 1:], path_or_name, tokens[i].upper())
     return None
 
 
@@ -151,12 +163,29 @@ def validate_building(bldg):
         return "Building '{0}' can only use letters, numbers and hyphens.".format(bldg)
     if len(bldg) > config.BUILDING_MAX_LENGTH:
         return "Building '{0}' is longer than {1} characters.".format(bldg, config.BUILDING_MAX_LENGTH)
-    if re.match(r"^\d{4}$", bldg) or normalize_discipline(bldg):
+    # One-letter buildings (A, B, ...) are fine: a building sits before the year,
+    # where a letter is never read as a discipline.
+    if re.match(r"^\d{4}$", bldg) or normalize_discipline(bldg, letters=False):
         return "Building '{0}' would be confused with a year or discipline.".format(bldg)
     return None
 
 
-def build_name(pn, name, year, disc, bldg=""):
+def discipline_letter(disc):
+    """One-letter code for a discipline (ARCH -> A), from config's aliases."""
+    for alias, code in config.DISCIPLINE_ALIASES.items():
+        if len(alias) == 1 and code == disc:
+            return alias
+    raise InvalidNameError("No one-letter code for '{0}' in config.py.".format(disc))
+
+
+def uses_letters(parsed_names):
+    """True if most of these parsed old names end in a one-letter code."""
+    names = [p for p in parsed_names if p]
+    return bool(names) and sum(1 for p in names if len(p.code) == 1) * 2 > len(names)
+
+
+def build_name(pn, name, year, disc, bldg="", letter=False):
+    """New model name. letter=True ends it in the one-letter code (..._2025_A)."""
     bldg = clean_building(bldg)
     errors = validate_parts(pn, name, year, [bldg])
     if disc not in config.DISCIPLINES:
@@ -167,7 +196,8 @@ def build_name(pn, name, year, disc, bldg=""):
     if errors:
         raise InvalidNameError(" ".join(errors))
     template = config.NAME_TEMPLATE_BUILDING if bldg else config.NAME_TEMPLATE
-    result = template.format(pn=pn, name=name, bldg=bldg, year=year, disc=disc)
+    code = discipline_letter(disc) if letter else disc
+    result = template.format(pn=pn, name=name, bldg=bldg, year=year, disc=code)
     parsed = parse(result, [bldg])
     if parsed is None or (parsed.pn, parsed.bldg, parsed.disc) != (pn, bldg, disc):
         raise InvalidNameError("'{0}' wouldn't parse back to the same model.".format(result))

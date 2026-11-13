@@ -15,7 +15,7 @@ def link_workset(disc):
     return config.LINK_WORKSET_PREFIX + disc
 
 
-def plan_templates(templates, pn, name, year, out_folder, exists=None):
+def plan_templates(templates, pn, name, year, out_folder, exists=None, letters=False):
     """Plan new models from templates.
 
     templates: [(template path, discipline code)].
@@ -30,7 +30,7 @@ def plan_templates(templates, pn, name, year, out_folder, exists=None):
             blocking.append("More than one {0} template ticked ({1}).".format(disc, fname))
             continue
         try:
-            model_name = naming.build_name(pn, name, year, disc)
+            model_name = naming.build_name(pn, name, year, disc, letter=letters)
         except naming.InvalidNameError as ex:
             blocking.append("{0}: {1}".format(fname, ex))
             continue

@@ -67,7 +67,8 @@ def _norm(path):
     return ntpath.normcase(ntpath.normpath(path or ""))
 
 
-def build_models(audited, new_pn, new_name, new_year, app_version=None, buildings=None):
+def build_models(audited, new_pn, new_name, new_year, app_version=None, buildings=None,
+                 letters=False):
     """Turn audit results into job entries.
 
     audited: [{"path", "version", "workshared", "links": [path, ...],
@@ -75,6 +76,7 @@ def build_models(audited, new_pn, new_name, new_year, app_version=None, building
     buildings: the job's building names. Defaults to the assigned ones. Used
     to recognise a building in old names; if "bldg" is missing, the building
     is read from the old name (if any).
+    letters: new names end in the one-letter code (..._2025_A) instead of ARCH.
     Returns (models, blocking, warnings). Don't run if blocking isn't empty.
     """
     models, blocking, warnings = [], [], []
@@ -103,7 +105,8 @@ def build_models(audited, new_pn, new_name, new_year, app_version=None, building
 
         bldg = naming.clean_building(a["bldg"] if "bldg" in a else parsed.bldg)
         try:
-            new_model_name = naming.build_name(new_pn, new_name, new_year, parsed.disc, bldg)
+            new_model_name = naming.build_name(new_pn, new_name, new_year, parsed.disc, bldg,
+                                               letter=letters)
         except naming.InvalidNameError as ex:
             blocking.append("{0}: {1}".format(fname, ex))
             continue

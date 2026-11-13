@@ -113,6 +113,9 @@ name = ask("New project name (e.g. SANDBOX):", sample.name if sample else "", "N
 errors = naming.validate_parts(pn, name, year)
 if errors:
     stop("\n".join(errors))
+letters = ui.pick_letters(naming.uses_letters([naming.parse(a["path"]) for a in audited]))
+if letters is None:
+    script.exit()
 
 # 3. Buildings ----------------------------------------------------------------
 multi = forms.alert("Is this a multi-building project?\n\nYes: each model gets its building name "
@@ -201,7 +204,7 @@ if len(project_ids) > 1:
 
 # 5. Preview ------------------------------------------------------------------
 models, blocking, warnings = manifest.build_models(audited, pn, name, year, app_version=app.VersionNumber,
-                                                   buildings=[c for c in codes if c])
+                                                   buildings=[c for c in codes if c], letters=letters)
 
 output.print_md("## Forma deployment preview")
 for code in codes:

@@ -35,7 +35,17 @@ DISCIPLINE_ALIASES = {
     "PLUMBING": "PLUM",
     "STRUCTURAL": "STRU",
     "FIRE PROTECTION": "FIRE",
-    "TELECOM": "TELE"
+    "TELECOM": "TELE",
+    # One-letter codes on some older models (e.g. PN123456_SANDBOX_2024_A).
+    # Only read when the letter sits right after the year, never in template names.
+    "A": "ARCH",
+    "E": "ELECT",
+    "I": "INTR",
+    "M": "MECH",
+    "P": "PLUM",
+    "S": "STRU",
+    "F": "FIRE",
+    "T": "TELE",
 }
 
 # --- Worksets (Create Models / Link Models) --------------------------------

@@ -19,6 +19,21 @@ def _value(item):
         return getattr(item, "item", item)
 
 
+FULL_CODE = "Full code (..._2025_ARCH)"
+ONE_LETTER = "One letter (..._2025_A)"
+
+
+def pick_letters(prefer_letters=False):
+    """Ask how new names end. True = one letter, False = full code, None = cancelled.
+    The style the old models use is listed first."""
+    options = [ONE_LETTER, FULL_CODE] if prefer_letters else [FULL_CODE, ONE_LETTER]
+    choice = forms.CommandSwitchWindow.show(
+        options, message="How should the discipline be written at the end of the new names?")
+    if not choice:
+        return None
+    return choice == ONE_LETTER
+
+
 def pick_checked(labels, checked, title, button_name):
     """Checklist. Returns the TICKED labels, or None if the window was closed.
 

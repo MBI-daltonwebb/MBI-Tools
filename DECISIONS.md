@@ -84,6 +84,12 @@ the data:create scope. Picking existing folders still works. Other folders are n
 anyway to copy each folder link, so they create the building folders there. Revisit once a more
 automated setup (e.g. the Clarity trigger) exists.
 
+**D26 · 2026-11-13 · One-letter discipline codes are read in old names.** A=ARCH, E=ELECT, I=INTR,
+M=MECH, P=PLUM, S=STRU, F=FIRE, T=TELE, only right after the year (`..._2024_A`). Deploy and Create
+Models ask whether new names end in the full code or the letter; the style most old models use is
+listed first. Worksets keep full codes (MECH, LINK_ARCH). Template names ignore single letters
+("Rev A"), and one-letter buildings are allowed.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**

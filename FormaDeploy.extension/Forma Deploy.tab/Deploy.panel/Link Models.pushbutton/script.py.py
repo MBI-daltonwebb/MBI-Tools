@@ -65,7 +65,7 @@ else:
     for a in audited:
         models.append({"id": revit_utils.norm(a["path"]), "label": naming.base_name(a["path"]),
                        "path": a["path"], "workshared": a["workshared"],
-                       "disc": naming.discipline_in(a["path"])})
+                       "disc": naming.discipline_of(a["path"])})
     for a in audited:
         ids = [linkplan.match_model(models, l) for l in a["links"]]
         existing[revit_utils.norm(a["path"])] = [i for i in ids if i]

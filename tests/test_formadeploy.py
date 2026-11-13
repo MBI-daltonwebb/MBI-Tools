@@ -24,6 +24,49 @@ class NamingTests(unittest.TestCase):
         for d in config.DISCIPLINES:
             self.assertEqual(naming.parse("PN123456_SANDBOX_2025_" + d).disc, d)
 
+    def test_one_letter_codes(self):
+        for letter, disc in (("A", "ARCH"), ("E", "ELECT"), ("I", "INTR"), ("M", "MECH"),
+                             ("P", "PLUM"), ("S", "STRU"), ("F", "FIRE"), ("T", "TELE")):
+            p = naming.parse("PN123456_SANDBOX_2024_{0}.rvt".format(letter))
+            self.assertEqual(p.disc, disc)
+        # The letter after the full code is junk, not a second discipline.
+        p = naming.parse("PN123456_SANDBOX_2024_ARCH_M.rvt")
+        self.assertEqual((p.disc, p.junk), ("ARCH", ["M"]))
+
+    def test_one_letter_building_allowed(self):
+        self.assertIsNone(naming.validate_building("A"))
+        p = naming.parse("PN123456_SANDBOX_A_2025_MECH", ["A"])
+        self.assertEqual((p.bldg, p.disc), ("A", "MECH"))
+        self.assertEqual(naming.build_name("123456", "SANDBOX", "2025", "MECH", "A"),
+                         "PN123456_SANDBOX_A_2025_MECH")
+
+    def test_build_name_with_letter(self):
+        self.assertEqual(naming.build_name("123456", "SANDBOX", "2025", "MECH", letter=True),
+                         "PN123456_SANDBOX_2025_M")
+        self.assertEqual(naming.build_name("123456", "SANDBOX", "2025", "FIRE", "GYM", letter=True),
+                         "PN123456_SANDBOX_GYM_2025_F")
+        self.assertEqual(naming.parse("PN123456_SANDBOX_2025_M").code, "M")
+
+    def test_uses_letters(self):
+        letters = [naming.parse("PN123456_X_2024_A"), naming.parse("PN123456_X_2024_M")]
+        self.assertTrue(naming.uses_letters(letters + [naming.parse("PN123456_X_2024_ELECT")]))
+        self.assertFalse(naming.uses_letters([naming.parse("PN123456_X_2024_ARCH"), None]))
+        self.assertFalse(naming.uses_letters([]))
+
+    def test_build_models_with_letters(self):
+        audited = [{"path": "C:\\s\\PN000001_OLD_2024_A.rvt", "version": "2024",
+                    "workshared": True, "links": ["C:\\s\\PN000001_OLD_2024_M.rvt"]},
+                   {"path": "C:\\s\\PN000001_OLD_2024_M.rvt", "version": "2024",
+                    "workshared": True, "links": []}]
+        models, blocking, _ = manifest.build_models(audited, "123456", "NEW", "2025", letters=True)
+        self.assertEqual(blocking, [])
+        self.assertEqual([m["new_name"] for m in models],
+                         ["PN123456_NEW_2025_A", "PN123456_NEW_2025_M"])
+        self.assertEqual(models[0]["links"][0]["key"], "MECH")
+
+    def test_template_names_ignore_letters(self):
+        self.assertIsNone(naming.discipline_in("Office Template Rev A.rte"))
+
     def test_old_int_code_reads_as_intr(self):
         self.assertEqual(naming.parse("PN123456_SANDBOX_2024_INT").disc, "INTR")
 

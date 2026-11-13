@@ -68,12 +68,16 @@ name = ask("Project name (e.g. SANDBOX):", title="New model names")
 errors = naming.validate_parts(pn, name, year)
 if errors:
     stop("\n".join(errors))
+letters = ui.pick_letters()
+if letters is None:
+    script.exit()
 
 out_folder = forms.pick_folder(title="Folder to save the new models in")
 if not out_folder:
     script.exit()
 
-items, blocking = linkplan.plan_templates(pairs, pn, name, year, out_folder, exists=os.path.exists)
+items, blocking = linkplan.plan_templates(pairs, pn, name, year, out_folder, exists=os.path.exists,
+                                          letters=letters)
 
 # 3. Preview --------------------------------------------------------------------
 output.print_md("## Create models preview")
