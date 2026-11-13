@@ -66,6 +66,17 @@ what was run, what happened, the exact error text, and what to try next.
 
 ---
 
+### 2026-11-13: Shared Parameters, first try
+- Revit 2023. Result: failed on start. The output panel opened and no window came up.
+- Error text: not copied yet. Cause unknown.
+- Fixed while looking (not the start-up crash): `BuiltInParameterGroup` was imported at the top of
+  `modelsetup/params.py`; Revit 2025 removed it, so 2025+ would have failed. And
+  `ElementId.Value` (Revit 2024+) in `modelaudit/opener.py` made every link unreadable in 2023,
+  which is probably why "Models linked in the open model" found nothing (2026-11-13 Model Audit
+  entry below). Now `revit_utils.id_value` works in any version.
+- Next: pull, pyRevit > Reload, run Shared Parameters. If the panel opens with no window,
+  copy the red error text from it here. Also retry Standards Audit > linked models.
+
 ### 2026-11-13: Model Audit, Build Dashboard
 - Result: failed after picking the run folder.
 - Error text: `UnicodeDecodeError: 'unknown' codec can't decode byte 0xe9 ... Unable to translate

@@ -33,6 +33,9 @@ tested at work in Revit.
 ## Rules
 - pyRevit code (`*.extension/`) must run in IronPython 2.7 AND CPython 3: no f-strings, use `.format()`,
   `io.open(..., encoding="utf-8")`, import .NET (`clr`) inside functions in pure modules.
+- One codebase for every Revit version, Revit 2023 and newer (the firm is on 2023; D34). No per-version
+  copies. Check the running Revit for API that changed: `revit_utils.id_value` for ElementId
+  (`.Value` is 2024+), no top-level import of `BuiltInParameterGroup` (removed in 2025).
 - Keep the Revit API out of pure modules so they stay testable.
 - New tool = new `<Name>.extension/` or a new button; shared code in its `lib/`.
 - Never commit `.rvt` files, `_forma_deploy_job.json`, logs, or APS credentials.

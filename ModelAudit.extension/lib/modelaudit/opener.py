@@ -114,7 +114,7 @@ def _loaded_link_docs(doc):
         try:
             ldoc = inst.GetLinkDocument()
             if ldoc is not None:
-                out.setdefault(inst.GetTypeId().Value, ldoc)
+                out.setdefault(revit_utils.id_value(inst.GetTypeId()), ldoc)
         except Exception:
             pass
     return out
@@ -181,7 +181,7 @@ def linked_targets(doc):
         try:
             name = to_text(revit_utils.element_name(lt)) or u"(unnamed link)"
             target, reason = None, None
-            ldoc = loaded.get(lt.Id.Value)
+            ldoc = loaded.get(revit_utils.id_value(lt.Id))
             if ldoc is not None:
                 target = _target_from_doc(ldoc, name)
             if target is None:

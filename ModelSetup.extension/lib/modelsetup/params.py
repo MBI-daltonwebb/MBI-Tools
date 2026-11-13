@@ -3,10 +3,13 @@
 Revit API. The decisions are made in spplan (pure); this only reads and applies.
 
 Works on Revit 2022+ (ForgeTypeId groups) and falls back to
-BuiltInParameterGroup on older versions.
+BuiltInParameterGroup on older versions. BuiltInParameterGroup was removed in
+Revit 2025, so it's only looked up when ForgeTypeId groups aren't there:
+importing it at the top stopped the button from starting in 2025+.
 """
 from System import Enum
-from Autodesk.Revit.DB import (BuiltInCategory, BuiltInParameterGroup, Category, CategoryType,
+from Autodesk.Revit import DB
+from Autodesk.Revit.DB import (BuiltInCategory, Category, CategoryType,
                                FilteredElementCollector, InstanceBinding, LabelUtils,
                                SharedParameterElement, Transaction)
 
@@ -23,13 +26,6 @@ except ImportError:
 
 # --- categories ------------------------------------------------------------------
 
-def _id_value(eid):
-    try:
-        return eid.Value  # Revit 2024+
-    except AttributeError:
-        return eid.IntegerValue
-
-
 def bic_name(cat):
     """'OST_Doors' for a built-in category, else None."""
     try:
@@ -39,7 +35,7 @@ def bic_name(cat):
     except Exception:
         pass
     try:
-        value = _id_value(cat.Id)
+        value = revit_utils.id_value(cat.Id)
         if value < 0:
             name = str(Enum.ToObject(BuiltInCategory, int(value)))
             if name.startswith("OST_"):
@@ -98,7 +94,7 @@ def parameter_groups():
             except Exception:
                 pass
     else:
-        for g in Enum.GetValues(BuiltInParameterGroup):
+        for g in Enum.GetValues(DB.BuiltInParameterGroup):
             if str(g) == "INVALID":
                 continue
             try:
@@ -112,7 +108,8 @@ def parameter_groups():
 def _group_value(group_id):
     if _FORGE_GROUPS:
         return ForgeTypeId(group_id or u"")
-    return getattr(BuiltInParameterGroup, group_id or "INVALID", BuiltInParameterGroup.INVALID)
+    bipg = DB.BuiltInParameterGroup  # Revit 2021 and older only
+    return getattr(bipg, group_id or "INVALID", bipg.INVALID)
 
 
 def _definition_group(definition):

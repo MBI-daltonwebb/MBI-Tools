@@ -34,6 +34,15 @@ def element_name(el):
     return ""
 
 
+def id_value(element_id):
+    """An ElementId's number in any Revit version: .Value is Revit 2024+,
+    .IntegerValue is 2023 and older (removed in 2026)."""
+    try:
+        return element_id.Value
+    except AttributeError:
+        return element_id.IntegerValue
+
+
 def region_value(region):
     """'US' -> ModelPathUtils.CloudRegionUS (falls back to the raw string)."""
     return getattr(ModelPathUtils, "CloudRegion" + (region or "US").upper(), region)

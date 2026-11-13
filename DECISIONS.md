@@ -134,6 +134,13 @@ unsaved. Models from another Revit version are skipped (opening would upgrade th
 models is Model Audit's (`modelaudit/picker.py`, now used by Standards Audit too), and
 `modelsetup/shared.py` puts both other libs on the path. Batch runs offer "Check only" first.
 
+## All tools
+
+**D34 · 2026-11-13 · One version of every tool for all Revit years, 2023 and newer.** No R23/R25
+copies. Where the Revit API differs, the code checks what the running Revit has (e.g.
+`revit_utils.id_value`: `ElementId.Value` is 2024+, `IntegerValue` before). Why: the firm is on
+Revit 2023 now and will move up; copies would need every fix made twice and drift apart.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**
