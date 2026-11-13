@@ -4,6 +4,8 @@ Audits the standards in a set of Revit models or templates, local or on Forma, a
 compares them in a dashboard. Replaces the Dynamo "File review" script
 (`reference/dynamo/File review.dyn`). It's read-only: models are never saved.
 
+**New to it? Start with the step-by-step [How to use Model Audit](HOWTO.md).** This README is the technical overview.
+
 ## Install
 It sits next to `FormaDeploy.extension` in the same repo folder, so if that folder is already
 a pyRevit custom extension directory, a **Model Audit** tab appears after a pyRevit reload.

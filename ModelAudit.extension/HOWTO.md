@@ -1,0 +1,170 @@
+# How to use Model Audit
+
+Model Audit checks the standards in a set of Revit models or templates and shows how they
+compare: line styles, object styles, text and dimension types, view templates, view filters,
+families, materials, project parameters and schedules.
+
+It only reads models. It never saves or syncs anything.
+
+> **Status:** still being tested at work. Anything not yet confirmed in Revit is listed under
+> "Open checks (Model Audit)" in [TESTING.md](../TESTING.md).
+
+---
+
+## 1. One-time setup
+
+1. Install pyRevit if you don't have it.
+2. Get the repo onto your PC (clone it with GitHub Desktop, or `git clone`).
+3. In Revit: **pyRevit** tab → **Settings** → **Custom Extension Directories** → **Add folder**
+   → pick the repo folder (the one that holds `ModelAudit.extension` and
+   `FormaDeploy.extension`) → **Save Settings and Reload**.
+4. A **Model Audit** tab appears with two buttons: **Standards Audit** and **Build Dashboard**.
+
+Keep both extensions together. Model Audit borrows Forma Deploy's code for cloud models.
+
+**Getting updates:** pull the repo (GitHub Desktop → Fetch → Pull, or `git pull`), then
+**pyRevit → Reload**.
+
+---
+
+## 2. Audit some models (Standards Audit)
+
+Close the models you want to audit first, or leave them open: either works. A model that's
+already open is read as it is and left open.
+
+### Step 1: choose where the models are
+
+Click **Standards Audit**. You'll be asked where the models are:
+
+| Choose | When | What you do next |
+|---|---|---|
+| **Local folder** | Templates or models on your PC or a network drive | Pick the folder, then tick: *Include subfolders*, *Include models (.rvt)*, *Include templates (.rte)*. |
+| **Forma Deploy job file** | A project that was set up with Forma Deploy | Pick the `_forma_deploy_job.json` file from the project's source folder. Every model that job put on Forma is listed. |
+| **Models linked in the open model** | Any cloud or local project | Open a model that links the others first (usually ARCH or the coordination model). You'll be asked whether to include the open model itself. |
+| **Forma folder link** | Any Forma folder | Paste the folder's address bar from Forma Docs. **Needs the APS app from IT.** Until that's set up, the option says so and stops; use one of the other three. |
+
+Revit's own backup files (`Model.0001.rvt`) and `_backup` folders are skipped automatically.
+
+### Step 2: tick the models
+
+A list of everything found appears, all ticked. Untick any you don't want, then click
+**Audit these**.
+
+### Step 3: choose where the results go
+
+Pick a folder for the results. Next time you'll be offered the same folder again.
+Each run makes a new folder inside it named `ModelAudit_<date>_<time>`, so old results are
+never overwritten.
+
+### Step 4: confirm and wait
+
+Click **Yes** to start. A progress bar shows which model is being read; **Cancel** stops after the
+current model. Each model is:
+
+- opened (workshared models are opened **detached**, so the central model is never touched),
+- read,
+- closed without saving.
+
+Pop-up messages that appear while a model opens are closed automatically and noted in the log.
+
+When it finishes, the pyRevit window shows how many models were audited and how many failed,
+and the **dashboard opens in your browser**.
+
+---
+
+## 3. Read the dashboard
+
+The dashboard is one file, `dashboard.html`, in the run folder. Double-click it to open it
+again later, or email it: it has everything inside it.
+
+**At the top**
+- **Inventory**: which list to look at (e.g. *Line Styles*, *View Templates*).
+- **Template baseline**: the model everything else is compared against. Pick your firm
+  template here.
+- **Find an item**: search names and settings.
+- **Models in comparison**: tick or untick models. The baseline is always included.
+  Hover a model to see whether it's local or cloud and which run it came from.
+
+**The middle panels**
+- **Inventory size**: how many records each list has. Click a bar to open that list.
+- **Count comparison**: the same counts per model, side by side. Click a row to open that list.
+
+**Record comparison (the bottom table)**
+Each row is one record (e.g. one line style), matched across models by its name. Its status is:
+
+| Status | Meaning |
+|---|---|
+| Matches baseline | Present in every model, with the same settings as the baseline |
+| Differs from baseline | Present, but at least one setting is different |
+| Missing in model | The baseline has it; at least one of the other models doesn't |
+| Not in baseline | Some models have it; the baseline doesn't |
+
+- Click **Show fields** on a row to see every setting side by side. Green = same as the
+  baseline, amber = different, *Not in model* = missing.
+- Tick **Differences only** to hide everything that matches.
+- `(x2)` after a value means that record appears twice in that model.
+- Only the first 250 rows are shown; use search or *Differences only* to narrow it down.
+
+**Things to know**
+- Names are matched exactly, including capitals: "Dash dot" and "Dash Dot" are two different
+  records. That's deliberate, because it's an inconsistency worth fixing.
+- Records with a blank name (or blank type name) can't be matched, so they're listed as
+  **Unidentified record**.
+- If two models have the same name (e.g. a local copy and the cloud model), they're shown as
+  `Name [Local]` and `Name [Cloud]`.
+
+---
+
+## 4. Compare different runs (Build Dashboard)
+
+Use this to compare things that weren't audited together, for example your templates (one run)
+against a project's cloud models (another run), or this month against last month.
+
+1. Click **Build Dashboard**.
+2. Pick either one run folder, or the folder that holds several runs.
+3. If there are several runs, tick the ones to include (the newest is ticked for you).
+4. The dashboard is built and opens in your browser.
+   - One run: saved as `dashboard.html` in that run folder.
+   - Several runs: saved as `dashboard_<date>_<time>.html` in the folder you picked.
+
+It also works with the folders made by the old Dynamo "File review" script.
+
+---
+
+## 5. What's in a run folder
+
+| File | What it is |
+|---|---|
+| `dashboard.html` | The dashboard |
+| `run_manifest.csv` | One row per model: SUCCESS or FAILED, how many records of each kind, and the error if it failed |
+| `document_info.csv` | One row per model: name, path, Revit version, local or cloud |
+| `line_styles.csv`, `view_templates.csv`, ... | One file per list, every model's records together. Open them in Excel. |
+| `errors.log` | Full details of any model that failed |
+| `audit_log.txt` | Everything that happened during the run |
+
+---
+
+## 6. If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| "Needs the APS app from IT" / "Couldn't list the models in that folder" | The Forma folder link option can't work until IT adds the APS app. Use the job file or linked-models option instead. |
+| "...has no linked models that can be opened" | The pyRevit window lists each link and why it was skipped (e.g. *file not found*). Make sure the links are loaded (Manage Links → Reload), then try again. |
+| A model shows FAILED in `run_manifest.csv` | Look it up in `errors.log`. The other models still ran. |
+| The run seems stuck on one model | Large or older-version models can take several minutes to open (older versions are upgraded in memory, never saved). |
+| Building the dashboard is slow | Normal for many models: pyRevit's Python is slow at writing large files. |
+| A red pyRevit error window | Copy the whole error text into a new entry in [TESTING.md](../TESTING.md) (there's a template at the bottom), push it, and it'll be fixed from there. |
+
+---
+
+## 7. Settings
+
+In `ModelAudit.extension/lib/modelaudit/config.py`:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `CLOSE_WORKSETS` | `True` | Opens models with user worksets closed: faster, and links on those worksets don't load. Set to `False` if the counts look lower than expected. |
+| `DISMISS_DIALOGS` | `True` | Closes pop-ups automatically while models open. |
+
+The Forma region and the APS credentials file come from Forma Deploy's
+`FormaDeploy.extension/lib/formadeploy/config.py`.
