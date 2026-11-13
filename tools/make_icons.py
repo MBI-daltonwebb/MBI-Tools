@@ -116,6 +116,14 @@ def build_dashboard(d, ink):
         line(d, (x, 76, x, top), c, LW + 3 * S)
 
 
+def upgrade_files(d, ink):
+    # file with a folded corner + Beni up arrow
+    d.polygon(p(16, 10, 56, 10, 72, 26, 72, 86, 16, 86), outline=ink, width=LW)
+    line(d, (56, 10, 56, 26, 72, 26), ink)
+    line(d, (44, 76, 44, 40), BENI)
+    line(d, (31, 53, 44, 40, 57, 53), BENI)
+
+
 ICONS = {
     "Deploy Models": deploy,
     "Resume Job": resume,
@@ -123,6 +131,7 @@ ICONS = {
     "Link Health": health,
     "Link Models": link_models,
     "Create Models": create,
+    "Upgrade Files": upgrade_files,
     "Standards Audit": audit,
     "Build Dashboard": build_dashboard,
 }

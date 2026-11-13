@@ -2,7 +2,8 @@
 
 One guide for every button in this repo. Two pyRevit tabs:
 
-- **Forma Deploy**: set up a project's Revit models on Forma (create, link, upload, relink, check).
+- **Forma Deploy**: set up a project's Revit models on Forma (create, link, upload, relink, check),
+  and upgrade local templates/models to a newer Revit version.
 - **Model Audit**: compare the standards in models and templates (read-only).
 
 > **Status:** these tools are still being tested at work. If something doesn't behave as
@@ -17,7 +18,7 @@ One guide for every button in this repo. Two pyRevit tabs:
 3. In Revit: **pyRevit tab → Settings → Custom Extension Directories → Add**, pick the repo
    folder (the one that contains `FormaDeploy.extension` and `ModelAudit.extension`), then
    **Save Settings and Reload**.
-4. You should now see a **Forma Deploy** tab (6 buttons) and a **Model Audit** tab (2 buttons).
+4. You should now see a **Forma Deploy** tab (7 buttons) and a **Model Audit** tab (2 buttons).
 
 Optional, only for the "Project ID + folder path" option and Forma folders in Model Audit:
 an APS app added to the ACC account (**Account Admin → Custom Integrations**) and a file at
@@ -41,6 +42,7 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 | Finish a Deploy run that stopped or had errors | **Resume Job** |
 | Repoint the links in the model I have open to their Forma copies | **Relink Active** |
 | Check a model is really workshared in the cloud and has no local links left | **Link Health** |
+| Upgrade our templates or standard models to a newer Revit version | **Upgrade Files** |
 | Compare standards (line styles, filters, templates...) across models/templates | **Standards Audit**, **Build Dashboard** |
 
 ---
@@ -143,6 +145,26 @@ every other model it doesn't link yet.
 
 Close the models first. Existing links are never duplicated.
 
+### Upgrade Files
+Upgrades local Revit files, both templates (`.rte`) and regular models (`.rvt`), to the
+Revit version you run it in. Local files only: nothing goes to the cloud. Each file is opened
+and saved as a **new file** in an output folder; the originals are never changed.
+
+**Run it in the Revit version you want** (e.g. Revit 2026 to make 2026 files).
+1. Pick the folder, tick the file types (templates, models or both), and say whether to
+   include subfolders (all levels; `_` and backup/archive folders are skipped).
+2. Tick the files. Files older than this Revit are pre-ticked; the list shows each version.
+3. Pick the output folder. Subfolders are recreated there.
+4. **Audit while opening?** Slower, but repairs some problems in old files. Yes is
+   recommended for templates.
+5. Check the preview: file → new file name. A Revit year in the name is changed
+   (`Firm Mechanical 2025.rte` → `Firm Mechanical 2026.rte`). Skipped files say why: already
+   this version, newer, unreadable, or the new file already exists (nothing is overwritten).
+6. Confirm. The result table and `_upgrade_log.txt` (in the output folder) list each file.
+
+Workshared models are opened detached (the original central isn't touched) and saved as a
+new workshared central. Families loaded in the files are upgraded along with them.
+
 ### Relink Active
 Repoints the links in the **open** model to their cloud models from a job file, keeping
 placement, overrides and overlay/attachment.
@@ -223,6 +245,7 @@ Links always go to the model in the host's own building.
 | **needs attention** in the result | Cloud worksharing couldn't be confirmed. Check it in Revit, then Resume Job and say Yes to retry. |
 | "Need at least two .rvt models" (Link Models) | The folder only has templates: use **Create Models** first. |
 | A link wasn't relinked | It may point to another project, or match more than one model. Check the preview notes, or use **Relink Active**. |
+| Upgrade Files: "already exists in the output folder" | Pick an empty output folder, or delete the old upgraded copy. |
 | The buttons don't appear | pyRevit → Reload. Check the repo folder is in Custom Extension Directories. Button scripts are named `script.py.py` on purpose; don't rename them. |
 
 Anything else: copy the exact error text into [TESTING.md](TESTING.md) under a new dated

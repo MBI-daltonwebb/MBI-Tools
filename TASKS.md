@@ -11,6 +11,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [work] Model Audit: pull, reload pyRevit, run Standards Audit on the Template Review folder; work through the Model Audit checks in TESTING.md
 
 ## Next
+- [ ] [work] Upgrade Files: try it on the templates folder in a newer Revit; work through its TESTING.md checks
 - [ ] [home] Model Audit: fix whatever the first run turns up
 - [ ] [work] Model Audit: try "Forma folder link" once the APS app exists
 - [ ] [home] Fix whatever the SANDBOX run turns up
@@ -35,6 +36,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - Archive back to local for closeout
 
 ## Done
+- 2026-11-13 · Upgrade Files button: local templates/models to this Revit version (D31)
 - 2026-11-13 · HOWTO.md: one user guide for every button
 - 2026-11-13 · Model Audit: Dynamo "File review" ported to pyRevit (local, Forma link, job file, linked models) + dashboard builder (D27–D30)
 - 2026-11-09 · Forma Deploy v1: Deploy, Resume, Relink Active, Link Health; multi-building; 36 unit tests

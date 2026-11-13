@@ -24,6 +24,10 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Link Models (local folder): saving a workshared central file opened directly works
 - [ ] Link Models: an existing link isn't duplicated
 - [ ] Linked models outside the folder: the list appears, ticked ones upload and relink, unticked ones keep their local link
+- [ ] Upgrade Files: an older `.rte` opens and saves as a `.rte` in this version (still a template)
+- [ ] Upgrade Files: a workshared `.rvt` is saved as a new central (worksets kept; original central's date unchanged)
+- [ ] Upgrade Files: "Audit while opening" works and no dialog stalls the batch
+- [ ] Upgrade Files: the icon shows on the light and dark ribbon
 
 ## Open checks (Model Audit): unverified until tested in Revit
 - [ ] Both buttons load (IronPython): Standards Audit and Build Dashboard appear on the Model Audit tab

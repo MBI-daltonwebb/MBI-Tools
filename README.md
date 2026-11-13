@@ -14,7 +14,7 @@ technical overview: [ModelAudit.extension/README.md](ModelAudit.extension/README
 1. Install pyRevit.
 2. pyRevit tab → Settings → Custom Extension Directories → add the folder that
    contains `FormaDeploy.extension` (this folder) → Save & Reload.
-3. A **Forma Deploy** tab appears with six buttons.
+3. A **Forma Deploy** tab appears with seven buttons.
 4. Set `HUB_ID` in `FormaDeploy.extension/lib/formadeploy/config.py`.
 
 ## Buttons
@@ -25,6 +25,7 @@ technical overview: [ModelAudit.extension/README.md](ModelAudit.extension/README
 | **Relink Active** | Relink the already-placed links in the open model using a job file. Keeps placement and overrides. |
 | **Link Health** | Checks that cloud worksharing is really set up, and lists links still on local or network paths. |
 | **Create Models** | New project from the team's Revit templates: tick the disciplines → enter PN and name → each template becomes a workshared central `.rvt` with standard worksets → they're linked to each other. Then run Deploy Models on the output folder. |
+| **Upgrade Files** | Upgrades local Revit templates (`.rte`) and models (`.rvt`) to this Revit version. Each file is opened and saved as a new file in an output folder (a Revit year in the name is changed); originals are never changed. Local files only. |
 | **Link Models** | For models that were never linked (e.g. built from the same template): each model gets an Overlay link to every other model it doesn't link yet. Works on cloud models from a job file or on local models in a folder. You pick origin-to-origin or shared coordinates each run. |
 
 ### Create Models (from templates)

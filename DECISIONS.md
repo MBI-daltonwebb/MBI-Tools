@@ -90,6 +90,12 @@ Models ask whether new names end in the full code or the letter; the style most 
 listed first. Worksets keep full codes (MECH, LINK_ARCH). Template names ignore single letters
 ("Rev A"), and one-letter buildings are allowed.
 
+**D31 · 2026-11-13 · Upgrade Files: local templates/models to this Revit version, as new files.**
+`.rte` and `.rvt`, local only (no cloud). Each file is opened in the running Revit and saved to an
+output folder (subfolders recreated, compacted); originals are never saved and nothing is
+overwritten. A Revit year in the file name becomes the new year. Workshared models open detached
+and are saved as a new central. Why: standard templates need moving to each new Revit release.
+
 ## Model Audit
 
 **D27 · 2026-11-13 · Model Audit is its own extension and reuses Forma Deploy's lib.**

@@ -11,7 +11,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "FormaDeploy.extension", "lib"))
 
-from formadeploy import aps, config, linkplan, manifest, naming  # noqa: E402
+from formadeploy import aps, config, linkplan, manifest, naming, upgrade  # noqa: E402
 
 
 class NamingTests(unittest.TestCase):
@@ -443,3 +443,55 @@ class ApsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UpgradeTests(unittest.TestCase):
+    def test_new_file_name(self):
+        n = upgrade.new_file_name
+        self.assertEqual(n("Firm Mechanical 2025.rte", "2026", "2025"), "Firm Mechanical 2026.rte")
+        self.assertEqual(n("PN123456_X_2024_ARCH.rvt", "2026", "2024"), "PN123456_X_2026_ARCH.rvt")
+        self.assertEqual(n("Default.rte", "2026", "2024"), "Default.rte")
+        # version unknown or not in the name: the last older year is replaced
+        self.assertEqual(n("Std 2019 issue R2023.rte", "2026"), "Std 2019 issue R2026.rte")
+        self.assertEqual(n("Arch_2023.rte", "2026", "2024"), "Arch_2026.rte")
+        # newer or longer numbers are left alone
+        self.assertEqual(n("Arch 2027.rte", "2026"), "Arch 2027.rte")
+        self.assertEqual(n("Job 120245.rvt", "2026"), "Job 120245.rvt")
+
+    def test_plan(self):
+        files = [r"C:\T\Arch 2024.rte", r"C:\T\Sub\Mech 2024.rvt", r"C:\T\New 2026.rte",
+                 r"C:\T\Future.rte", r"C:\T\Bad.rte", r"C:\T\Has.rte"]
+        infos = {files[0]: {"version": "2024"},
+                 files[1]: {"version": "2024", "workshared": True},
+                 files[2]: {"version": "2026"}, files[3]: {"version": "2027"},
+                 files[4]: {"error": "corrupt"}, files[5]: {"version": "2023"}}
+        items = upgrade.plan(files, r"C:\T", r"C:\Out", "2026", infos,
+                             exists=lambda p: p.endswith("Has.rte"))
+        acts = [(i["action"], i["path"]) for i in items]
+        self.assertEqual(acts[0], ("upgrade", r"C:\Out\Arch 2026.rte"))
+        self.assertEqual(acts[1], ("upgrade", os.path.join(r"C:\Out", "Sub", "Mech 2026.rvt")))
+        self.assertIn("central", items[1]["note"])
+        self.assertEqual([a for a, _ in acts[2:]], ["skip"] * 4)
+
+    def test_plan_never_replaces_original_or_duplicates(self):
+        files = [r"C:\T\Plain.rte", r"C:\T\A 2024.rte", r"C:\T\A 2025.rte"]
+        infos = {f: {"version": "2024"} for f in files}
+        infos[files[2]] = {"version": "2025"}
+        items = upgrade.plan(files, r"C:\T", r"C:\T", "2026", infos, exists=lambda p: False)
+        self.assertEqual([i["action"] for i in items], ["skip", "upgrade", "skip"])
+
+    def test_find_files(self):
+        d = tempfile.mkdtemp()
+        try:
+            for rel in ("a.rte", "a.0001.rte", "m.rvt", "x.rfa", os.path.join("s", "deep", "b.rte"),
+                        os.path.join("_old", "c.rte"), os.path.join("Backup", "d.rte")):
+                path = os.path.join(d, rel)
+                if not os.path.isdir(os.path.dirname(path)):
+                    os.makedirs(os.path.dirname(path))
+                open(path, "w").close()
+            names = [os.path.basename(p) for p in upgrade.find_files(d)]
+            self.assertEqual(sorted(names), ["a.rte", "b.rte", "m.rvt"])
+            self.assertEqual([os.path.basename(p) for p in upgrade.find_files(d, (".rte",), False)],
+                             ["a.rte"])
+        finally:
+            shutil.rmtree(d)
