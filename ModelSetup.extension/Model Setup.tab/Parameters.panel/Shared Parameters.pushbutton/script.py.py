@@ -6,6 +6,8 @@ __title__ = "Shared\nParameters"
 __author__ = "Digital Delivery"
 
 import os
+import time
+import traceback
 
 from pyrevit import HOST_APP, forms, script
 
@@ -13,6 +15,7 @@ from modelsetup import shared  # noqa: F401  (puts formadeploy and modelaudit on
 from modelsetup import config, params, runner, spfile, spplan, spsetup
 from modelaudit import picker
 from modelaudit.ui import unique_labels as unique
+from formadeploy import revit_utils
 from formadeploy import ui as fd_ui
 from formadeploy.log import Log
 
@@ -205,12 +208,29 @@ if source == picker.CURRENT:
                            doc.Title, c[spplan.ADD], c[spplan.ADD_CATEGORIES]),
                        yes=True, no=True):
         script.exit()
-    made = params.apply(doc, setup, actions, definitions, bound)
-    output.print_md(u"**Done: {0} change(s).** Save or sync {1} to keep them.".format(
-        made, doc.Title))
-    for a in actions:
-        if a.get("result"):
-            output.print_md(u"- {0}: {1}".format(a["name"], a["result"]))
+    output.print_md(u"**Adding...** (one line per parameter as it's done)")
+
+    def report(a, seconds):
+        output.print_md(u"- {0}: {1} ({2:.1f} s)".format(a["name"], a.get("result", u"?"), seconds))
+
+    started = time.time()
+    made = 0
+    with forms.ProgressBar(title="Adding shared parameters...") as pb:
+        def progress(i, n, text):
+            pb.title = u"{0} of {1}: {2}".format(i, n, text) if text != params.FINISHING                 else text
+            pb.update_progress(i - 1, n)
+
+        try:
+            # Warnings are deleted (and don't open a dialog that waits behind a window).
+            with revit_utils.SuppressWarnings(app):
+                made = params.apply(doc, setup, actions, definitions, bound,
+                                    progress=progress, report=report)
+        except Exception as ex:
+            output.print_md(u"**Error, nothing was changed:** {0}".format(ex))
+            output.print_code(traceback.format_exc())
+            script.exit()
+    output.print_md(u"**Done: {0} change(s) in {1:.0f} s.** Save or sync {2} to keep them.".format(
+        made, time.time() - started, doc.Title))
     script.exit()
 
 # 3b. Several models.

@@ -7,6 +7,8 @@ BuiltInParameterGroup on older versions. BuiltInParameterGroup was removed in
 Revit 2025, so it's only looked up when ForgeTypeId groups aren't there:
 importing it at the top stopped the button from starting in 2025+.
 """
+import time
+
 from System import Enum
 from Autodesk.Revit import DB
 from Autodesk.Revit.DB import (BuiltInCategory, Category, CategoryType,
@@ -204,9 +206,14 @@ def _binding(app, doc, cats, instance, keep=None):
     return app.Create.NewTypeBinding(cs)
 
 
-def apply(doc, setup, actions, definitions, bound):
+FINISHING = u"Finishing: Revit is updating the model (can take minutes on a big model)"
+
+
+def apply(doc, setup, actions, definitions, bound, progress=None, report=None):
     """Make the ADD / ADD_CATEGORIES changes in one transaction. Each action
     gets "result": "added", "categories added" or "failed: ...".
+    progress(i, n, text) is called before each parameter and before the commit;
+    report(action, seconds) after each parameter.
     Returns the number of changes made."""
     app = doc.Application
     by_guid = dict((p["guid"], p) for p in setup["parameters"])
@@ -217,8 +224,11 @@ def apply(doc, setup, actions, definitions, bound):
     t = Transaction(doc, "Add shared parameters")
     t.Start()
     try:
-        for a in todo:
+        for i, a in enumerate(todo, 1):
             p = by_guid[a["guid"]]
+            if progress:
+                progress(i, len(todo) + 1, a["name"])
+            started = time.time()
             try:
                 if a["action"] == spplan.ADD:
                     definition = definitions.get(a["guid"])
@@ -241,6 +251,10 @@ def apply(doc, setup, actions, definitions, bound):
                     made += 1
             except Exception as ex:
                 a["result"] = u"failed: {0}: {1}".format(type(ex).__name__, ex)
+            if report:
+                report(a, time.time() - started)
+        if progress:
+            progress(len(todo) + 1, len(todo) + 1, FINISHING)
         if made:
             t.Commit()
         else:

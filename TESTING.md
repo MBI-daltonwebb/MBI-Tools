@@ -66,16 +66,22 @@ what was run, what happened, the exact error text, and what to try next.
 
 ---
 
-### 2026-11-13: Shared Parameters, first try
-- Revit 2023. Result: failed on start. The output panel opened and no window came up.
-- Error text: not copied yet. Cause unknown.
-- Fixed while looking (not the start-up crash): `BuiltInParameterGroup` was imported at the top of
-  `modelsetup/params.py`; Revit 2025 removed it, so 2025+ would have failed. And
-  `ElementId.Value` (Revit 2024+) in `modelaudit/opener.py` made every link unreadable in 2023,
-  which is probably why "Models linked in the open model" found nothing (2026-11-13 Model Audit
-  entry below). Now `revit_utils.id_value` works in any version.
-- Next: pull, pyRevit > Reload, run Shared Parameters. If the panel opens with no window,
-  copy the red error text from it here. Also retry Standards Audit > linked models.
+### 2026-11-13: Shared Parameters, first tries (Revit 2023, open model)
+- Result: same both times. New setup with everything ticked; the confirmation said "add 14
+  parameter(s) and add categories to 0" (right: none were in the model). After Yes the output
+  panel showed the list, then nothing more: no "Done" line, no error.
+- Cause: unknown. All 14 are added in one transaction with no feedback until the end, so it was
+  either still working (every category ticked = every element in the model), waiting on a Revit
+  dialog behind a window, or stuck.
+- Change (unverified): progress bar, one output line per parameter with its time, a "Finishing"
+  step for the commit, warnings deleted during it (no dialog), and any error printed in full.
+- Found while looking (not this problem): `ElementId.Value` (Revit 2024+) in
+  `modelaudit/opener.py` made every link unreadable in 2023, probably why "Models linked in the
+  open model" found nothing (Model Audit entry below); fixed with `revit_utils.id_value`. And
+  `BuiltInParameterGroup` is no longer imported at the top (Revit 2025 removed it).
+- Next: on a copy, try 2-3 parameters on 2-3 categories first, then the full set. Note how long
+  each line takes and whether "Done" appears. If it sticks: can you click in Revit? Is a dialog
+  hiding behind a window (Alt+Tab)? Check Manage > Project Parameters afterwards.
 
 ### 2026-11-13: Model Audit, Build Dashboard
 - Result: failed after picking the run folder.
