@@ -66,6 +66,19 @@ what was run, what happened, the exact error text, and what to try next.
 
 ---
 
+### 2026-11-13: Shared Parameters, third try (Revit 2023, open model)
+- Result: the progress bar ran through quickly, but nothing was created (not in Manage > Project
+  Parameters).
+- Cause (likely, two candidates): (1) Revit's shared parameter file setting was switched back
+  BEFORE the parameters were added, which may leave the definitions unusable; (2) the commit's
+  status was never checked, so if Revit undid the transaction the tool still said "Done".
+- Fix (unverified): the file stays set until the parameters are added (`SharedParameterFile`);
+  the commit status is checked; Revit's messages are printed; and after the commit the tool looks
+  in the model and only counts parameters that are really there. Anything else is listed under
+  "Not added" with the reason.
+- Next: same test on a copy. Copy the whole output panel here (each line, "Revit's messages",
+  "Not added", "Done"), then check Manage > Project Parameters.
+
 ### 2026-11-13: Shared Parameters, first tries (Revit 2023, open model)
 - Result: same both times. New setup with everything ticked; the confirmation said "add 14
   parameter(s) and add categories to 0" (right: none were in the model). After Yes the output

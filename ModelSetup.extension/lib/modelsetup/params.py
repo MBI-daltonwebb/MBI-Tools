@@ -13,7 +13,7 @@ from System import Enum
 from Autodesk.Revit import DB
 from Autodesk.Revit.DB import (BuiltInCategory, Category, CategoryType,
                                FilteredElementCollector, InstanceBinding, LabelUtils,
-                               SharedParameterElement, Transaction)
+                               SharedParameterElement, Transaction, TransactionStatus)
 
 from . import shared, spplan  # noqa: F401
 from formadeploy import revit_utils
@@ -123,26 +123,50 @@ def _definition_group(definition):
 
 # --- shared parameter file -------------------------------------------------------
 
-def load_definitions(app, sp_path):
-    """{guid (lowercase): ExternalDefinition} from a shared parameter file.
-    Revit can only open the file set in its options, so it's set for a moment
-    and put back."""
-    old = app.SharedParametersFilename
-    try:
-        app.SharedParametersFilename = sp_path
-        sp_file = app.OpenSharedParameterFile()
+class SharedParameterFile(object):
+    """with SharedParameterFile(app, path) as definitions:  -> {guid: ExternalDefinition}
+
+    Revit can only open the shared parameter file set in its options. It's set
+    for the whole block, and Revit's own setting is put back at the end. Use the
+    definitions only INSIDE the block: switching the setting back before adding
+    them may leave them unusable (2026-11-13 test: nothing was added).
+    """
+
+    def __init__(self, app, path):
+        self.app = app
+        self.path = path
+        self.old = None
+
+    def __enter__(self):
+        self.old = self.app.SharedParametersFilename
+        self.app.SharedParametersFilename = self.path
+        sp_file = self.app.OpenSharedParameterFile()
         if sp_file is None:
-            raise ValueError(u"Revit couldn't open the shared parameter file:\n{0}".format(sp_path))
+            self._restore()
+            raise ValueError(u"Revit couldn't open the shared parameter file:\n{0}".format(
+                self.path))
         out = {}
         for group in sp_file.Groups:
             for d in group.Definitions:
                 out[str(d.GUID).lower()] = d
         return out
-    finally:
+
+    def _restore(self):
         try:
-            app.SharedParametersFilename = old or u""
+            self.app.SharedParametersFilename = self.old or u""
         except Exception:
             pass
+
+    def __exit__(self, *exc):
+        self._restore()
+        return False
+
+
+def load_definitions(app, sp_path):
+    """GUIDs in the file, for checking a setup before a run. To add parameters,
+    use the definitions inside a SharedParameterFile block instead."""
+    with SharedParameterFile(app, sp_path) as definitions:
+        return set(definitions.keys())
 
 
 # --- what the model has ----------------------------------------------------------
@@ -209,12 +233,58 @@ def _binding(app, doc, cats, instance, keep=None):
 FINISHING = u"Finishing: Revit is updating the model (can take minutes on a big model)"
 
 
-def apply(doc, setup, actions, definitions, bound, progress=None, report=None):
+class _FailureLog(object):
+    """Collects the messages Revit raises while a transaction is committed."""
+
+    def __init__(self, app):
+        self.app = app
+        self.messages = []
+        self.handler = self._on_failures
+
+    def _on_failures(self, sender, args):
+        try:
+            for m in args.GetFailuresAccessor().GetFailureMessages():
+                self.messages.append(u"{0}: {1}".format(m.GetSeverity(), m.GetDescriptionText()))
+        except Exception:
+            pass
+
+    def __enter__(self):
+        self.app.FailuresProcessing += self.handler
+        return self
+
+    def __exit__(self, *exc):
+        self.app.FailuresProcessing -= self.handler
+        return False
+
+
+def _verify(doc, todo):
+    """After the commit, look in the model: a change only counts if the
+    parameter is really bound there with its categories. Returns the count."""
+    existing, _ = existing_parameters(doc)
+    by_guid = dict((e["guid"], e) for e in existing if e.get("guid") and e.get("bound"))
+    kept = 0
+    for a in todo:
+        if a.get("result") not in (u"added", u"categories added"):
+            continue
+        have = by_guid.get(a["guid"])
+        if have is None:
+            a["result"] = u"failed: Revit said it was added, but it isn't in the model"
+        elif [c for c in a["categories"] if c not in have["categories"]]:
+            a["result"] = u"failed: in the model, but some categories are missing"
+        else:
+            kept += 1
+    return kept
+
+
+def apply(doc, setup, actions, definitions, bound, progress=None, report=None, notes=None):
     """Make the ADD / ADD_CATEGORIES changes in one transaction. Each action
-    gets "result": "added", "categories added" or "failed: ...".
+    gets "result": "added", "categories added" or "failed: ...", checked
+    against the model after the commit.
+    definitions must come from an open SharedParameterFile block.
     progress(i, n, text) is called before each parameter and before the commit;
-    report(action, seconds) after each parameter.
-    Returns the number of changes made."""
+    report(action, seconds) after each parameter; Revit's messages from the
+    commit are added to notes (a list).
+    Returns the number of changes that are really in the model."""
     app = doc.Application
     by_guid = dict((p["guid"], p) for p in setup["parameters"])
     todo = [a for a in actions if a["action"] in (spplan.ADD, spplan.ADD_CATEGORIES)]
@@ -255,15 +325,23 @@ def apply(doc, setup, actions, definitions, bound, progress=None, report=None):
                 report(a, time.time() - started)
         if progress:
             progress(len(todo) + 1, len(todo) + 1, FINISHING)
-        if made:
-            t.Commit()
-        else:
+        if not made:
             t.RollBack()
+            return 0
+        with _FailureLog(app) as failures:
+            status = t.Commit()
+        if notes is not None:
+            notes.extend(failures.messages)
+        if status != TransactionStatus.Committed:
+            for a in todo:
+                if a.get("result") in (u"added", u"categories added"):
+                    a["result"] = u"failed: Revit undid the change ({0})".format(status)
+            return 0
     except Exception:
         if t.HasStarted() and not t.HasEnded():
             t.RollBack()
         raise
-    return made
+    return _verify(doc, todo)
 
 
 def check(doc, setup):

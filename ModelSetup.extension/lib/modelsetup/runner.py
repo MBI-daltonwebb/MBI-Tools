@@ -55,12 +55,13 @@ def _open(app, target):
     return revit_utils.open_local(app, target["path"], _workshared(target))
 
 
-def change_doc(doc, setup, definitions, check_only):
+def change_doc(doc, setup, definitions, check_only, notes=None):
     """Plan and (unless check_only) apply the setup in an open doc.
+    definitions must come from an open params.SharedParameterFile block.
     Returns the actions, each with "result" where something was tried."""
     actions, bound = params.check(doc, setup)
     if not check_only:
-        params.apply(doc, setup, actions, definitions, bound)
+        params.apply(doc, setup, actions, definitions, bound, notes=notes)
     return actions
 
 
@@ -81,9 +82,16 @@ def _row(label, actions, saved):
             saved]
 
 
-def run(app, targets, setup, definitions, check_only, log, comment,
+def run(app, targets, setup, sp_path, check_only, log, comment,
         progress=None, cancelled=None):
-    """Returns report rows (HEADERS). Details go to log, one line per parameter."""
+    """Returns report rows (HEADERS). Details go to log, one line per parameter.
+    The shared parameter file stays set in Revit for the whole run."""
+    with params.SharedParameterFile(app, sp_path) as definitions:
+        return _run(app, targets, setup, definitions, check_only, log, comment,
+                    progress, cancelled)
+
+
+def _run(app, targets, setup, definitions, check_only, log, comment, progress, cancelled):
     rows = []
     label = setup.get("category_names", {}).get
     with revit_utils.SuppressWarnings(app):
@@ -111,7 +119,10 @@ def run(app, targets, setup, definitions, check_only, log, comment,
                     rows.append([target["label"], u"-", u"-", u"-", u"-", u"-", msg])
                     continue
             try:
-                actions = change_doc(doc, setup, definitions, check_only)
+                notes = []
+                actions = change_doc(doc, setup, definitions, check_only, notes)
+                for n in notes:
+                    log.warn(u"  Revit: " + n)
             except Exception as ex:
                 log.error(u"  failed: {0}\n{1}".format(to_text(ex),
                                                        to_text(traceback.format_exc())))

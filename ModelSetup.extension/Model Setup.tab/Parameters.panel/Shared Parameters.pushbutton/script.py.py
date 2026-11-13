@@ -215,22 +215,38 @@ if source == picker.CURRENT:
 
     started = time.time()
     made = 0
+    notes = []
     with forms.ProgressBar(title="Adding shared parameters...") as pb:
         def progress(i, n, text):
-            pb.title = u"{0} of {1}: {2}".format(i, n, text) if text != params.FINISHING                 else text
+            if text == params.FINISHING:
+                pb.title = text
+            else:
+                pb.title = u"{0} of {1}: {2}".format(i, n, text)
             pb.update_progress(i - 1, n)
 
         try:
+            # The shared parameter file stays set in Revit until they're added.
             # Warnings are deleted (and don't open a dialog that waits behind a window).
-            with revit_utils.SuppressWarnings(app):
-                made = params.apply(doc, setup, actions, definitions, bound,
-                                    progress=progress, report=report)
+            with params.SharedParameterFile(app, sp_path) as sp_definitions:
+                with revit_utils.SuppressWarnings(app):
+                    made = params.apply(doc, setup, actions, sp_definitions, bound,
+                                        progress=progress, report=report, notes=notes)
         except Exception as ex:
             output.print_md(u"**Error, nothing was changed:** {0}".format(ex))
             output.print_code(traceback.format_exc())
             script.exit()
-    output.print_md(u"**Done: {0} change(s) in {1:.0f} s.** Save or sync {2} to keep them.".format(
-        made, time.time() - started, doc.Title))
+    if notes:
+        output.print_md(u"**Revit's messages:**")
+        for n in notes:
+            output.print_md(u"- " + n)
+    failed = [a for a in actions if a.get("result", u"").startswith(u"failed")]
+    if failed:
+        output.print_md(u"**Not added ({0}):**".format(len(failed)))
+        for a in failed:
+            output.print_md(u"- {0}: {1}".format(a["name"], a["result"]))
+    output.print_md(u"**Done: {0} change(s) checked in the model, in {1:.0f} s.** "
+                    u"Save or sync {2} to keep them.".format(made, time.time() - started,
+                                                             doc.Title))
     script.exit()
 
 # 3b. Several models.
@@ -257,7 +273,7 @@ with forms.ProgressBar(title="Shared parameters...", cancellable=True) as pb:
         pb.title = u"{0} of {1}: {2}".format(i, n, label)
         pb.update_progress(i - 1, n)
 
-    rows = runner.run(app, targets, setup, definitions, check_only, log, config.SYNC_COMMENT,
+    rows = runner.run(app, targets, setup, sp_path, check_only, log, config.SYNC_COMMENT,
                       progress=progress, cancelled=lambda: pb.cancelled)
 
 output.print_md(u"## Summary")
