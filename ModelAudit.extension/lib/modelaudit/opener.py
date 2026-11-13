@@ -126,6 +126,19 @@ def _target_from_doc(ldoc, name):
     return None
 
 
+def current_target(doc):
+    """(target, reason it can't be audited) for a model open in Revit. The
+    runner finds it already open, reads it as it is and leaves it open."""
+    if doc is None:
+        return None, "No model is open."
+    if doc.IsFamilyDocument:
+        return None, u"{0} is a family. Open a project model or template.".format(doc.Title)
+    target = _target_from_doc(doc, doc.Title)
+    if target is None:
+        return None, u"{0} hasn't been saved yet. Save it first.".format(doc.Title)
+    return target, None
+
+
 def _target_from_reference(doc, lt, name):
     """(target, reason it couldn't be used)."""
     ref = ExternalFileUtils.GetExternalFileReference(doc, lt.Id)

@@ -20,6 +20,7 @@ cfg = script.get_config()
 app = HOST_APP.app
 uiapp = HOST_APP.uiapp
 
+CURRENT = "This open model only"
 LOCAL = "Local folder"
 FORMA = "Forma folder (paste its link)"
 if not os.path.exists(fd_config.APS_CREDENTIALS_FILE):
@@ -33,13 +34,19 @@ def stop(msg):
 
 
 # 1. Where are the models? ------------------------------------------------------
-source = forms.CommandSwitchWindow.show([LOCAL, FORMA, JOB, LINKED],
+source = forms.CommandSwitchWindow.show([CURRENT, LOCAL, FORMA, JOB, LINKED],
                                         message="Which models do you want to audit?")
 if not source:
     script.exit()
 
 targets = []
-if source == LOCAL:
+if source == CURRENT:
+    target, reason = opener.current_target(HOST_APP.doc)
+    if target is None:
+        stop(reason)
+    targets = [target]
+
+elif source == LOCAL:
     folder = forms.pick_folder(title="Folder with the Revit models / templates")
     if not folder:
         script.exit()
@@ -103,16 +110,15 @@ else:
             doc.Title, "\n".join(skipped[:15]) if skipped else
             "It has no Revit links at all (checked RevitLinkType)."))
     if forms.alert("Also audit {0} itself?".format(doc.Title), yes=True, no=True):
-        if doc.IsModelInCloud:
-            pg, mg = opener.cloud_ids(doc)
-            targets.insert(0, sources.cloud_target(doc.Title, pg, mg, None))
-        elif doc.PathName:
-            targets.insert(0, sources.local_target(doc.PathName))
+        host, _ = opener.current_target(doc)
+        if host is not None:
+            targets.insert(0, host)
 
 # 2. Which of them? -------------------------------------------------------------
-targets = ui.pick_targets(targets, "Models to audit ({0} found)".format(len(targets)))
-if not targets:
-    script.exit()
+if source != CURRENT:
+    targets = ui.pick_targets(targets, "Models to audit ({0} found)".format(len(targets)))
+    if not targets:
+        script.exit()
 
 # 3. Where do the results go? ---------------------------------------------------
 OTHER = "Choose a folder..."
@@ -131,10 +137,15 @@ if not out_root:
 cfg.out_root = out_root
 script.save_config()
 
-if not forms.alert("Audit {0} model(s)?\n\nEach one is opened (workshared models detached, "
-                   "so the central is never touched), read, and closed without saving. "
-                   "Results go in a new folder in:\n{1}".format(len(targets), out_root),
-                   yes=True, no=True):
+if source == CURRENT:
+    question = ("Audit {0}?\n\nIt's read as it is now (including unsaved changes) and left "
+                "open. Nothing is saved. Results go in a new folder in:\n{1}").format(
+                    targets[0]["label"], out_root)
+else:
+    question = ("Audit {0} model(s)?\n\nEach one is opened (workshared models detached, "
+                "so the central is never touched), read, and closed without saving. "
+                "Results go in a new folder in:\n{1}").format(len(targets), out_root)
+if not forms.alert(question, yes=True, no=True):
     script.exit()
 
 # 4. Run -----------------------------------------------------------------------

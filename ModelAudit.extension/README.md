@@ -20,6 +20,7 @@ It uses Forma Deploy's lib (cloud paths, job files, APS), so keep both extension
 ## Where the models come from
 | Option | Needs | Notes |
 |---|---|---|
+| **This open model only** | nothing | The active model or template, read as it is (unsaved changes included) and left open. No checklist. Must have been saved once; not a family. |
 | **Local folder** | nothing | Choose subfolders on/off and `.rvt` / `.rte`. Revit backups (`Model.0001.rvt`) and `*_backup` folders are skipped. |
 | **Forma folder (paste its link)** | the APS app + `%APPDATA%\FormaDeploy\aps_credentials.json` | Same link you paste in Forma Deploy. Lists the cloud models in the folder (and subfolders if you want). Until IT sets up the APS app this option says so and stops. |
 | **Forma Deploy job file** | nothing | Every model that job put on Forma, by its saved cloud ID. |

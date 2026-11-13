@@ -39,6 +39,7 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Single-user cloud model falls back to a normal open
 - [ ] Linked-models option finds cloud links (project + model GUID, region)
 - [ ] A model already open is audited and left open
+- [ ] "This open model only": audits the active model (local and cloud) with no checklist, leaves it open; family or never-saved model gives a clear message
 - [ ] Dialogs during open are dismissed and logged, and the run doesn't stall
 - [ ] FilterRulesText reads sensibly (strings, numbers, NOT rules, AND/OR groups)
 - [ ] Dashboard opens in the browser after the run; time to build it from IronPython on ~10 models
