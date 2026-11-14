@@ -107,18 +107,75 @@ def parameter_groups():
     return [(u"", u"Other")] + [g for g in out if g[1]]
 
 
-def _group_value(group_id):
-    if _FORGE_GROUPS:
-        return ForgeTypeId(group_id or u"")
-    bipg = DB.BuiltInParameterGroup  # Revit 2021 and older only
-    return getattr(bipg, group_id or "INVALID", bipg.INVALID)
+def _old_group(group_id, group_label):
+    """The BuiltInParameterGroup for a setup's group (by enum name, else by its
+    label), or None if this Revit has no BuiltInParameterGroup (2025+)."""
+    bipg = getattr(DB, "BuiltInParameterGroup", None)
+    if bipg is None:
+        return None
+    if group_id and ":" not in group_id:
+        found = getattr(bipg, group_id, None)
+        if found is not None:
+            return found
+    if not group_id or (group_label or u"").lower() == u"other":
+        return bipg.INVALID
+    for g in Enum.GetValues(bipg):
+        try:
+            if LabelUtils.GetLabelFor(g) == group_label:
+                return g
+        except Exception:
+            pass
+    return None
+
+
+def _group_attempts(group_id, group_label):
+    """[(name, make group value)] to try in order. The ForgeTypeId Insert/ReInsert
+    overloads may not be in Revit 2023 even though ForgeTypeId groups are, so the
+    BuiltInParameterGroup comes next (2026-11-13: nothing was added in 2023)."""
+    out = []
+    if ForgeTypeId is not None and (":" in (group_id or u"") or not group_id):
+        out.append((u"group as ForgeTypeId", lambda: ForgeTypeId(group_id or u"")))
+    out.append((u"group as BuiltInParameterGroup", lambda: _old_group(group_id, group_label)))
+    return out
+
+
+def _bind(call, group_id, group_label):
+    """call(group) or call(None) adds the binding (None = no group argument).
+    Tries each group form, then no group. Returns (ok, note); note says what
+    didn't work. Raises with every error if nothing could be called."""
+    errors = []
+    for name, make in _group_attempts(group_id, group_label):
+        try:
+            group = make()
+            if group is None:
+                continue
+            return call(group), (u"; ".join(errors) if errors else u"")
+        except Exception as ex:
+            errors.append(u"{0}: {1}: {2}".format(name, type(ex).__name__, ex))
+    try:
+        ok = call(None)
+    except Exception as ex:
+        errors.append(u"no group: {0}: {1}".format(type(ex).__name__, ex))
+        raise Exception(u" | ".join(errors))
+    return ok, u"left in Revit's default group ({0})".format(u"; ".join(errors) or u"no match")
 
 
 def _definition_group(definition):
+    """(group id, label) of a bound parameter, to keep it when re-inserting."""
     try:
-        return definition.GetGroupTypeId()
+        fid = definition.GetGroupTypeId()
+        try:
+            label = LabelUtils.GetLabelForGroup(fid)
+        except Exception:
+            label = u""
+        return fid.TypeId, label
     except Exception:
-        return definition.ParameterGroup
+        g = definition.ParameterGroup
+        try:
+            label = LabelUtils.GetLabelFor(g)
+        except Exception:
+            label = u""
+        return str(g), label
 
 
 # --- shared parameter file -------------------------------------------------------
@@ -299,22 +356,33 @@ def apply(doc, setup, actions, definitions, bound, progress=None, report=None, n
             if progress:
                 progress(i, len(todo) + 1, a["name"])
             started = time.time()
+            bindings = doc.ParameterBindings
             try:
                 if a["action"] == spplan.ADD:
                     definition = definitions.get(a["guid"])
                     if definition is None:
-                        a["result"] = u"failed: not in the shared parameter file"
-                        continue
-                    ok = doc.ParameterBindings.Insert(
-                        definition, _binding(app, doc, a["categories"], p["instance"]),
-                        _group_value(p.get("group")))
+                        raise ValueError(u"not in the shared parameter file")
+                    binding = _binding(app, doc, a["categories"], p["instance"])
+
+                    def call(group, d=definition, b=binding):
+                        if group is None:
+                            return bindings.Insert(d, b)
+                        return bindings.Insert(d, b, group)
+
+                    ok, a["group_note"] = _bind(call, p.get("group"), p.get("group_label"))
                     a["result"] = u"added" if ok else u"failed: Revit didn't add it"
                 else:
                     definition, old = bound[a["guid"]]
-                    new = _binding(app, doc, a["categories"], p["instance"],
-                                   keep=list(old.Categories))
-                    ok = doc.ParameterBindings.ReInsert(definition, new,
-                                                        _definition_group(definition))
+                    binding = _binding(app, doc, a["categories"], p["instance"],
+                                       keep=list(old.Categories))
+
+                    def call(group, d=definition, b=binding):
+                        if group is None:
+                            return bindings.ReInsert(d, b)
+                        return bindings.ReInsert(d, b, group)
+
+                    gid, glabel = _definition_group(definition)
+                    ok, a["group_note"] = _bind(call, gid, glabel)
                     a["result"] = u"categories added" if ok else \
                         u"failed: Revit didn't add the categories"
                 if ok:

@@ -249,6 +249,8 @@ if source == picker.CURRENT:
 
     def report(a, seconds):
         say(u"- {0}: {1} ({2:.1f} s)".format(a["name"], a.get("result", u"?"), seconds))
+        if a.get("group_note"):
+            say(u"    group: " + a["group_note"])
 
     started = time.time()
     made = 0
@@ -283,8 +285,10 @@ if source == picker.CURRENT:
             say(u"- {0}: {1}".format(a["name"], a["result"]))
     finish("Shared Parameters",
            u"{0}: {1} change(s) are in the model (checked after adding), {2} not added, "
-           u"in {3:.0f} s.\n\nNothing is saved yet: save or sync {0} to keep them.".format(
-               doc.Title, made, len(failed), time.time() - started))
+           u"in {3:.0f} s.{4}\n\nNothing is saved yet: save or sync {0} to keep them.".format(
+               doc.Title, made, len(failed), time.time() - started,
+               u"\n\nFirst problem: {0}: {1}".format(failed[0]["name"], failed[0]["result"])
+               if failed else u""))
     script.exit()
 
 # 3b. Several models.

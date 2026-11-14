@@ -69,7 +69,14 @@ what was run, what happened, the exact error text, and what to try next.
 ### 2026-11-13: Shared Parameters, fourth try (Revit 2023, open model)
 - Result: the progress bar ran, but the output panel stayed BLANK, so none of the result lines
   (or "Done") could be read. It has probably been blank on every run so far, including the plan
-  printed before the confirmation. Whether parameters were created this time: not reported.
+  printed before the confirmation. Nothing was in Manage > Project Parameters afterwards (this
+  run already had the third try's shared parameter file fix).
+- Likely cause of nothing being added: each parameter was added with its group as a ForgeTypeId
+  (`BindingMap.Insert(def, binding, ForgeTypeId)`). That overload may only exist from Revit 2024;
+  in 2023 every call would fail and the reason went to the blank panel.
+- Fix (unverified): Insert/ReInsert try the ForgeTypeId group, then the BuiltInParameterGroup
+  (matched by name), then no group (default group, noted in the report). The end popup now shows
+  the first problem's reason itself.
 - Cause of the blank panel: unknown. Everything went through `output.print_md`.
 - Change (unverified): result lines are printed as plain text, and also written to
   `%APPDATA%\\FirmScripts\\shared_params_report.txt` (new each run). The run ends with a popup
