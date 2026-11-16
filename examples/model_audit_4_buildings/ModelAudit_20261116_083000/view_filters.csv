@@ -1,0 +1,9 @@
+﻿Document,SourceFile,FilterName,Categories,FilterRulesText
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Fire Rated Walls,Walls,Fire Rating has a value
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Exterior Walls,Walls,Function equals Exterior
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,New Construction,Walls; Doors; Windows,Phase Created equals New Construction
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Existing,Walls; Doors; Windows,Phase Created equals Existing
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Demolition,Walls; Doors; Windows,Phase Demolished has a value
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Supply Air,Ducts; Duct Fittings,System Classification equals Supply Air
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Return Air,Ducts; Duct Fittings,System Classification equals Return Air
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Domestic Cold Water,Pipes; Pipe Fittings,System Classification equals Domestic Cold Water

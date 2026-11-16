@@ -1,0 +1,93 @@
+﻿Document,SourceFile,ParentPath,CategoryName,CategoryType,ColorRGB,ProjectionWeight,ProjectionPattern,CutWeight,CutPattern,Material
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Walls,Model,"0,0,0",2,Solid,5,Solid,Default Wall
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Doors,Model,"0,0,0",1,Solid,3,Solid,Door - Frame
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Windows,Model,"0,0,0",1,Solid,3,Solid,Glass
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Floors,Model,"0,0,0",2,Solid,4,Solid,Default Floor
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Ceilings,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Roofs,Model,"0,0,0",2,Solid,4,Solid,Default Roof
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Stairs,Model,"0,0,0",1,Solid,3,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Railings,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Furniture,Model,"0,0,0",1,Solid,1,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Structural Columns,Model,"0,0,0",2,Solid,5,Solid,Concrete
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Structural Framing,Model,"0,0,0",2,Solid,4,Solid,Steel
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Ducts,Model,"0,0,0",1,Solid,1,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Pipes,Model,"0,0,0",1,Solid,1,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Mechanical Equipment,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Lighting Fixtures,Model,"0,0,0",1,Solid,1,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model,Electrical Equipment,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model/Doors,Frame/Mullion,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model/Doors,Panel,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model/Doors,Plan Swing,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model/Windows,Frame/Mullion,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model/Windows,Sill/Head,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model/Walls,Common Edges,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Model/Stairs,<Above> Cut Marks,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Annotation,Grids,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Annotation,Levels,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Annotation,Section Boxes,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Annotation,Text Notes,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Annotation,Dimensions,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Annotation,Room Tags,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Annotation,Door Tags,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Annotation,Matchline,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Walls,Model,"0,0,0",2,Solid,5,Solid,Default Wall
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Doors,Model,"0,0,0",1,Solid,3,Solid,Door - Frame
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Windows,Model,"0,0,0",1,Solid,3,Solid,Glass
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Floors,Model,"0,0,0",2,Solid,4,Solid,Default Floor
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Ceilings,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Roofs,Model,"0,0,0",2,Solid,4,Solid,Default Roof
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Stairs,Model,"0,0,0",1,Solid,3,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Railings,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Furniture,Model,"0,0,0",1,Solid,1,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Structural Columns,Model,"0,0,0",2,Solid,5,Solid,Concrete
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Structural Framing,Model,"0,0,0",2,Solid,4,Solid,Steel
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Ducts,Model,"0,0,0",1,Solid,1,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Pipes,Model,"0,0,0",1,Solid,1,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Mechanical Equipment,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Lighting Fixtures,Model,"0,0,0",1,Solid,1,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model,Electrical Equipment,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model/Doors,Frame/Mullion,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model/Doors,Panel,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model/Doors,Plan Swing,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model/Windows,Frame/Mullion,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model/Windows,Sill/Head,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model/Walls,Common Edges,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Model/Stairs,<Above> Cut Marks,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Annotation,Grids,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Annotation,Levels,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Annotation,Section Boxes,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Annotation,Text Notes,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Annotation,Dimensions,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Annotation,Room Tags,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Annotation,Door Tags,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Annotation,Matchline,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Walls,Model,"0,0,0",2,Solid,5,Solid,Default Wall
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Doors,Model,"0,0,0",1,Solid,3,Solid,Door - Frame
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Windows,Model,"0,0,0",1,Solid,3,Solid,Glass
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Floors,Model,"0,0,0",2,Solid,4,Solid,Default Floor
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Ceilings,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Roofs,Model,"0,0,0",2,Solid,4,Solid,Default Roof
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Stairs,Model,"0,0,0",1,Solid,3,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Railings,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Furniture,Model,"0,0,0",1,Solid,1,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Structural Columns,Model,"0,0,0",2,Solid,5,Solid,Concrete
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Structural Framing,Model,"0,0,0",2,Solid,4,Solid,Steel
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Ducts,Model,"0,0,0",1,Solid,1,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Pipes,Model,"0,0,0",1,Solid,1,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Mechanical Equipment,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Lighting Fixtures,Model,"0,0,0",1,Solid,1,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model,Electrical Equipment,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model/Doors,Frame/Mullion,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model/Doors,Panel,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model/Doors,Plan Swing,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model/Windows,Frame/Mullion,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model/Windows,Sill/Head,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model/Walls,Common Edges,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Model/Stairs,<Above> Cut Marks,Model,"0,0,0",1,Solid,2,Solid,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Annotation,Grids,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Annotation,Levels,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Annotation,Section Boxes,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Annotation,Text Notes,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Annotation,Dimensions,Annotation,"255,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Annotation,Door Tags,Annotation,"0,0,0",1,Solid,,,
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Annotation,Matchline,Annotation,"0,0,0",1,Solid,,,

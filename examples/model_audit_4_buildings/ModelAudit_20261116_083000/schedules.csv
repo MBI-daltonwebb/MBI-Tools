@@ -1,0 +1,9 @@
+﻿Document,SourceFile,ScheduleName,Category,FieldCount,IsTemplate
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Door Schedule,Doors,9,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Window Schedule,Windows,7,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Room Finish Schedule,Rooms,8,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Sheet Index,Sheets,3,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Wall Types,Walls,5,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Lighting Fixture Schedule,Lighting Fixtures,6,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Mechanical Equipment Schedule,Mechanical Equipment,8,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Structural Column Schedule,Structural Columns,6,False

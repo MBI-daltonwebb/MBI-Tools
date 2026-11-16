@@ -211,6 +211,11 @@ Combines runs into one dashboard, e.g. the templates from one run against a proj
 models from another. Pick a run folder, or a folder of runs and tick which ones. Old Dynamo
 "File review" run folders work too.
 
+For a multi-building project, audit each building into the same results folder, then Build
+Dashboard on that folder with all the runs ticked. In the dashboard, the **Building** and
+**Discipline** pickers show one building's models or one discipline across all buildings
+(read from the model names).
+
 ---
 
 ## 6. Model Setup tab

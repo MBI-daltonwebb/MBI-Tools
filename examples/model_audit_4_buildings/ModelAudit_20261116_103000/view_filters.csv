@@ -1,0 +1,26 @@
+﻿Document,SourceFile,FilterName,Categories,FilterRulesText
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Fire Rated Walls,Walls,Fire Rating has a value
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Exterior Walls,Walls,Function equals Exterior
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,New Construction,Walls; Doors; Windows,Phase Created equals New Construction
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Existing,Walls; Doors; Windows,Phase Created equals Existing
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Demolition,Walls; Doors; Windows,Phase Demolished has a value
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Supply Air,Ducts; Duct Fittings,System Classification equals Supply Air
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Return Air,Ducts; Duct Fittings,System Classification equals Return Air
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,Domestic Cold Water,Walls,System Classification equals Domestic Cold Water
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Fire Rated Walls,Walls,Fire Rating has a value
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Exterior Walls,Walls,Function equals Exterior
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,New Construction,Walls; Doors; Windows,Phase Created equals New Construction
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Existing,Walls,Phase Created equals Existing
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Demolition,Walls; Doors; Windows,Phase Demolished has a value
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Supply Air,Ducts; Duct Fittings,System Classification equals Supply Air
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Return Air,Ducts; Duct Fittings,System Classification equals Return Air
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,Domestic Cold Water,Pipes; Pipe Fittings,System Classification equals Domestic Cold Water
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Fire Rated Walls,Walls,Fire Rating has a value
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Exterior Walls,Walls,Function equals Exterior
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,New Construction,Walls; Doors; Windows,Phase Created equals New Construction
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Existing,Walls; Doors; Windows,Phase Created equals Existing
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Demolition,Walls; Doors; Windows,Phase Demolished has a value
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Supply Air,Ducts; Duct Fittings,System Classification equals Supply Air
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Return Air,Ducts; Duct Fittings,System Classification equals Return Air
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Domestic Cold Water,Pipes; Pipe Fittings,System Classification equals Domestic Cold Water
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,Exhaust Air,Ducts; Duct Fittings,System Classification equals Exhaust Air

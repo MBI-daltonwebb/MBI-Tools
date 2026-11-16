@@ -13,8 +13,9 @@ import io
 import re
 import os
 
-from . import csvio
+from . import csvio, shared  # noqa: F401  (shared puts formadeploy on the path)
 from .inventories import DASHBOARD_FILE, DOCUMENT_INFO_FILE, INVENTORIES
+from formadeploy import naming
 
 TEMPLATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                              "dashboard_template.html")
@@ -119,6 +120,39 @@ def _models(runs):
     return entries, index
 
 
+def model_groups(titles):
+    """{title: (building, discipline)} read from the firm's model names
+    (PN######_NAME[_BUILDING]_YEAR_DISC); "" where a name doesn't say.
+
+    Building names are free-form, so a building is found by comparing the
+    names of one project: PN123456_RIVERSIDE_A_... and PN123456_RIVERSIDE_B_...
+    share RIVERSIDE, so their buildings are A and B. A project with one name
+    (or one model) has no buildings. Discipline: naming.discipline_of, so
+    "Firm Mechanical 2025.rte" is MECH too."""
+    parsed = dict((t, naming.parse(t)) for t in titles)
+    by_pn = {}
+    for t, p in parsed.items():
+        if p is not None:
+            by_pn.setdefault(p.pn, set()).add(p.name.upper())
+    common = {}
+    for pn, names in by_pn.items():
+        split = [n.split("_") for n in names]
+        prefix = []
+        if len(split) > 1:
+            for parts in zip(*split):
+                if len(set(parts)) != 1:
+                    break
+                prefix.append(parts[0])
+        common[pn] = len(prefix)
+    out = {}
+    for t, p in parsed.items():
+        bldg = u""
+        if p is not None and common[p.pn]:
+            bldg = u"_".join(p.name.split("_")[common[p.pn]:])
+        out[t] = (bldg, naming.discipline_of(t) or u"")
+    return out
+
+
 def _identity(inv, values):
     """(identity text, key dict, sort key). Records with a blank key field
     can't be matched reliably, so each distinct one stays on its own.
@@ -176,9 +210,12 @@ def build_data(runs, now=None):
     if not entries:
         raise DashboardError("The run(s) have no audited models.")
     now = now or datetime.datetime.now()
+    groups = model_groups(set(e["title"] for e in entries))
     return {
         "models": [{"name": e["name"], "version": e["version"], "source": e["source"],
-                    "run": e["run"], "auditTimestamp": e["auditTimestamp"]} for e in entries],
+                    "run": e["run"], "auditTimestamp": e["auditTimestamp"],
+                    "building": groups[e["title"]][0], "discipline": groups[e["title"]][1]}
+                   for e in entries],
         "categories": [_category(inv, runs, index) for inv in INVENTORIES],
         "generatedAt": now.strftime("%Y-%m-%d %H:%M"),
         "sourceFolder": u", ".join(r["name"] for r in runs),

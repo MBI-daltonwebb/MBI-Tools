@@ -1,0 +1,23 @@
+﻿Document,SourceFile,ScheduleName,Category,FieldCount,IsTemplate
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Door Schedule,Doors,9,False
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Window Schedule,Windows,7,False
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Room Finish Schedule,Rooms,8,False
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Sheet Index,Sheets,3,False
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Wall Types,Walls,5,False
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Lighting Fixture Schedule,Lighting Fixtures,6,False
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Mechanical Equipment Schedule,Mechanical Equipment,8,False
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Structural Column Schedule,Structural Columns,6,False
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Door Schedule,Doors,9,False
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Window Schedule,Windows,11,False
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Room Finish Schedule,Rooms,8,False
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Wall Types,Walls,5,False
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Lighting Fixture Schedule,Lighting Fixtures,6,False
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Mechanical Equipment Schedule,Mechanical Equipment,8,False
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Structural Column Schedule,Structural Columns,6,False
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Door Schedule,Doors,9,False
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Window Schedule,Windows,7,False
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Sheet Index,Sheets,3,False
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Wall Types,Walls,5,False
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Lighting Fixture Schedule,Lighting Fixtures,6,False
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Mechanical Equipment Schedule,Mechanical Equipment,8,False
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Structural Column Schedule,Structural Columns,6,False

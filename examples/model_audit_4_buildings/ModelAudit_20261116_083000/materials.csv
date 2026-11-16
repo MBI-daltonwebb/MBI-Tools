@@ -1,0 +1,13 @@
+﻿Document,SourceFile,MaterialName,MaterialClass,SurfaceForegroundPattern,SurfaceForegroundColorRGB,CutForegroundPattern,CutForegroundColorRGB,Transparency
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Concrete - Cast-in-Place,Concrete,,,Concrete,"128,128,128",0
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Concrete - Precast,Concrete,,,Concrete,"128,128,128",0
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Steel - ASTM A992,Metal,,,<Solid fill>,"160,160,160",0
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Masonry - Brick,Masonry,Brick,"128,64,0",Brick,"128,64,0",0
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Masonry - CMU,Masonry,Block 8x16,"128,128,128",Block 8x16,"128,128,128",0
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Gypsum Wall Board,Gypsum,,,Sand,"128,128,128",0
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Insulation - Batt,Insulation,,,Insulation - Batt,"0,0,0",0
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Glass - Clear,Glass,,,,,70
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Wood - Oak,Wood,,,Diagonal up,"128,64,0",0
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Tile - Ceramic,Ceramic,Tile 12x12,"128,128,128",,,0
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Paint - White,Paint/Coating,,,,,0
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Default Wall,Generic,,,Diagonal up,"0,0,0",0

@@ -1,0 +1,14 @@
+﻿Document,SourceFile,ViewTemplateName,ViewType,Scale,DetailLevel,AssignedFilters
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,A-Floor Plan,FloorPlan,96,Medium,Fire Rated Walls; New Construction
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,A-Floor Plan - Enlarged,FloorPlan,48,Fine,New Construction
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,A-Reflected Ceiling Plan,CeilingPlan,96,Medium,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,A-Elevation,Elevation,96,Medium,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,A-Section,Section,96,Medium,Fire Rated Walls
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,A-Wall Section,Section,24,Fine,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,A-3D Coordination,ThreeD,96,Coarse,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,S-Framing Plan,FloorPlan,96,Medium,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,S-Foundation Plan,FloorPlan,96,Medium,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,M-HVAC Plan,FloorPlan,96,Medium,Supply Air; Return Air
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,E-Lighting Plan,CeilingPlan,96,Medium,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,E-Power Plan,FloorPlan,96,Medium,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,P-Plumbing Plan,FloorPlan,96,Medium,Domestic Cold Water

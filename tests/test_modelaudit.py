@@ -287,5 +287,32 @@ class InventoryTests(unittest.TestCase):
                          len(inventories.MANIFEST_COUNT_IDS))
 
 
+class ModelGroupTests(unittest.TestCase):
+    def test_buildings_and_disciplines_from_names(self):
+        g = dashboard.model_groups([
+            "PN123456_RIVERSIDE_A_2025_ARCH", "PN123456_RIVERSIDE_B_2025_MECH",
+            "PN123456_RIVERSIDE_NORTH-TOWER_2025_STRU", "PN123456_RIVERSIDE_2025_ARCH",
+            "Firm_Template_2025", "Firm Mechanical 2025"])
+        self.assertEqual(g["PN123456_RIVERSIDE_A_2025_ARCH"], ("A", "ARCH"))
+        self.assertEqual(g["PN123456_RIVERSIDE_B_2025_MECH"], ("B", "MECH"))
+        self.assertEqual(g["PN123456_RIVERSIDE_NORTH-TOWER_2025_STRU"], ("NORTH-TOWER", "STRU"))
+        self.assertEqual(g["PN123456_RIVERSIDE_2025_ARCH"], ("", "ARCH"))  # site / no building
+        self.assertEqual(g["Firm_Template_2025"], ("", ""))
+        self.assertEqual(g["Firm Mechanical 2025"], ("", "MECH"))
+
+    def test_one_name_per_project_means_no_buildings(self):
+        g = dashboard.model_groups(["PN111111_CITY_HALL_2025_ARCH", "PN111111_CITY_HALL_2025_STRU",
+                                    "PN222222_LIBRARY_2025_ARCH"])
+        self.assertEqual(g["PN111111_CITY_HALL_2025_ARCH"], ("", "ARCH"))
+        self.assertEqual(g["PN111111_CITY_HALL_2025_STRU"], ("", "STRU"))
+        self.assertEqual(g["PN222222_LIBRARY_2025_ARCH"], ("", "ARCH"))
+
+    def test_projects_compared_separately(self):
+        g = dashboard.model_groups(["PN111111_CAMPUS_A_2025_ARCH", "PN111111_CAMPUS_B_2025_ARCH",
+                                    "PN222222_CAMPUS_C_2025_ARCH"])
+        self.assertEqual(g["PN111111_CAMPUS_A_2025_ARCH"][0], "A")
+        self.assertEqual(g["PN222222_CAMPUS_C_2025_ARCH"][0], "")
+
+
 if __name__ == "__main__":
     unittest.main()

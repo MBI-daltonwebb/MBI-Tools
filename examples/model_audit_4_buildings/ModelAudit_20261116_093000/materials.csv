@@ -1,0 +1,38 @@
+﻿Document,SourceFile,MaterialName,MaterialClass,SurfaceForegroundPattern,SurfaceForegroundColorRGB,CutForegroundPattern,CutForegroundColorRGB,Transparency
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Concrete - Cast-in-Place,Concrete,,,Concrete,"128,128,128",0
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Concrete - Precast,Concrete,Diagonal up,,Concrete,"128,128,128",0
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Steel - ASTM A992,Metal,,,<Solid fill>,"160,160,160",0
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Masonry - Brick,Masonry,Brick,"128,64,0",Brick,"128,64,0",0
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Masonry - CMU,Masonry,Block 8x16,"128,128,128",Block 8x16,"128,128,128",0
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Gypsum Wall Board,Gypsum,Diagonal up,,Sand,"128,128,128",0
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Insulation - Batt,Insulation,,,Insulation - Batt,"0,0,0",0
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Glass - Clear,Glass,,,,,70
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Wood - Oak,Wood,,,Diagonal up,"128,64,0",0
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Tile - Ceramic,Ceramic,Tile 12x12,"128,128,128",,,0
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Paint - White,Paint/Coating,,,,,0
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Default Wall,Generic,,,Diagonal up,"0,0,0",0
+PN123456_RIVERSIDE_B_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_ARCH.rvt,Concrete - Cast-in-Place 2,Concrete,,,Concrete,"128,128,128",0
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Concrete - Cast-in-Place,Concrete,,,Concrete,"128,128,128",0
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Concrete - Precast,Concrete,,,Concrete,"128,128,128",0
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Masonry - Brick,Masonry,Brick,"128,64,0",Brick,"128,64,0",0
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Masonry - CMU,Masonry,Block 8x16,"128,128,128",Block 8x16,"128,128,128",0
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Gypsum Wall Board,Gypsum,,,Sand,"128,128,128",0
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Insulation - Batt,Insulation,,,Insulation - Batt,"0,0,0",0
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Glass - Clear,Glass,,,,,70
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Wood - Oak,Wood,,,Diagonal up,"128,64,0",0
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Tile - Ceramic,Ceramic,Tile 12x12,"128,128,128",,,0
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Default Wall,Generic,,,Diagonal up,"0,0,0",0
+PN123456_RIVERSIDE_B_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_STRU.rvt,Concrete - Cast-in-Place 2,Concrete,,,Concrete,"128,128,128",0
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Concrete - Cast-in-Place,Concrete,,,Concrete,"128,128,128",0
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Concrete - Precast,Concrete,,,Concrete,"128,128,128",0
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Steel - ASTM A992,Metal,,,<Solid fill>,"160,160,160",0
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Masonry - Brick,Masonry,Brick,"128,64,0",Brick,"128,64,0",0
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Masonry - CMU,Masonry,Block 8x16,"128,128,128",Block 8x16,"128,128,128",0
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Gypsum Wall Board,Gypsum,,,Sand,"128,128,128",0
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Insulation - Batt,Insulation,,,Insulation - Batt,"0,0,0",0
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Glass - Clear,Glass,,,,,70
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Wood - Oak,Wood,,,Diagonal up,"128,64,0",0
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Tile - Ceramic,Ceramic,Diagonal up,"128,128,128",,,0
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Paint - White,Paint/Coating,,,,,0
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Default Wall,Generic,,,Diagonal up,"0,0,0",0
+PN123456_RIVERSIDE_B_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_B_2025_MECH.rvt,Concrete - Cast-in-Place 2,Concrete,,,Concrete,"128,128,128",0

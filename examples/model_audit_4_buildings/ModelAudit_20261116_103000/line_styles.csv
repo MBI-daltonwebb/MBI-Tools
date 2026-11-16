@@ -1,0 +1,63 @@
+﻿Document,SourceFile,LineStyleName,ColorRGB,ProjectionWeight,ProjectionPattern,CutWeight,CutPattern
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,<Thin Lines>,"0,0,0",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,<Medium Lines>,"0,0,0",3,Solid,3,Solid
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,<Wide Lines>,"0,0,0",5,Solid,5,Solid
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,<Hidden>,"0,0,0",2,Hidden,2,Hidden
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,<Centerline>,"0,0,0",1,Center,1,Center
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,<Overhead>,"0,0,0",1,Overhead,1,Overhead
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,<Demolished>,"0,0,0",1,Demolished,1,Demolished
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,<Room Separation>,"0,0,0",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,<Sketch>,"255,0,255",3,Solid,3,Solid
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,A-Detail-Fine,"0,0,0",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,A-Detail-Medium,"0,0,0",3,Solid,3,Solid
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,A-Detail-Heavy,"0,0,0",6,Solid,6,Solid
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,A-Hatch,"128,128,128",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,A-Dashed,"0,0,0",2,Dash,2,Dash
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,A-Dash dot,"0,0,0",2,Dash dot,2,Dash dot
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,A-Property Line,"0,0,0",4,Dash dot dot,4,Dash dot dot
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,S-Grid,"0,0,0",1,Center,1,Center
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,M-Duct-Hidden,"0,0,255",2,Hidden,2,Hidden
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,E-Circuit,"255,0,0",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,G-Match Line,"0,0,0",5,Long dash,5,Long dash
+PN123456_RIVERSIDE_D_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_ARCH.rvt,A-Casework,"0,0,0",2,Solid,2,Solid
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,<Thin Lines>,"0,0,0",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,<Medium Lines>,"0,0,0",3,Solid,3,Solid
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,<Wide Lines>,"0,0,0",5,Solid,5,Solid
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,<Hidden>,"0,0,0",2,Hidden,2,Hidden
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,<Centerline>,"0,0,0",1,Center,1,Center
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,<Overhead>,"0,0,0",1,Overhead,1,Overhead
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,<Demolished>,"0,0,0",1,Demolished,1,Demolished
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,<Room Separation>,"0,0,0",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,<Sketch>,"255,0,255",3,Solid,3,Solid
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,A-Detail-Fine,"0,0,0",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,A-Detail-Medium,"0,0,0",3,Solid,3,Solid
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,A-Detail-Heavy,"0,0,0",6,Solid,6,Solid
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,A-Hatch,"128,128,128",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,A-Dashed,"0,0,0",2,Dash,2,Dash
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,A-Dash dot,"0,0,0",2,Dash dot,2,Dash dot
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,A-Property Line,"0,0,0",4,Dash dot dot,4,Dash dot dot
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,S-Grid,"0,0,0",1,Center,1,Center
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,M-Duct-Hidden,"0,0,255",2,Hidden,2,Hidden
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,E-Circuit,"255,0,0",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_STRU.rvt,G-Match Line,"0,0,0",5,Long dash,5,Long dash
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,<Thin Lines>,"0,0,0",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,<Medium Lines>,"0,0,0",3,Solid,3,Solid
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,<Wide Lines>,"0,0,0",5,Solid,5,Solid
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,<Hidden>,"0,0,0",2,Hidden,2,Hidden
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,<Centerline>,"0,0,0",1,Center,1,Center
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,<Overhead>,"0,0,0",1,Overhead,1,Overhead
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,<Demolished>,"0,0,0",1,Dash,1,Demolished
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,<Room Separation>,"0,0,0",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,<Sketch>,"255,0,255",3,Solid,3,Solid
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,A-Detail-Fine,"0,0,0",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,A-Detail-Medium,"0,0,0",3,Solid,3,Solid
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,A-Detail-Heavy,"0,0,0",6,Solid,6,Solid
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,A-Hatch,"128,128,128",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,A-Dashed,"0,0,0",2,Dash,2,Dash
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,A-Dash dot,"0,0,0",2,Dash dot,2,Dash dot
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,A-Property Line,"0,0,0",4,Dash dot dot,4,Dash dot dot
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,S-Grid,"0,0,0",1,Center,1,Center
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,M-Duct-Hidden,"0,0,255",2,Hidden,2,Hidden
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,E-Circuit,"255,0,0",1,Solid,1,Solid
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,G-Match Line,"0,0,0",5,Long dash,5,Long dash
+PN123456_RIVERSIDE_D_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_D_2025_MECH.rvt,M-Duct Insulation,"0,0,255",1,Dash,1,Dash

@@ -83,8 +83,14 @@ again later, or email it: it has everything inside it.
 - **Template baseline**: the model everything else is compared against. Pick your firm
   template here.
 - **Find an item**: search names and settings.
+- **Building / Discipline**: show only one building's models, one discipline's, or both
+  (e.g. Building C, or MECH across every building). Read from the model names
+  (`PN######_NAME[_BUILDING]_YEAR_DISC`). A building is recognised when a project's models
+  share a name and differ by the part before the year (`RIVERSIDE_A`, `RIVERSIDE_B`).
+  Only shown when there's more than one building or discipline to pick from.
 - **Models in comparison**: tick or untick models. The baseline is always included.
-  Hover a model to see whether it's local or cloud and which run it came from.
+  Hover a model to see its building and discipline, whether it's local or cloud, and which
+  run it came from.
 
 **The middle panels**
 - **Inventory size**: how many records each list has. Click a bar to open that list.

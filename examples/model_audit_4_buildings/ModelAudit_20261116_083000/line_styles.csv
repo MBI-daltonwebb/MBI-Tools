@@ -1,0 +1,21 @@
+﻿Document,SourceFile,LineStyleName,ColorRGB,ProjectionWeight,ProjectionPattern,CutWeight,CutPattern
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,<Thin Lines>,"0,0,0",1,Solid,1,Solid
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,<Medium Lines>,"0,0,0",3,Solid,3,Solid
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,<Wide Lines>,"0,0,0",5,Solid,5,Solid
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,<Hidden>,"0,0,0",2,Hidden,2,Hidden
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,<Centerline>,"0,0,0",1,Center,1,Center
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,<Overhead>,"0,0,0",1,Overhead,1,Overhead
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,<Demolished>,"0,0,0",1,Demolished,1,Demolished
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,<Room Separation>,"0,0,0",1,Solid,1,Solid
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,<Sketch>,"255,0,255",3,Solid,3,Solid
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,A-Detail-Fine,"0,0,0",1,Solid,1,Solid
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,A-Detail-Medium,"0,0,0",3,Solid,3,Solid
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,A-Detail-Heavy,"0,0,0",6,Solid,6,Solid
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,A-Hatch,"128,128,128",1,Solid,1,Solid
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,A-Dashed,"0,0,0",2,Dash,2,Dash
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,A-Dash dot,"0,0,0",2,Dash dot,2,Dash dot
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,A-Property Line,"0,0,0",4,Dash dot dot,4,Dash dot dot
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,S-Grid,"0,0,0",1,Center,1,Center
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,M-Duct-Hidden,"0,0,255",2,Hidden,2,Hidden
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,E-Circuit,"255,0,0",1,Solid,1,Solid
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,G-Match Line,"0,0,0",5,Long dash,5,Long dash

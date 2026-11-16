@@ -1,0 +1,6 @@
+﻿Document,SourceFile,FamilyName,TypeName,Text Font,Text Size,Width Factor,Background,Bold,Italic,Underline,Leader Arrowhead,Show Border
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Text,"3/32"" Arial",Arial,"3/32""",1,Transparent,No,No,No,Arrow Filled 15 Degree,No
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Text,"1/8"" Arial",Arial,"1/8""",1,Transparent,No,No,No,Arrow Filled 15 Degree,No
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Text,"3/16"" Arial Bold",Arial,"3/16""",1,Transparent,Yes,No,No,Arrow Filled 15 Degree,No
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Text,"1/4"" Arial Title",Arial,"1/4""",1,Transparent,Yes,No,No,Arrow Filled 15 Degree,No
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Text,"3/32"" Arial Opaque",Arial,"3/32""",1,Opaque,No,No,No,Arrow Filled 15 Degree,Yes

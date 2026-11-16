@@ -1,0 +1,9 @@
+﻿Document,SourceFile,ParameterName,BindingType,Categories,SharedGUID,Visible
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Sheet Discipline,Instance,Sheets,,True
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Sheet Group,Instance,Sheets,,True
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,View Category,Instance,Views,,True
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,View Sub-Category,Instance,Views,,True
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Fire Rating,Type,Walls; Doors,8a2f4c10-1b77-4c2e-9d6a-3f0e1c2b4a51,True
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Room Finish Floor,Instance,Rooms,1f9e7b22-5c4d-4a8e-b0f1-6d2c9e8a7b13,True
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Building Code,Instance,Project Information,c0de1234-aaaa-4bbb-8ccc-0123456789ab,True
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Issue Date,Instance,Sheets,,True

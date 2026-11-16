@@ -1,0 +1,32 @@
+﻿Document,SourceFile,ParentPath,CategoryName,CategoryType,ColorRGB,ProjectionWeight,ProjectionPattern,CutWeight,CutPattern,Material
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Walls,Model,"0,0,0",2,Solid,5,Solid,Default Wall
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Doors,Model,"0,0,0",1,Solid,3,Solid,Door - Frame
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Windows,Model,"0,0,0",1,Solid,3,Solid,Glass
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Floors,Model,"0,0,0",2,Solid,4,Solid,Default Floor
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Ceilings,Model,"0,0,0",1,Solid,2,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Roofs,Model,"0,0,0",2,Solid,4,Solid,Default Roof
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Stairs,Model,"0,0,0",1,Solid,3,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Railings,Model,"0,0,0",1,Solid,2,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Furniture,Model,"0,0,0",1,Solid,1,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Structural Columns,Model,"0,0,0",2,Solid,5,Solid,Concrete
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Structural Framing,Model,"0,0,0",2,Solid,4,Solid,Steel
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Ducts,Model,"0,0,0",1,Solid,1,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Pipes,Model,"0,0,0",1,Solid,1,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Mechanical Equipment,Model,"0,0,0",1,Solid,2,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Lighting Fixtures,Model,"0,0,0",1,Solid,1,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model,Electrical Equipment,Model,"0,0,0",1,Solid,2,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model/Doors,Frame/Mullion,Model,"0,0,0",1,Solid,2,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model/Doors,Panel,Model,"0,0,0",1,Solid,2,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model/Doors,Plan Swing,Model,"0,0,0",1,Solid,2,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model/Windows,Frame/Mullion,Model,"0,0,0",1,Solid,2,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model/Windows,Sill/Head,Model,"0,0,0",1,Solid,2,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model/Walls,Common Edges,Model,"0,0,0",1,Solid,2,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Model/Stairs,<Above> Cut Marks,Model,"0,0,0",1,Solid,2,Solid,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Annotation,Grids,Annotation,"0,0,0",1,Solid,,,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Annotation,Levels,Annotation,"0,0,0",1,Solid,,,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Annotation,Section Boxes,Annotation,"0,0,0",1,Solid,,,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Annotation,Text Notes,Annotation,"0,0,0",1,Solid,,,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Annotation,Dimensions,Annotation,"0,0,0",1,Solid,,,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Annotation,Room Tags,Annotation,"0,0,0",1,Solid,,,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Annotation,Door Tags,Annotation,"0,0,0",1,Solid,,,
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Annotation,Matchline,Annotation,"0,0,0",1,Solid,,,

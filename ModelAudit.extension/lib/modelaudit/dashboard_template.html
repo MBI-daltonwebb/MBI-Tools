@@ -61,6 +61,9 @@
       font: inherit;
     }
     input[type="search"] { min-width: min(320px, 80vw); }
+    .group-filters { margin-top: 12px; }
+    .group-filters[hidden] { display: none; }
+    .group-filters select { min-width: 140px; }
     .models-heading { margin: 16px 0 8px; color: var(--muted); font-size: 12px; font-weight: 650; }
     .model-list { display: flex; flex-wrap: wrap; gap: 7px; }
     .model-chip {
@@ -158,6 +161,12 @@
         <label class="control" for="search">Find an item</label>
         <input id="search" type="search" placeholder="Search names, categories, or settings" aria-label="Search inventory items">
       </div>
+      <div class="toolbar-top group-filters" id="group-filters" hidden>
+        <label class="control" for="building">Building</label>
+        <select id="building" aria-label="Show models of one building"></select>
+        <label class="control" for="discipline">Discipline</label>
+        <select id="discipline" aria-label="Show models of one discipline"></select>
+      </div>
       <div class="models-heading">Models in comparison</div>
       <div id="models" class="model-list"></div>
     </section>
@@ -247,6 +256,7 @@
       }
       categorySelect.value = activeCategory;
       renderBaselineOptions();
+      renderGroupFilters();
       renderModelCheckboxes();
       categorySelect.addEventListener("change", () => {
         activeCategory = categorySelect.value;
@@ -270,6 +280,40 @@
       }
       baselineSelect.value = baselineName;
     }
+    // Building / Discipline: tick just the models of one building and/or discipline
+    // (read from the model names). The baseline always stays in. Ticking models by
+    // hand afterwards still works.
+    const groupSelects = { building: document.getElementById("building"),
+                           discipline: document.getElementById("discipline") };
+    function renderGroupFilters() {
+      let any = false;
+      for (const [field, select] of Object.entries(groupSelects)) {
+        const values = [...new Set(DATA.models.map(model => model[field]).filter(Boolean))]
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        const all = node("option", "All");
+        all.value = "";
+        select.appendChild(all);
+        for (const value of values) {
+          const option = node("option", value);
+          option.value = value;
+          select.appendChild(option);
+        }
+        select.disabled = values.length < 2;
+        any = any || values.length > 1;
+        select.addEventListener("change", applyGroupFilters);
+      }
+      document.getElementById("group-filters").hidden = !any;
+    }
+    function applyGroupFilters() {
+      checkedModels.clear();
+      for (const model of DATA.models) {
+        if (Object.entries(groupSelects).every(([field, select]) =>
+            !select.value || model[field] === select.value)) checkedModels.add(model.name);
+      }
+      checkedModels.add(baselineName);
+      renderModelCheckboxes();
+      render();
+    }
     function renderModelCheckboxes() {
       modelRoot.replaceChildren();
       for (const model of DATA.models) {
@@ -284,7 +328,8 @@
           checkbox.checked ? checkedModels.add(model.name) : checkedModels.delete(model.name);
           render();
         });
-        label.title = [model.source, model.version, model.run].filter(Boolean).join(" - ");
+        label.title = [model.building && `Building ${model.building}`, model.discipline,
+          model.source, model.version, model.run].filter(Boolean).join(" - ");
         label.append(checkbox, node("span", model.name), ...(isBaseline ? [node("span", "Baseline", "baseline-label")] : []));
         modelRoot.appendChild(label);
       }

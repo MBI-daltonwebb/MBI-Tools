@@ -1,0 +1,39 @@
+﻿Document,SourceFile,ViewTemplateName,ViewType,Scale,DetailLevel,AssignedFilters
+PN123456_RIVERSIDE_C_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_ARCH.rvt,A-Floor Plan,FloorPlan,96,Medium,Fire Rated Walls; New Construction
+PN123456_RIVERSIDE_C_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_ARCH.rvt,A-Floor Plan - Enlarged,FloorPlan,48,Fine,
+PN123456_RIVERSIDE_C_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_ARCH.rvt,A-Reflected Ceiling Plan,CeilingPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_ARCH.rvt,A-Elevation,Elevation,96,Medium,
+PN123456_RIVERSIDE_C_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_ARCH.rvt,A-Section,Section,96,Fine,Fire Rated Walls
+PN123456_RIVERSIDE_C_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_ARCH.rvt,A-Wall Section,Section,24,Fine,
+PN123456_RIVERSIDE_C_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_ARCH.rvt,A-3D Coordination,ThreeD,96,Coarse,
+PN123456_RIVERSIDE_C_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_ARCH.rvt,S-Framing Plan,FloorPlan,128,Medium,
+PN123456_RIVERSIDE_C_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_ARCH.rvt,S-Foundation Plan,FloorPlan,96,Coarse,
+PN123456_RIVERSIDE_C_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_ARCH.rvt,M-HVAC Plan,FloorPlan,96,Medium,Supply Air; Return Air
+PN123456_RIVERSIDE_C_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_ARCH.rvt,E-Power Plan,FloorPlan,96,Fine,
+PN123456_RIVERSIDE_C_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_ARCH.rvt,P-Plumbing Plan,FloorPlan,96,Medium,Domestic Cold Water
+PN123456_RIVERSIDE_C_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_ARCH.rvt,A-Finish Plan,FloorPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_ARCH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_ARCH.rvt,Copy of A-Floor Plan,FloorPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_STRU.rvt,A-Floor Plan,FloorPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_STRU.rvt,A-Reflected Ceiling Plan,CeilingPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_STRU.rvt,A-Section,Section,96,Medium,Fire Rated Walls
+PN123456_RIVERSIDE_C_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_STRU.rvt,A-Wall Section,Section,24,Coarse,
+PN123456_RIVERSIDE_C_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_STRU.rvt,A-3D Coordination,ThreeD,96,Coarse,
+PN123456_RIVERSIDE_C_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_STRU.rvt,S-Framing Plan,FloorPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_STRU.rvt,S-Foundation Plan,FloorPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_STRU.rvt,E-Lighting Plan,CeilingPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_STRU.rvt,P-Plumbing Plan,FloorPlan,96,Medium,Domestic Cold Water
+PN123456_RIVERSIDE_C_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_STRU.rvt,S-Roof Framing Plan,FloorPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_STRU,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_STRU.rvt,Copy of A-Floor Plan,FloorPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_MECH.rvt,A-Floor Plan,FloorPlan,96,Medium,Fire Rated Walls; New Construction
+PN123456_RIVERSIDE_C_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_MECH.rvt,A-Floor Plan - Enlarged,FloorPlan,48,Coarse,New Construction
+PN123456_RIVERSIDE_C_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_MECH.rvt,A-Reflected Ceiling Plan,CeilingPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_MECH.rvt,A-Elevation,Elevation,96,Medium,
+PN123456_RIVERSIDE_C_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_MECH.rvt,A-Section,Section,96,Medium,Fire Rated Walls
+PN123456_RIVERSIDE_C_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_MECH.rvt,A-Wall Section,Section,24,Fine,
+PN123456_RIVERSIDE_C_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_MECH.rvt,S-Framing Plan,FloorPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_MECH.rvt,S-Foundation Plan,FloorPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_MECH.rvt,M-HVAC Plan,FloorPlan,96,Medium,Supply Air; Return Air
+PN123456_RIVERSIDE_C_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_MECH.rvt,E-Lighting Plan,CeilingPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_MECH.rvt,E-Power Plan,FloorPlan,96,Medium,
+PN123456_RIVERSIDE_C_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_MECH.rvt,P-Plumbing Plan,FloorPlan,96,Medium,Domestic Cold Water
+PN123456_RIVERSIDE_C_2025_MECH,Autodesk Docs://PN123456 Riverside Campus/PN123456_RIVERSIDE_C_2025_MECH.rvt,Copy of A-Floor Plan,FloorPlan,96,Medium,

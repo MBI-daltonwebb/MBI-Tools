@@ -1,0 +1,11 @@
+﻿Document,SourceFile,FillPatternName,Target,IsSolidFill
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,<Solid fill>,Drafting,True
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Diagonal up,Drafting,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Diagonal crosshatch,Drafting,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Concrete,Drafting,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Earth,Drafting,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Sand,Drafting,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Insulation - Batt,Drafting,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Brick,Model,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Tile 12x12,Model,False
+Firm_Template_2025,\\fileserver\Standards\Revit\2025\Firm_Template_2025.rte,Block 8x16,Model,False
