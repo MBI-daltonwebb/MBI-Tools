@@ -8,11 +8,10 @@ Templates can't be workshared, so each template becomes a new .rvt:
   3. a LINK_<DISC> workset for every other discipline in the set
   4. saved as central, ownership relinquished, closed
 """
-from Autodesk.Revit.DB import (RelinquishOptions, SaveAsOptions, TransactWithCentralOptions,
-                               Transaction, Workset, WorksetTable, WorksharingSaveAsOptions,
-                               WorksharingUtils)
+from Autodesk.Revit.DB import (SaveAsOptions, Transaction, Workset, WorksetTable,
+                               WorksharingSaveAsOptions)
 
-from . import config
+from . import config, revit_utils
 
 
 def _save_as(doc, path, central, overwrite):
@@ -52,10 +51,6 @@ def create_central(app, item):
         ensure_worksets(doc, [w for w in item["worksets"]
                               if w not in (config.LEVELS_GRIDS_WORKSET, item["disc"])])
         _save_as(doc, item["path"], central=True, overwrite=True)
-        try:
-            WorksharingUtils.RelinquishOwnership(doc, RelinquishOptions(True),
-                                                 TransactWithCentralOptions())
-        except Exception:
-            pass
+        revit_utils.relinquish_all(doc)
     finally:
         doc.Close(False)

@@ -6,7 +6,8 @@ from System import Guid
 from Autodesk.Revit.DB import (BuiltInParameter, DetachFromCentralOption, Element,
                                ModelPathUtils, OpenOptions, RelinquishOptions,
                                SynchronizeWithCentralOptions, TransactWithCentralOptions,
-                               WorksetConfiguration, WorksetConfigurationOption)
+                               WorksetConfiguration, WorksetConfigurationOption,
+                               WorksharingUtils)
 
 
 def element_name(el):
@@ -57,13 +58,20 @@ def _all_worksets():
     return WorksetConfiguration(WorksetConfigurationOption.OpenAllWorksets)
 
 
+def closed_worksets():
+    return WorksetConfiguration(WorksetConfigurationOption.CloseAllWorksets)
+
+
 def open_local_detached(app, path, workshared):
-    """Open a local model detached (keeping worksets). Older versions upgrade on open."""
+    """Open detached with worksets closed, so linked models aren't loaded/upgraded.
+
+    The worksets are preserved. Older versions of the host model upgrade on open.
+    """
     opts = OpenOptions()
     opts.Audit = False
     if workshared:
         opts.DetachFromCentralOption = DetachFromCentralOption.DetachAndPreserveWorksets
-        opts.SetOpenWorksetsConfiguration(_all_worksets())
+        opts.SetOpenWorksetsConfiguration(closed_worksets())
     return app.OpenDocumentFile(ModelPathUtils.ConvertUserVisiblePathToModelPath(path), opts)
 
 
@@ -76,20 +84,57 @@ def open_local(app, path, workshared):
     return app.OpenDocumentFile(ModelPathUtils.ConvertUserVisiblePathToModelPath(path), opts)
 
 
-def save_and_close(doc, comment):
-    """Sync (workshared) or save, then close. Returns a problem string or None."""
-    problem = None
+def is_local_central(doc):
+    """Whether a workshared local document is opened from its central file."""
+    if not doc.IsWorkshared or doc.IsModelInCloud or not doc.PathName:
+        return False
     try:
-        if doc.IsWorkshared:
-            try:
-                sync_and_relinquish(doc, comment)
-            except Exception:
-                doc.Save()  # e.g. a local central file opened directly
-        else:
+        central_path = ModelPathUtils.ConvertModelPathToUserVisiblePath(
+            doc.GetWorksharingCentralModelPath())
+    except Exception:
+        return False
+    return os.path.normcase(os.path.normpath(central_path)) == \
+        os.path.normcase(os.path.normpath(doc.PathName))
+
+
+def relinquish_all(doc):
+    """Relinquish all owned worksets/elements from a workshared document."""
+    WorksharingUtils.RelinquishOwnership(doc, RelinquishOptions(True),
+                                         TransactWithCentralOptions())
+
+
+def save_and_relinquish(doc, comment):
+    """Sync or save/relinquish. Returns a problem string or None."""
+    workshared = doc.IsWorkshared
+    local_central = is_local_central(doc) if workshared else False
+    if local_central:
+        try:
             doc.Save()
-    except Exception as ex:
-        problem = "save failed ({0}: {1})".format(type(ex).__name__, ex)
-    doc.Close(False)
+        except Exception as ex:
+            return "save failed ({0}: {1})".format(type(ex).__name__, ex)
+        try:
+            relinquish_all(doc)
+        except Exception as ex:
+            return "saved to local central, but relinquishing ownership failed ({0}: {1})".format(
+                type(ex).__name__, ex)
+    elif workshared:
+        try:
+            sync_and_relinquish(doc, comment)
+        except Exception as ex:
+            return "sync/relinquish failed ({0}: {1})".format(type(ex).__name__, ex)
+    else:
+        try:
+            doc.Save()
+        except Exception as ex:
+            return "save failed ({0}: {1})".format(type(ex).__name__, ex)
+    return None
+
+
+def save_and_close(doc, comment):
+    """Persist/relinquish and close on success; leave open on failure."""
+    problem = save_and_relinquish(doc, comment)
+    if problem is None:
+        doc.Close(False)
     return problem
 
 

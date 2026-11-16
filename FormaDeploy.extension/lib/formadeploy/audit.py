@@ -22,19 +22,20 @@ def _skip_dir(name):
     return name.startswith(("_", ".")) or any(w in low for w in _SKIP_DIR_WORDS)
 
 
-def _list(folder, ext):
+def _list(folder, ext, subfolders=True):
     out = _files(folder, ext)
-    for d in sorted(os.listdir(folder)):
-        full = os.path.join(folder, d)
-        if os.path.isdir(full) and not _skip_dir(d):
-            out.extend(_files(full, ext))
+    if subfolders:
+        for d in sorted(os.listdir(folder)):
+            full = os.path.join(folder, d)
+            if os.path.isdir(full) and not _skip_dir(d):
+                out.extend(_files(full, ext))
     return out
 
 
-def list_models(folder):
-    """.rvt files in folder and its immediate subfolders (e.g. one per building),
+def list_models(folder, subfolders=True):
+    """.rvt files in folder and optionally its immediate subfolders (e.g. one per building),
     skipping Revit backups and backup/archive folders."""
-    return _list(folder, ".rvt")
+    return _list(folder, ".rvt", subfolders=subfolders)
 
 
 def list_templates(folder):

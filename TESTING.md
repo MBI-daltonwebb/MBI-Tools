@@ -8,24 +8,26 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Workshared source ends up properly workshared in the cloud (Link Health = OK)
 - [ ] Non-workshared source ends up workshared in the cloud
 - [ ] Links keep position, pinning and overlay/attachment after relink
-- [ ] Older-version model upgrades and uploads
+- [ ] Deploy: older-version workshared model uploads with user worksets closed, then relinks with worksets open; no "element is in a closed workset" errors, worksets are preserved, and ownership is relinquished after sync
 - [ ] Resume Job after a stopped run doesn't re-upload
 - [ ] Multi-building: models go to the right building folder; cross-building links relink
 - [ ] One-letter names: `..._2024_A` models are read; "One letter" gives `..._2025_A` cloud names
 - [ ] Multi-building: one model ticked for two buildings uploads twice; each copy links its own building
 - [ ] pyRevit `TemplateListItem` pre-ticking works in the building picker
 - [ ] Deploy model picker: unticked models aren't uploaded; links to them stay local
-- [ ] Create Models: template → workshared central with the right worksets (default workset = discipline)
+- [ ] Create Models: template → workshared central with the right worksets (default workset = discipline); no worksets remain checked out after creation
 - [ ] Create Models: enabling worksharing after the first save, then saving as central, works
 - [ ] Create Models / Link Models: links land on their LINK_<DISC> worksets
 - [ ] Button icons show on the light and dark ribbon (`icon.png` / `icon.dark.png`)
 - [ ] Link Models (cloud): links are added as Overlay and placed origin-to-origin; sync works
 - [ ] Link Models (shared coordinates): what happens when the models don't share coordinates
-- [ ] Link Models (local folder): saving a workshared central file opened directly works
+- [ ] Link Models (local folder): saving/relinquishing a workshared central file opened directly works
+- [ ] Link Models (local folder): asks whether to include immediate subfolders; No scans selected folder only
+- [ ] Workshared sync failure is reported; no tool reports success after a save-only fallback
 - [ ] Link Models: an existing link isn't duplicated
 - [ ] Linked models outside the folder: the list appears, ticked ones upload and relink, unticked ones keep their local link
 - [ ] Upgrade Files: an older `.rte` opens and saves as a `.rte` in this version (still a template)
-- [ ] Upgrade Files: a workshared `.rvt` is saved as a new central (worksets kept; original central's date unchanged)
+- [ ] Upgrade Files: a workshared `.rvt` opens with all user worksets closed; linked models are not upgraded; output is a new central with worksets preserved, no ownership checked out, and original central's date unchanged
 - [ ] Upgrade Files: "Audit while opening" works and no dialog stalls the batch
 - [ ] Upgrade Files: the icon shows on the light and dark ribbon
 
@@ -35,13 +37,14 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] The shared parameter file lists every parameter (Revit's UTF-16 file); Revit's own shared parameter file setting is put back afterwards
 - [ ] Category list: the usual categories are there; annotation ones are marked
 - [ ] Group list: names read right; "Other" works; the parameter lands in the chosen group
-- [ ] Open model: new parameters are added with the right categories and instance/type; nothing saved
+- [ ] Open model: new parameters are added with the right categories and instance/type; changes are synced/saved and relinquished (other pending document changes are included)
 - [ ] Parameter already there (same GUID) with fewer categories: missing ones added, existing kept, group unchanged
 - [ ] Same name, different GUID / project parameter: skipped and reported, model untouched
 - [ ] Instance vs type differs: skipped and reported
 - [ ] Shared parameter only in a family (not bound): added as a project parameter
 - [ ] Local folder of `.rte` templates: each opens, gets the parameters, is saved, still a template
 - [ ] Workshared local central: changes saved to the central
+- [ ] Relink Active: changes are synced/saved and relinquished automatically; other pending document changes are included
 - [ ] Forma job file / linked models: each cloud model opens (not detached), syncs, relinquishes (check Forma version history and that nothing stays borrowed)
 - [ ] Model from another Revit version is skipped, not upgraded
 - [ ] Check only: report matches what Add does, nothing saved

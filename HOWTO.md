@@ -89,6 +89,10 @@ Uploads local models to Forma as workshared cloud models with new names, then re
 project number and name. Run it in the Revit version the project will use: that version
 becomes the year in the names, and older models are upgraded.
 
+For workshared source models, Deploy opens a detached copy with all user worksets closed while
+upgrading and uploading it. It then opens all worksets in each cloud model to relink: Revit
+requires the workset containing each link type to be open. The final sync relinquishes ownership.
+
 1. **Pick the folder** of local models. Subfolders one level down are included (handy for
    one subfolder per building). Folders starting with `_`, or named backup/archive, are skipped.
 2. **Tick the models to deploy.** Untick disciplines the project doesn't need.
@@ -140,7 +144,8 @@ the starting point; they're never deployed or linked themselves.
 Links models that were never linked to each other: every model gets an Overlay link to
 every other model it doesn't link yet.
 1. Choose **Cloud models from a job file** (after Deploy) or **Local models in a folder**.
-   Local files are opened and saved in place.
+   For local models, choose whether to include immediate subfolders. Local files are opened
+   and saved in place.
 2. Pick placement: **Origin to origin** (models from the same template) or **Shared
    coordinates** (only if they already share coordinates).
 3. Check the preview (links to add / already linked), confirm.
@@ -166,15 +171,18 @@ and saved as a **new file** in an output folder; the originals are never changed
    this version, newer, unreadable, or the new file already exists (nothing is overwritten).
 6. Confirm. The result table and `_upgrade_log.txt` (in the output folder) list each file.
 
-Workshared models are opened detached (the original central isn't touched) and saved as a
-new workshared central. Families loaded in the files are upgraded along with them.
+Workshared models are opened detached (the original central isn't touched) with all user
+worksets closed, then saved as a new workshared central. The worksets are preserved in the
+output, but linked models on closed worksets aren't loaded or upgraded with the host. Families
+loaded in the files are upgraded along with them.
 
 ### Relink Active
 Repoints the links in the **open** model to their cloud models from a job file, keeping
 placement, overrides and overlay/attachment.
 1. Open the model, click **Relink Active**, pick the job file.
 2. Check the preview, confirm.
-3. **Sync with central** afterwards to keep the changes.
+3. The tool saves or syncs the changes automatically and relinquishes ownership. On a
+   workshared model, this sync also includes any other pending changes in the open document.
 
 ### Link Health
 Checks the **open** model: is it really workshared in the cloud, and which links still point
@@ -223,8 +231,9 @@ Properties group you choose. Make the setup once, then run it on as many models 
 2. **Which models?** The same choices as Standards Audit: this open model, a local folder
    (e.g. the team templates; `.rvt` and `.rte`), a Forma folder, a Forma Deploy job file, or
    the models linked in the open model. Then tick them.
-3. **This open model:** you see what will change, confirm, and it's changed but **not saved**:
-   save or sync it yourself.
+3. **This open model:** you see what will change, confirm, and its changes are saved or
+   synced automatically. On a workshared model, this sync also includes any other pending
+   changes in the open document; ownership is relinquished.
    **Several models:** choose **Add the parameters** or **Check only** (opens each model,
    reports what would change, saves nothing). When adding, each model is opened, changed,
    synced with central (everything relinquished) or saved, and closed. A summary table shows

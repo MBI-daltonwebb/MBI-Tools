@@ -129,9 +129,9 @@ Why: the user's choices; never risk losing data in a model.
 
 **D33 · 2026-11-13 · Model Setup is its own extension; models are changed for real.** Writes,
 so unlike Model Audit (D28) models are NOT detached: cloud and workshared models are synced with
-central (everything relinquished), others saved. A model already open is changed but left
-unsaved. Models from another Revit version are skipped (opening would upgrade them). Picking
-models is Model Audit's (`modelaudit/picker.py`, now used by Standards Audit too), and
+central (everything relinquished), others saved. A model already open was changed but left
+unsaved (replaced by D35). Models from another Revit version are skipped (opening would upgrade
+them). Picking models is Model Audit's (`modelaudit/picker.py`, now used by Standards Audit too), and
 `modelsetup/shared.py` puts both other libs on the path. Batch runs offer "Check only" first.
 
 ## All tools
@@ -140,6 +140,14 @@ models is Model Audit's (`modelaudit/picker.py`, now used by Standards Audit too
 copies. Where the Revit API differs, the code checks what the running Revit has (e.g.
 `revit_utils.id_value`: `ElementId.Value` is 2024+, `IntegerValue` before). Why: the firm is on
 Revit 2023 now and will move up; copies would need every fix made twice and drift apart.
+
+**D35 · 2026-11-16 · Workshared changes are persisted and relinquished at task end.** Relink
+Active and Shared Parameters persist changes even when the changed model was already open;
+this sync includes all pending document changes, not just changes made by the tool. Workshared
+locals and cloud models sync; a directly opened local central is saved and ownership relinquished.
+A newly created local central is saved as central and ownership relinquished (there is no
+separate central to sync to). Sync/relinquish failures are reported, never hidden by a local
+save. Replaces D33's unsaved open-model exception.
 
 ## Repo and workflow
 

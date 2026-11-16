@@ -6,7 +6,7 @@ __author__ = "Digital Delivery"
 
 from pyrevit import HOST_APP, forms, script
 
-from formadeploy import config, manifest, relink
+from formadeploy import config, manifest, relink, revit_utils
 from formadeploy.log import Log
 
 output = script.get_output()
@@ -34,6 +34,15 @@ log = Log(echo=output.print_md)
 failed = relink.execute(items, job["region"], log)
 output.print_table(relink.plan_rows(items), columns=["Link", "Action", "Cloud model", "Result"])
 msg = "{0} relinked, {1} failed.".format(len(todo) - failed, failed)
-if doc.IsWorkshared:
-    msg += "\n\nSync with central to keep the changes."
+problem = revit_utils.save_and_relinquish(doc, config.SYNC_COMMENT)
+if problem:
+    log.error("  " + problem)
+    msg += "\n\nChanges weren't fully committed: {0}".format(problem)
+else:
+    if doc.IsWorkshared and revit_utils.is_local_central(doc):
+        msg += "\n\nChanges saved to the local central; ownership relinquished."
+    elif doc.IsWorkshared:
+        msg += "\n\nChanges synced and relinquished."
+    else:
+        msg += "\n\nChanges saved."
 forms.alert(msg)

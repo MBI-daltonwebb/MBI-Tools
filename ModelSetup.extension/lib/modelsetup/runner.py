@@ -145,19 +145,20 @@ def _run(app, targets, setup, definitions, check_only, log, comment, progress, c
                 saved = u"check only"
             elif not changed:
                 saved = u"no changes"
-            elif not opened_here:
-                saved = u"left open, not saved: save or sync it"
             else:
-                saved = None
-            if opened_here:
-                if changed and not check_only:
-                    workshared = doc.IsWorkshared
+                workshared = doc.IsWorkshared
+                local_central = revit_utils.is_local_central(doc) if workshared else False
+                if opened_here:
                     problem = revit_utils.save_and_close(doc, comment)
-                    saved = problem or (u"synced" if workshared else u"saved")
-                    if problem:
-                        log.error(u"  " + problem)
                 else:
-                    doc.Close(False)
+                    problem = revit_utils.save_and_relinquish(doc, comment)
+                status = (u"saved and relinquished" if local_central else
+                          u"synced" if workshared else u"saved")
+                saved = problem or status
+                if problem:
+                    log.error(u"  " + problem)
+            if opened_here and (check_only or not changed):
+                doc.Close(False)
             rows.append(_row(target["label"], actions, saved))
     return rows
 

@@ -52,7 +52,8 @@ else:
     if not folder:
         script.exit()
     log_dir = folder
-    paths = audit.list_models(folder)
+    subfolders = forms.alert("Include immediate subfolders?", yes=True, no=True)
+    paths = audit.list_models(folder, subfolders=bool(subfolders))
     audited = []
     with forms.ProgressBar(title="Reading models ({value} of {max_value})") as pb:
         for i, p in enumerate(paths, 1):

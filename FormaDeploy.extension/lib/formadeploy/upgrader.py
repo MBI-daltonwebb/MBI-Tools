@@ -7,12 +7,9 @@ makes the upgrade permanent. The source file is never saved. Local files only.
 import os
 
 from Autodesk.Revit.DB import (BasicFileInfo, DetachFromCentralOption, ModelPathUtils,
-                               OpenOptions, RelinquishOptions, SaveAsOptions,
-                               TransactWithCentralOptions, WorksetConfiguration,
-                               WorksetConfigurationOption, WorksharingSaveAsOptions,
-                               WorksharingUtils)
+                               OpenOptions, SaveAsOptions, WorksharingSaveAsOptions)
 
-from . import audit
+from . import audit, revit_utils
 
 
 def file_info(path):
@@ -28,10 +25,10 @@ def _open(app, path, workshared, run_audit):
     opts = OpenOptions()
     opts.Audit = bool(run_audit)
     if workshared:
-        # Detached: the original central is never touched; worksets are kept.
+        # Detached: preserve the worksets, but keep them closed so their links
+        # aren't loaded (and upgraded) with the host model.
         opts.DetachFromCentralOption = DetachFromCentralOption.DetachAndPreserveWorksets
-        opts.SetOpenWorksetsConfiguration(
-            WorksetConfiguration(WorksetConfigurationOption.OpenAllWorksets))
+        opts.SetOpenWorksetsConfiguration(revit_utils.closed_worksets())
     return app.OpenDocumentFile(ModelPathUtils.ConvertUserVisiblePathToModelPath(path), opts)
 
 
@@ -52,10 +49,6 @@ def upgrade_file(app, item, run_audit=False):
             opts.SetWorksharingOptions(wso)
         doc.SaveAs(item["path"], opts)
         if doc.IsWorkshared:
-            try:
-                WorksharingUtils.RelinquishOwnership(doc, RelinquishOptions(True),
-                                                     TransactWithCentralOptions())
-            except Exception:
-                pass
+            revit_utils.relinquish_all(doc)
     finally:
         doc.Close(False)
