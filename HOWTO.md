@@ -5,7 +5,8 @@ One guide for every button in this repo. Three pyRevit tabs:
 - **Forma Deploy**: set up a project's Revit models on Forma (create, link, upload, relink, check),
   and upgrade local templates/models to a newer Revit version.
 - **Model Audit**: compare the standards in models and templates (read-only).
-- **Model Setup**: put firm standards into models, starting with shared parameters.
+- **Model Setup**: put firm standards into models, including shared parameters and linked-model
+  worksets.
 
 > **Status:** these tools are still being tested at work. If something doesn't behave as
 > described here, note it in [TESTING.md](TESTING.md) with the exact error text.
@@ -21,7 +22,7 @@ One guide for every button in this repo. Three pyRevit tabs:
    `ModelSetup.extension`), then
    **Save Settings and Reload**.
 4. You should now see a **Forma Deploy** tab (7 buttons), a **Model Audit** tab (2 buttons)
-   and a **Model Setup** tab (1 button).
+   and a **Model Setup** tab (2 buttons).
 
 Optional, only for the "Project ID + folder path" option and Forma folders in Model Audit:
 an APS app added to the ACC account (**Account Admin → Custom Integrations**) and a file at
@@ -48,6 +49,7 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 | Upgrade our templates or standard models to a newer Revit version | **Upgrade Files** |
 | Compare standards (line styles, filters, templates...) across models/templates | **Standards Audit**, **Build Dashboard** |
 | Add shared parameters to a model, our templates, or a project's Forma models | **Shared Parameters** |
+| Create link worksets and organize existing linked model instances | **Linked Model Worksets** |
 
 ---
 
@@ -95,10 +97,19 @@ requires the workset containing each link type to be open. The final sync relinq
 
 1. **Pick the folder** of local models. Subfolders one level down are included (handy for
    one subfolder per building). Folders starting with `_`, or named backup/archive, are skipped.
-2. **Tick the models to deploy.** Untick disciplines the project doesn't need.
+2. **Tick the models to deploy.** Untick disciplines the project doesn't need. In addition
+   to standard `PN..._YEAR_DISC` names, source files named like
+   `MBI Project Template-2023-A.rvt`, `...-2023-MP.rvt`, `...-2024-G.rvt`, and
+   `...-2023-ET.rvt` are recognized.
+   For these non-standard names, links are matched by exact source path.
+   For an ET source, choose one combined ET model or separate ELECT and TELE models. For an MP
+   source, choose combined MP, MECH only, PLUM only, or both separate MECH and PLUM models.
+   Links to a source split into two outputs may be ambiguous and are called out in the preview;
+   verify those links before relying on them.
 3. **Linked models outside the folder** (only if there are any): tick the ones to deploy too.
    Unticked ones keep their old link.
-4. **Project number** (6 digits) and **project name** (no spaces).
+4. **Project number** (6 digits, or enter `######` if there is no project number) and
+   **project name** (spaces are allowed).
 5. **Name ending:** full code (`..._2025_ARCH`) or one letter (`..._2025_A`).
 6. **Multi-building?** Yes or No (see [Multi-building](#multi-building)).
 7. **Forma folder:** choose **Paste Forma folder link**, open the folder in Forma Docs and
@@ -131,13 +142,19 @@ the starting point; they're never deployed or linked themselves.
 1. Pick the templates folder and tick the disciplines this project needs.
 2. If a template's discipline can't be read from its file name (e.g. `Firm Mechanical 2025.rte`
    → MECH), pick it from the list.
+   For an `MP` template, choose combined MP, MECH only, PLUM only, or separate `_MECH` and
+   `_PLUM` models made from that same template. For an `ET` template, choose one combined ET
+   model or separate ELECT and TELE models. Combined models represent both disciplines and
+   can't be selected alongside either separate discipline for the same building.
 3. Project number, project name, and the name ending (full code or one letter).
 4. Pick the folder to save the new models in. Existing files are never overwritten.
 5. Check the preview (template → new model → worksets), pick how links are placed
    (origin to origin, or shared coordinates), confirm.
-6. Each model gets these worksets: `Shared Levels and Grids`, its own discipline (e.g. `MECH`,
-   the default workset), and `LINK_<DISC>` for every other discipline. Links go on their
-   `LINK_` workset.
+6. Each model gets `Shared Levels and Grids`, its own discipline (e.g. `MECH`, the default
+   workset), and the preferred link worksets for the other disciplines:
+   `Link_Architecture`, `Link_Electrical`, `Link_Fire`, `Link_Interiors`, `Link_Mechanical`,
+   `Link_Plumbing`, `Link_Structural`, and `Link_Telecom`. The workset for the model's own
+   discipline is omitted. Links go on the matching workset.
 7. Next: **Deploy Models** on that output folder.
 
 ### Link Models
@@ -150,7 +167,7 @@ every other model it doesn't link yet.
    coordinates** (only if they already share coordinates).
 3. Check the preview (links to add / already linked), confirm.
 4. Each model is opened, linked, synced or saved, and closed. In workshared models each link
-   goes on its `LINK_<DISC>` workset (created if missing).
+   goes on its preferred discipline workset (created if missing).
 
 Close the models first. Existing links are never duplicated.
 
@@ -227,6 +244,24 @@ see [Model Audit's how-to](ModelAudit.extension/HOWTO.md#export-findings).
 
 ## 6. Model Setup tab
 
+### Linked Model Worksets
+Creates the preferred link worksets in the **open workshared model**, omitting the workset for
+the host model's own discipline, then moves linked-model instances onto the matching workset:
+`ARCH` → `Link_Architecture`, `ELECT` → `Link_Electrical`, `FIRE` → `Link_Fire`,
+`INTR` → `Link_Interiors`, `MECH` → `Link_Mechanical`, `PLUM` → `Link_Plumbing`,
+`STRU` → `Link_Structural`, and `TELE` → `Link_Telecom`. The model's discipline is read from
+its name; `STRUC` is recognized as structural. Links of the host's own discipline are left
+alone. Unrecognized model names are listed and left unchanged.
+
+1. Open the host model and run **Linked Model Worksets**.
+2. Review the worksets and link instances in the preview, then confirm. The preferred worksets
+   are created even when there are no links to move.
+3. The tool creates missing worksets, moves recognized link instances, and saves or syncs the
+   model. Workshared changes are relinquished; a sync failure is reported.
+
+This button only works in a workshared project. It doesn't remove old worksets, change links
+of the host's own discipline, or move nested links and other element types.
+
 ### Shared Parameters
 Adds shared parameters as project parameters, with the categories, instance/type and
 Properties group you choose. Make the setup once, then run it on as many models as you like.
@@ -250,6 +285,9 @@ Properties group you choose. Make the setup once, then run it on as many models 
    reports what would change, saves nothing). When adding, each model is opened, changed,
    synced with central (everything relinquished) or saved, and closed. A summary table shows
    what each model got.
+   Newly added Yes/No parameters are initialized to **No** on elements (or element types
+   for type parameters) in their selected categories. Existing parameters and their values
+   are left alone.
 
 What it never does:
 - Change a parameter that's already **type** when the setup says **instance** (or the other
@@ -267,13 +305,19 @@ Categories in the setup that a model doesn't have are left out and noted in the 
 ## 7. Naming rules
 
 New names: `PN######_NAME_YEAR_DISC`, or with a building `PN######_NAME_BUILDING_YEAR_DISC`.
+Use six digits for a known project number, or the literal `######` when unavailable. Project
+names may contain spaces; underscores still separate the name, building, year, and discipline.
 
 - **YEAR** is the Revit version you run the tool in.
-- **DISC**: `ARCH ELECT INTR MECH PLUM STRU FIRE TELE SITE`, or the one-letter version
-  `A E I M P S F T` if you choose it. `SITE` always stays spelled out because `S` means `STRU`.
+- **DISC**: `ARCH ELECT INTR MECH PLUM STRU FIRE TELE SITE GEN MP ET`, or the one-letter version
+  `A E I M P S F T G` if you choose it. `SITE` and `MP` stay spelled out: `S` means `STRU`,
+  while `MP` represents both `MECH` and `PLUM`; `ET` also stays spelled out and represents
+  `ELECT` and `TELE`.
+- Non-standard source file names can end with `-YEAR-DISC`, e.g.
+  `MBI Project Template-2023-A.rvt`; the discipline is read from the final suffix.
 - Old names are read the same way. Spelled-out or older codes work too (`ARCHITECTURAL`,
-  `ELEC`, `INT`, `PLUMB`, `_A`, ...). Anything after the discipline (`_Central`,
-  `_jsmith`) is ignored.
+  `ELEC`, `INT`, `PLUMB`, `FP` for FIRE, `_A`, ...). Anything after the discipline
+  (`_Central`, `_jsmith`) is ignored.
 - **Building names** are free-form: letters, numbers and hyphens (`LIBRARY`,
   `NORTH-TOWER`, `A`). Spaces become hyphens.
 - One model per discipline per building.

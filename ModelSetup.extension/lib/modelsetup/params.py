@@ -9,13 +9,14 @@ importing it at the top stopped the button from starting in 2025+.
 """
 import time
 
-from System import Enum
+from System import Enum, Guid
 from Autodesk.Revit import DB
 from Autodesk.Revit.DB import (BuiltInCategory, Category, CategoryType,
                                FilteredElementCollector, InstanceBinding, LabelUtils,
-                               SharedParameterElement, Transaction, TransactionStatus)
+                               SharedParameterElement, SubTransaction, Transaction,
+                               TransactionStatus)
 
-from . import shared, spplan  # noqa: F401
+from . import shared, spfile, spplan  # noqa: F401
 from formadeploy import revit_utils
 
 try:  # Revit 2022+
@@ -287,6 +288,32 @@ def _binding(app, doc, cats, instance, keep=None):
     return app.Create.NewTypeBinding(cs)
 
 
+def _initialize_yes_no(doc, parameter, categories, instance):
+    """Set a new Yes/No parameter to No on every matching element or type."""
+    doc.Regenerate()
+    guid = Guid(parameter["guid"])
+    count = 0
+    for name in categories:
+        bic = getattr(BuiltInCategory, name, None)
+        if bic is None:
+            raise ValueError(u"unknown category {0}".format(name))
+        collector = FilteredElementCollector(doc).OfCategory(bic)
+        collector = (collector.WhereElementIsNotElementType() if instance else
+                     collector.WhereElementIsElementType())
+        for element in collector:
+            value = element.get_Parameter(guid)
+            if value is None:
+                continue
+            if value.IsReadOnly or value.StorageType != DB.StorageType.Integer:
+                raise ValueError(u"{0} cannot be set to No on element {1}".format(
+                    parameter["name"], revit_utils.id_value(element.Id)))
+            if not value.Set(0):
+                raise ValueError(u"Revit did not set {0} to No on element {1}".format(
+                    parameter["name"], revit_utils.id_value(element.Id)))
+            count += 1
+    return count
+
+
 FINISHING = u"Finishing: Revit is updating the model (can take minutes on a big model)"
 
 
@@ -336,7 +363,8 @@ def _verify(doc, todo):
 def apply(doc, setup, actions, definitions, bound, progress=None, report=None, notes=None):
     """Make the ADD / ADD_CATEGORIES changes in one transaction. Each action
     gets "result": "added", "categories added" or "failed: ...", checked
-    against the model after the commit.
+    against the model after the commit. Newly added Yes/No parameters get
+    "initialized" with the number of elements or types set to No.
     definitions must come from an open SharedParameterFile block.
     progress(i, n, text) is called before each parameter and before the commit;
     report(action, seconds) after each parameter; Revit's messages from the
@@ -357,7 +385,9 @@ def apply(doc, setup, actions, definitions, bound, progress=None, report=None, n
                 progress(i, len(todo) + 1, a["name"])
             started = time.time()
             bindings = doc.ParameterBindings
+            sub = SubTransaction(doc)
             try:
+                sub.Start()
                 if a["action"] == spplan.ADD:
                     definition = definitions.get(a["guid"])
                     if definition is None:
@@ -386,8 +416,18 @@ def apply(doc, setup, actions, definitions, bound, progress=None, report=None, n
                     a["result"] = u"categories added" if ok else \
                         u"failed: Revit didn't add the categories"
                 if ok:
+                    if a["action"] == spplan.ADD and \
+                            spfile.is_yes_no_datatype(p.get("datatype")):
+                        a["initialized"] = _initialize_yes_no(
+                            doc, p, a["categories"], p["instance"])
+                    if sub.Commit() != TransactionStatus.Committed:
+                        raise Exception(u"Revit did not commit this parameter")
                     made += 1
+                else:
+                    sub.RollBack()
             except Exception as ex:
+                if sub.HasStarted() and not sub.HasEnded():
+                    sub.RollBack()
                 a["result"] = u"failed: {0}: {1}".format(type(ex).__name__, ex)
             if report:
                 report(a, time.time() - started)

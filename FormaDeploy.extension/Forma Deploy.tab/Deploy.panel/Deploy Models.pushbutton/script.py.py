@@ -85,7 +85,7 @@ while True:
     found = [p for p in found if p not in declined]
     if not found:
         break
-    picked = ui.pick_checked(found, [naming.parse(p) is not None for p in found],
+    picked = ui.pick_checked(found, [naming.discipline_of(p) is not None for p in found],
                              "Linked models outside the folder: tick the ones to deploy too",
                              "Add ticked models")
     if picked is None:
@@ -99,6 +99,34 @@ while True:
 for p in missing_links:
     output.print_md("- **Linked model not found:** `{0}` (left as is)".format(p))
 
+# Combined templates can be deployed as one model or split into discipline models.
+for a in audited:
+    disc = naming.discipline_of(a["path"])
+    if disc == "ET":
+        mode = forms.CommandSwitchWindow.show(
+            ["One combined ET model", "Separate ELECT and TELE models"],
+            message="How should this ET template be deployed?\n\n{0}".format(rel_label(a["path"])))
+        if mode == "One combined ET model":
+            a["deploy_discs"] = ["ET"]
+        elif mode == "Separate ELECT and TELE models":
+            a["deploy_discs"] = ["ELECT", "TELE"]
+        else:
+            script.exit()
+    elif disc == "MP":
+        mode = forms.CommandSwitchWindow.show(
+            ["One combined MP model", "MECH only", "PLUM only",
+             "Separate MECH and PLUM models"],
+            message="How should this MP template be deployed?\n\n{0}".format(rel_label(a["path"])))
+        if mode == "One combined MP model":
+            a["deploy_discs"] = ["MP"]
+        elif mode == "MECH only":
+            a["deploy_discs"] = ["MECH"]
+        elif mode == "PLUM only":
+            a["deploy_discs"] = ["PLUM"]
+        elif mode == "Separate MECH and PLUM models":
+            a["deploy_discs"] = ["MECH", "PLUM"]
+        else:
+            script.exit()
 
 # 2. New names (year = this Revit's version) ---------------------------------
 year = app.VersionNumber
@@ -108,12 +136,14 @@ for a in audited:
     if sample:
         break
 
-pn = naming.clean_pn(ask("New project number (6 digits):", sample.pn if sample else "", "New model names"))
-name = ask("New project name (e.g. SANDBOX):", sample.name if sample else "", "New model names")
+pn = naming.clean_pn(ask("New project number (6 digits, or ###### if unavailable):",
+                         sample.pn if sample else "", "New model names"))
+name = ask("New project name (spaces allowed, e.g. San Diego):",
+           sample.name if sample else "", "New model names")
 errors = naming.validate_parts(pn, name, year)
 if errors:
     stop("\n".join(errors))
-letters = ui.pick_letters(naming.uses_letters([naming.parse(a["path"]) for a in audited]))
+letters = ui.pick_letters(naming.uses_letters([a["path"] for a in audited]))
 if letters is None:
     script.exit()
 

@@ -59,12 +59,39 @@ for p in templates:
             message="Which discipline is this template?\n\n{0}".format(rel(p)))
         if not disc:
             script.exit()
-    pairs.append((p, disc))
+    if disc == "MP":
+        mode = forms.CommandSwitchWindow.show(
+            ["One combined MP model", "MECH only", "PLUM only",
+             "Separate MECH and PLUM models"],
+            message="How should the MP template be used?\n\n{0}".format(rel(p)))
+        if mode == "One combined MP model":
+            pairs.append((p, "MP"))
+        elif mode == "MECH only":
+            pairs.append((p, "MECH"))
+        elif mode == "PLUM only":
+            pairs.append((p, "PLUM"))
+        elif mode == "Separate MECH and PLUM models":
+            pairs.extend([(p, "MECH"), (p, "PLUM")])
+        else:
+            script.exit()
+    elif disc == "ET":
+        mode = forms.CommandSwitchWindow.show(
+            ["One combined ET model", "Separate ELECT and TELE models"],
+            message="How should the ET template be used?\n\n{0}".format(rel(p)))
+        if mode == "One combined ET model":
+            pairs.append((p, "ET"))
+        elif mode == "Separate ELECT and TELE models":
+            pairs.extend([(p, "ELECT"), (p, "TELE")])
+        else:
+            script.exit()
+    else:
+        pairs.append((p, disc))
 
 # 2. Names and output folder ----------------------------------------------------
 year = app.VersionNumber
-pn = naming.clean_pn(ask("Project number (6 digits):", title="New model names"))
-name = ask("Project name (e.g. SANDBOX):", title="New model names")
+pn = naming.clean_pn(ask("Project number (6 digits, or ###### if unavailable):",
+                         title="New model names"))
+name = ask("Project name (spaces allowed, e.g. San Diego):", title="New model names")
 errors = naming.validate_parts(pn, name, year)
 if errors:
     stop("\n".join(errors))

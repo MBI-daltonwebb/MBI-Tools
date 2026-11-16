@@ -20,13 +20,27 @@ class NamingTests(unittest.TestCase):
         self.assertEqual((p.pn, p.name, p.year, p.disc, p.junk),
                          ("123456", "SANDBOX", "2025", "ARCH", []))
 
+    def test_mp_is_combined_mech_and_plum_discipline(self):
+        parsed = naming.parse("PN123456_SANDBOX_2025_MP.rvt")
+        self.assertEqual(parsed.disc, "MP")
+        self.assertEqual(naming.build_name("123456", "SANDBOX", "2025", "MP", letter=True),
+                         "PN123456_SANDBOX_2025_MP")
+
+    def test_et_is_combined_elect_and_tele_discipline(self):
+        parsed = naming.parse("PN123456_SANDBOX_2025_ET.rvt")
+        self.assertEqual(parsed.disc, "ET")
+        self.assertEqual(naming.discipline_suffix("MBI Project Template-2023-ET.rvt"), "ET")
+        self.assertEqual(naming.build_name("123456", "SANDBOX", "2025", "ET", letter=True),
+                         "PN123456_SANDBOX_2025_ET")
+
     def test_all_disciplines(self):
         for d in config.DISCIPLINES:
             self.assertEqual(naming.parse("PN123456_SANDBOX_2025_" + d).disc, d)
 
     def test_one_letter_codes(self):
         for letter, disc in (("A", "ARCH"), ("E", "ELECT"), ("I", "INTR"), ("M", "MECH"),
-                             ("P", "PLUM"), ("S", "STRU"), ("F", "FIRE"), ("T", "TELE")):
+                             ("P", "PLUM"), ("S", "STRU"), ("F", "FIRE"), ("T", "TELE"),
+                             ("G", "GEN")):
             p = naming.parse("PN123456_SANDBOX_2024_{0}.rvt".format(letter))
             self.assertEqual(p.disc, disc)
         # The letter after the full code is junk, not a second discipline.
@@ -48,11 +62,24 @@ class NamingTests(unittest.TestCase):
         self.assertEqual(naming.parse("PN123456_SANDBOX_2025_M").code, "M")
         self.assertEqual(naming.build_name("123456", "SANDBOX", "2025", "SITE", letter=True),
                          "PN123456_SANDBOX_2025_SITE")
+        self.assertEqual(naming.build_name("123456", "SANDBOX", "2025", "GEN", letter=True),
+                         "PN123456_SANDBOX_2025_G")
 
     def test_site_discipline_names(self):
         parsed = naming.parse("PN123456_SANDBOX_2025_SITE.rvt")
         self.assertEqual(parsed.disc, "SITE")
         self.assertEqual(naming.discipline_in("Firm Site Model 2025.rte"), "SITE")
+
+    def test_template_discipline_suffixes(self):
+        examples = (("MBI Project Template-2023-A.rvt", "ARCH"),
+                    ("MBI Project Template-2023-MP.rvt", "MP"),
+                    ("MBI Project Template-2024-G.rvt", "GEN"),
+                    ("West - MBI Project Template (Imperial)-2023-ET.rvt", "ET"))
+        for filename, discipline in examples:
+            self.assertEqual(naming.discipline_suffix(filename), discipline)
+            self.assertEqual(naming.discipline_in(filename), discipline)
+        self.assertIsNone(naming.discipline_suffix("Office Template Rev A.rte"))
+        self.assertTrue(naming.uses_letters([examples[i][0] for i in (0, 1, 2)]))
 
     def test_uses_letters(self):
         letters = [naming.parse("PN123456_X_2024_A"), naming.parse("PN123456_X_2024_M")]
@@ -88,6 +115,7 @@ class NamingTests(unittest.TestCase):
 
     def test_alias_and_case(self):
         self.assertEqual(naming.parse("pn123456_Sandbox_2025_elec").disc, "ELECT")
+        self.assertEqual(naming.parse("PN123456_SANDBOX_2025_FP").disc, "FIRE")
 
     def test_cloud_path(self):
         p = naming.parse("Autodesk Docs://Proj/PN123456_SANDBOX_2025_PLUMB.rvt")
@@ -105,17 +133,26 @@ class NamingTests(unittest.TestCase):
     def test_build_name(self):
         self.assertEqual(naming.build_name("654321", "NEWJOB", "2025", "MECH"),
                          "PN654321_NEWJOB_2025_MECH")
+        name = naming.build_name("######", "San Diego", "2025", "ARCH")
+        self.assertEqual(name, "PN######_San Diego_2025_ARCH")
+        parsed = naming.parse(name)
+        self.assertEqual((parsed.pn, parsed.name), ("######", "San Diego"))
 
     def test_build_name_validation(self):
+        self.assertFalse(naming.validate_parts("######", "SANDBOX", "2025"))
+        self.assertFalse(naming.validate_parts("123456", "San Diego", "2025"))
+        self.assertTrue(naming.validate_parts("#####", "SANDBOX", "2025"))
+        self.assertTrue(naming.validate_parts("123456", " San Diego ", "2025"))
         with self.assertRaises(naming.InvalidNameError):
             naming.build_name("12345", "NEWJOB", "2025", "MECH")
         with self.assertRaises(naming.InvalidNameError):
-            naming.build_name("123456", "NEW JOB", "2025", "MECH")
+            naming.build_name("123456", "NEW?JOB", "2025", "MECH")
         with self.assertRaises(naming.InvalidNameError):
             naming.build_name("123456", "NEWJOB", "2025", "STRUCT")
 
     def test_clean_pn(self):
         self.assertEqual(naming.clean_pn(" pn123456 "), "123456")
+        self.assertEqual(naming.clean_pn("PN######"), "######")
 
 
 def _audit(name, links=(), version="2025"):
@@ -143,6 +180,71 @@ class ManifestTests(unittest.TestCase):
         self.assertTrue(any("upgraded from Revit 2024 to 2025" in w for w in warnings))
         self.assertTrue(any("OTHERJOB" in w for w in warnings))
 
+    def test_builds_from_template_style_filenames(self):
+        audited = [
+            {"path": r"C:\src\MBI Project Template-2023-A.rvt", "version": "2023",
+             "workshared": True,
+             "links": [r"C:\src\MBI Project Template-2023-MP.rvt"]},
+            {"path": r"C:\src\MBI Project Template-2023-MP.rvt", "version": "2023",
+             "workshared": True, "links": []},
+            {"path": r"C:\src\MBI Project Template-2024-G.rvt", "version": "2024",
+             "workshared": True, "links": []},
+            {"path": r"C:\src\West - MBI Project Template (Imperial)-2023-ET.rvt",
+             "version": "2023", "workshared": True, "links": []},
+        ]
+        models, blocking, warnings = manifest.build_models(
+            audited, "123456", "SANDBOX", "2025", letters=True)
+        self.assertEqual(blocking, [])
+        self.assertEqual([m["new_name"] for m in models],
+                         ["PN123456_SANDBOX_2025_A", "PN123456_SANDBOX_2025_MP",
+                          "PN123456_SANDBOX_2025_G", "PN123456_SANDBOX_2025_ET"])
+        self.assertEqual([m["disc"] for m in models], ["ARCH", "MP", "GEN", "ET"])
+        self.assertEqual(models[0]["links"][0]["key"], "MP")
+        self.assertEqual(sum("non-standard source name" in w for w in warnings), 4)
+
+    def test_split_template_deployment_choices(self):
+        choices = [
+            ("MBI Project Template-2023-ET.rvt", ["ET"], ["ET"]),
+            ("MBI Project Template-2023-ET.rvt", ["ELECT", "TELE"], ["ELECT", "TELE"]),
+            ("MBI Project Template-2023-MP.rvt", ["MP"], ["MP"]),
+            ("MBI Project Template-2023-MP.rvt", ["MECH"], ["MECH"]),
+            ("MBI Project Template-2023-MP.rvt", ["PLUM"], ["PLUM"]),
+            ("MBI Project Template-2023-MP.rvt", ["MECH", "PLUM"], ["MECH", "PLUM"]),
+        ]
+        for filename, requested, expected in choices:
+            audited = [{"path": "C:\\src\\" + filename, "version": "2023",
+                        "workshared": True, "links": [], "deploy_discs": requested}]
+            models, blocking, _ = manifest.build_models(
+                audited, "123456", "SANDBOX", "2025", letters=True)
+            self.assertEqual(blocking, [], requested)
+            self.assertEqual([model["disc"] for model in models], expected, requested)
+            self.assertEqual([model["new_name"] for model in models],
+                             ["PN123456_SANDBOX_2025_{0}".format(
+                                 naming.discipline_letter(disc) if len(disc) > 1 and
+                                 disc in ("ELECT", "TELE", "MECH", "PLUM") else disc)
+                              for disc in expected], requested)
+
+    def test_split_source_link_is_reported_as_ambiguous(self):
+        audited = [
+            {"path": r"C:\src\MBI Project Template-2023-ET.rvt", "version": "2023",
+             "workshared": True, "links": [r"C:\src\MBI Project Template-2023-MP.rvt"],
+             "deploy_discs": ["ET"]},
+            {"path": r"C:\src\MBI Project Template-2023-MP.rvt", "version": "2023",
+             "workshared": True, "links": [], "deploy_discs": ["MECH", "PLUM"]},
+        ]
+        models, blocking, warnings = manifest.build_models(
+            audited, "123456", "SANDBOX", "2025")
+        self.assertEqual(blocking, [])
+        self.assertIsNone(models[0]["links"][0]["key"])
+        self.assertTrue(any("links to this source may be ambiguous" in warning
+                            for warning in warnings))
+
+    def test_combined_et_overlaps_elect_or_tele(self):
+        audited = [_audit("PN000001_TEMPLATE_2024_ET"),
+                   _audit("PN000001_TEMPLATE_2024_ELECT")]
+        _, blocking, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025")
+        self.assertTrue(any("Overlapping models for ELECT" in message for message in blocking))
+
     def test_newer_version_blocks(self):
         audited = [_audit("PN000001_TEMPLATE_2026_ARCH", version="2026")]
         _, blocking, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025", "2025")
@@ -162,6 +264,30 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(manifest.match_link(models, "PN000001_TEMPLATE_2024_MECH.rvt")["key"], "MECH")
         self.assertEqual(manifest.match_link(models, "PN123456_SANDBOX_2025_MECH.rvt")["key"], "MECH")
         self.assertIsNone(manifest.match_link(models, "PN555555_X_2025_MECH.rvt"))
+
+    def test_combined_mp_matches_mech_or_plum_links(self):
+        audited = [_audit("PN000001_TEMPLATE_2024_MP"),
+                   _audit("PN000001_TEMPLATE_2024_ARCH", links=[
+                       "PN000001_TEMPLATE_2024_MECH",
+                       "PN000001_TEMPLATE_2024_PLUM"])]
+        models, blocking, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025")
+        self.assertEqual(blocking, [])
+        self.assertEqual([link["key"] for link in models[1]["links"]], ["MP", "MP"])
+
+    def test_combined_et_matches_elect_or_tele_links(self):
+        audited = [_audit("PN000001_TEMPLATE_2024_ET"),
+                   _audit("PN000001_TEMPLATE_2024_ARCH", links=[
+                       "PN000001_TEMPLATE_2024_ELECT",
+                       "PN000001_TEMPLATE_2024_TELE"])]
+        models, blocking, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025")
+        self.assertEqual(blocking, [])
+        self.assertEqual([link["key"] for link in models[1]["links"]], ["ET", "ET"])
+
+    def test_combined_mp_overlaps_separate_discipline(self):
+        audited = [_audit("PN000001_TEMPLATE_2024_MP"),
+                   _audit("PN000001_TEMPLATE_2024_MECH")]
+        _, blocking, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025")
+        self.assertTrue(any("Overlapping models for MECH" in b for b in blocking))
 
     def test_save_and_load_roundtrip(self):
         tmp = tempfile.mkdtemp()
@@ -352,6 +478,14 @@ class OutsideLinkTests(unittest.TestCase):
         found, _ = manifest.outside_links(audited, exists=lambda p: True)
         self.assertEqual(found, [r"E:\Gym\PN123456_SANDBOX_GYM_2024_ARCH.rvt"])
 
+    def test_combined_mp_identity_does_not_offer_mech_or_plum_as_outside(self):
+        audited = [{"path": r"C:\Jobs\PN123456_SANDBOX_2024_MP.rvt",
+                    "links": [r"D:\Gone\PN123456_SANDBOX_2024_MECH.rvt",
+                              r"D:\Gone\PN123456_SANDBOX_2024_PLUM.rvt"]}]
+        found, missing = manifest.outside_links(audited, exists=lambda p: True)
+        self.assertEqual(found, [])
+        self.assertEqual(missing, [])
+
 
 class LinkPlanTests(unittest.TestCase):
     def setUp(self):
@@ -396,7 +530,9 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(naming.discipline_in(r"C:\T\Firm Mechanical Template 2025.rte"), "MECH")
         self.assertEqual(naming.discipline_in("ARCH-Template_v3.rte"), "ARCH")
         self.assertEqual(naming.discipline_in("Fire Protection.rte"), "FIRE")
+        self.assertEqual(naming.discipline_in("Struc.rvt"), "STRU")
         self.assertIsNone(naming.discipline_in("Default.rte"))
+        self.assertEqual(linkplan.link_workset("STRU"), "Link_Structural")
 
     def test_plan_templates(self):
         items, blocking = linkplan.plan_templates(
@@ -405,7 +541,13 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(blocking, [])
         self.assertEqual(items[0]["name"], "PN123456_SANDBOX_2025_ARCH")
         self.assertEqual(items[0]["path"], r"C:\Out\PN123456_SANDBOX_2025_ARCH.rvt")
-        self.assertEqual(items[1]["worksets"], ["Shared Levels and Grids", "MECH", "LINK_ARCH"])
+        self.assertEqual(items[0]["worksets"], [
+            "Shared Levels and Grids", "ARCH", "Link_Electrical", "Link_Fire",
+            "Link_Interiors", "Link_Mechanical", "Link_Plumbing", "Link_Structural",
+            "Link_Telecom"])
+        self.assertEqual(items[1]["worksets"], [
+            "Shared Levels and Grids", "MECH", "Link_Architecture", "Link_Electrical",
+            "Link_Fire", "Link_Interiors", "Link_Plumbing", "Link_Structural", "Link_Telecom"])
 
     def test_site_template_gets_site_and_link_site_worksets(self):
         items, blocking = linkplan.plan_templates(
@@ -413,8 +555,72 @@ class TemplateTests(unittest.TestCase):
             "123456", "SANDBOX", "2025", r"C:\Out")
         self.assertEqual(blocking, [])
         self.assertEqual(items[1]["name"], "PN123456_SANDBOX_2025_SITE")
-        self.assertEqual(items[0]["worksets"], ["Shared Levels and Grids", "ARCH", "LINK_SITE"])
-        self.assertEqual(items[1]["worksets"], ["Shared Levels and Grids", "SITE", "LINK_ARCH"])
+        self.assertEqual(items[0]["worksets"], [
+            "Shared Levels and Grids", "ARCH", "Link_Electrical", "Link_Fire",
+            "Link_Interiors", "Link_Mechanical", "Link_Plumbing", "Link_Structural",
+            "Link_Telecom", "LINK_SITE"])
+        self.assertEqual(items[1]["worksets"], [
+            "Shared Levels and Grids", "SITE", "Link_Architecture", "Link_Electrical",
+            "Link_Fire", "Link_Interiors", "Link_Mechanical", "Link_Plumbing",
+            "Link_Structural", "Link_Telecom"])
+
+    def test_mp_combined_and_separate_template_plans(self):
+        combined, blocking = linkplan.plan_templates(
+            [(r"C:\T\Arch.rte", "ARCH"), (r"C:\T\MechPlum.rte", "MP")],
+            "123456", "SANDBOX", "2025", r"C:\Out")
+        self.assertEqual(blocking, [])
+        self.assertEqual(combined[1]["name"], "PN123456_SANDBOX_2025_MP")
+        self.assertEqual(combined[1]["worksets"], [
+            "Shared Levels and Grids", "MP", "Link_Architecture", "Link_Electrical",
+            "Link_Fire", "Link_Interiors", "Link_Structural", "Link_Telecom"])
+
+        separate, blocking = linkplan.plan_templates(
+            [(r"C:\T\Arch.rte", "ARCH"), (r"C:\T\MechPlum.rte", "MECH"),
+             (r"C:\T\MechPlum.rte", "PLUM")],
+            "123456", "SANDBOX", "2025", r"C:\Out")
+        self.assertEqual(blocking, [])
+        self.assertEqual([item["name"] for item in separate],
+                         ["PN123456_SANDBOX_2025_ARCH", "PN123456_SANDBOX_2025_MECH",
+                          "PN123456_SANDBOX_2025_PLUM"])
+
+    def test_mp_template_conflicts_with_separate_mech_or_plum_template(self):
+        _, blocking = linkplan.plan_templates(
+            [(r"C:\T\MechPlum.rte", "MP"), (r"C:\T\Mech.rte", "MECH")],
+            "123456", "SANDBOX", "2025", r"C:\Out")
+        self.assertTrue(any("overlapping discipline" in b for b in blocking))
+
+    def test_et_combined_and_split_template_plans(self):
+        combined, blocking = linkplan.plan_templates(
+            [(r"C:\T\ET.rte", "ET")], "123456", "SANDBOX", "2025", r"C:\Out")
+        self.assertEqual(blocking, [])
+        self.assertEqual(combined[0]["name"], "PN123456_SANDBOX_2025_ET")
+
+        separate, blocking = linkplan.plan_templates(
+            [(r"C:\T\ET.rte", "ELECT"), (r"C:\T\ET.rte", "TELE")],
+            "123456", "SANDBOX", "2025", r"C:\Out")
+        self.assertEqual(blocking, [])
+        self.assertEqual([item["name"] for item in separate],
+                         ["PN123456_SANDBOX_2025_ELECT", "PN123456_SANDBOX_2025_TELE"])
+
+    def test_et_template_conflicts_with_separate_elect_or_tele_template(self):
+        _, blocking = linkplan.plan_templates(
+            [(r"C:\T\ET.rte", "ET"), (r"C:\T\Elect.rte", "ELECT")],
+            "123456", "SANDBOX", "2025", r"C:\Out")
+        self.assertTrue(any("overlapping discipline" in message for message in blocking))
+
+    def test_gen_template_gets_gen_link_workset(self):
+        items, blocking = linkplan.plan_templates(
+            [(r"C:\T\Arch.rte", "ARCH"), (r"C:\T\General.rte", "GEN")],
+            "123456", "SANDBOX", "2025", r"C:\Out")
+        self.assertEqual(blocking, [])
+        self.assertEqual(items[0]["worksets"], [
+            "Shared Levels and Grids", "ARCH", "Link_Electrical", "Link_Fire",
+            "Link_Interiors", "Link_Mechanical", "Link_Plumbing", "Link_Structural",
+            "Link_Telecom", "LINK_GEN"])
+        self.assertEqual(items[1]["worksets"], [
+            "Shared Levels and Grids", "GEN", "Link_Architecture", "Link_Electrical",
+            "Link_Fire", "Link_Interiors", "Link_Mechanical", "Link_Plumbing",
+            "Link_Structural", "Link_Telecom"])
 
     def test_plan_templates_blocks_duplicates_and_existing(self):
         items, blocking = linkplan.plan_templates(

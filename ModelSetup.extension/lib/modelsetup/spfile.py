@@ -51,6 +51,11 @@ def datatype_label(datatype):
     return dt.upper()
 
 
+def is_yes_no_datatype(datatype):
+    """Whether a shared parameter file data type represents a Yes/No parameter."""
+    return datatype_label(datatype) in (u"YESNO", u"YES/NO", u"BOOL", u"BOOLEAN")
+
+
 def parse(text):
     """Text of a shared parameter file -> {"groups": {id: name}, "params": [...],
     "problems": [...]}.

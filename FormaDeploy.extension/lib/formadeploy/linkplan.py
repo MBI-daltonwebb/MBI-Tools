@@ -11,8 +11,13 @@ from . import config, naming
 
 
 def link_workset(disc):
-    """Workset a link to a model of this discipline goes on, e.g. 'LINK_ARCH'."""
-    return config.LINK_WORKSET_PREFIX + disc
+    """Workset for this discipline's links, using preferred names where defined."""
+    return config.PREFERRED_LINK_WORKSET_BY_DISC.get(
+        disc, config.LINK_WORKSET_PREFIX + disc)
+
+
+def _discipline_components(disc):
+    return set(config.DISCIPLINE_COMPONENTS.get(disc, (disc,)))
 
 
 def plan_templates(templates, pn, name, year, out_folder, exists=None, letters=False):
@@ -24,10 +29,13 @@ def plan_templates(templates, pn, name, year, out_folder, exists=None, letters=F
     """
     items, blocking = [], []
     discs = [d for _, d in templates]
-    for tpl, disc in templates:
+    for i, (tpl, disc) in enumerate(templates):
         fname = ntpath.basename(tpl)
-        if discs.count(disc) > 1:
-            blocking.append("More than one {0} template ticked ({1}).".format(disc, fname))
+        components = _discipline_components(disc)
+        if any(components & _discipline_components(other) for j, other in enumerate(discs)
+               if i != j):
+            blocking.append("More than one {0} or overlapping discipline template ({1}).".format(
+                disc, fname))
             continue
         try:
             model_name = naming.build_name(pn, name, year, disc, letter=letters)
@@ -38,10 +46,14 @@ def plan_templates(templates, pn, name, year, out_folder, exists=None, letters=F
         if exists and exists(path):
             blocking.append("{0} already exists; move it or pick another folder.".format(path))
             continue
-        others = [d for d in discs if d != disc]
+        own_disciplines = set(config.DISCIPLINE_COMPONENTS.get(disc, (disc,)))
+        preferred = [code for code, _ in config.PREFERRED_LINK_WORKSETS
+                     if code not in own_disciplines]
+        other_codes = [d for d in discs if d != disc and d not in
+                       [code for code, _ in config.PREFERRED_LINK_WORKSETS]]
         items.append({"template": tpl, "disc": disc, "name": model_name, "path": path,
                       "worksets": [config.LEVELS_GRIDS_WORKSET, disc] +
-                                  [link_workset(d) for d in others]})
+                                  [link_workset(d) for d in preferred + other_codes]})
     return items, sorted(set(blocking), key=blocking.index)
 
 

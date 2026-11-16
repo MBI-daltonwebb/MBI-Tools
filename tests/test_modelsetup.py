@@ -86,6 +86,10 @@ class SpFileTests(unittest.TestCase):
         self.assertEqual(spfile.datatype_label(u"TEXT"), u"TEXT")
         self.assertEqual(spfile.datatype_label(u"autodesk.spec.aec:length-2.0.0"), u"LENGTH")
         self.assertEqual(spfile.datatype_label(u"autodesk.spec:spec.string-2.0.0"), u"STRING")
+        for datatype in (u"YESNO", u"Yes/No", u"autodesk.spec:spec.bool-1.0.0",
+                         u"autodesk.spec:spec.boolean.yesno-1.0.0"):
+            self.assertTrue(spfile.is_yes_no_datatype(datatype), datatype)
+        self.assertFalse(spfile.is_yes_no_datatype(u"TEXT"))
         self.assertEqual(spfile.label({"group": u"Identity", "name": u"A", "datatype": u"TEXT"}),
                          u"Identity: A (TEXT)")
         self.assertEqual(spfile.label({"group": u"", "name": u"A", "datatype": u""}), u"A")

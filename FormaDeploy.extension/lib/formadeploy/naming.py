@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Parse and build model names. Pure Python (no Revit API); unit-tested.
 
-Format:  PN{6 digits}_{NAME}[_{BUILDING}]_{YEAR}_{DISC}
+Format:  PN{6 digits or ######}_{NAME}[_{BUILDING}]_{YEAR}_{DISC}
   PN123456_SANDBOX_2025_ARCH          single building
   PN123456_SANDBOX_LIBRARY_2025_ARCH  multi-building
 
@@ -18,7 +18,10 @@ from . import config
 
 _EXT_RE = re.compile(r"(\.\d{4})?\.rvt$", re.IGNORECASE)
 _BACKUP_RE = re.compile(r"\.\d{4}\.rvt$", re.IGNORECASE)
-_PREFIX_RE = re.compile(r"^PN(?P<pn>\d{6})_(?P<rest>.+)_(?P<year>\d{4})$", re.IGNORECASE)
+_PREFIX_RE = re.compile(
+    r"^PN(?P<pn>(?:\d{6}|#{6}))_(?P<rest>.+)_(?P<year>\d{4})$", re.IGNORECASE)
+_YEAR_DISC_RE = re.compile(
+    r"(?:^|[^A-Za-z0-9])20\d{2}[^A-Za-z0-9]+([A-Z]+)$", re.IGNORECASE)
 _BUILDING_RE = re.compile(r"^[A-Z0-9][A-Z0-9-]*$")
 _ILLEGAL_CHARS = set('\\/:*?"<>|')
 
@@ -73,10 +76,26 @@ def normalize_discipline(token, letters=True):
     return config.DISCIPLINE_ALIASES.get(t)
 
 
+def _year_discipline_code(text):
+    """Discipline token only when it follows a year at the end of a filename."""
+    stem = re.sub(r"\.(rte|rvt)$", "", ntpath.basename((text or "").strip()),
+                  flags=re.IGNORECASE)
+    match = _YEAR_DISC_RE.search(stem)
+    return match.group(1).upper() if match else None
+
+
+def discipline_suffix(text):
+    """Discipline at the end of a template-style name such as Template-2023-A."""
+    code = _year_discipline_code(text)
+    return normalize_discipline(code) if code else None
+
+
 def discipline_in(text):
-    """Discipline code found in a free-form name, e.g. 'Firm Mechanical 2025.rte'
-    -> 'MECH'. The last recognised word wins; None if there isn't one."""
+    """Discipline in a free-form name. A final YEAR-DISC suffix takes precedence."""
     stem = re.sub(r"\.(rte|rvt)$", "", ntpath.basename((text or "").strip()), flags=re.IGNORECASE)
+    disc = discipline_suffix(text)
+    if disc:
+        return disc
     for token in reversed(re.split(r"[^A-Za-z0-9]+", stem)):
         disc = normalize_discipline(token, letters=False) if token else None
         if disc:
@@ -130,21 +149,21 @@ def parse(path_or_name, buildings=None):
 
 
 def clean_pn(text):
-    """Accept '123456', 'PN123456' or ' pn123456 '."""
+    """Accept six digits or '######', optionally prefixed with PN."""
     t = (text or "").strip().upper()
     return t[2:] if t.startswith("PN") else t
 
 
 def validate_parts(pn, name, year, buildings=None):
     errors = []
-    if not re.match(r"^\d{6}$", pn or ""):
-        errors.append("Project number must be 6 digits (got '{0}').".format(pn))
+    if not re.match(r"^(?:\d{6}|#{6})$", pn or ""):
+        errors.append("Project number must be 6 digits or ###### (got '{0}').".format(pn))
     if not name or not name.strip():
         errors.append("Project name is required.")
+    elif name != name.strip():
+        errors.append("Project name can't start or end with whitespace.")
     elif any(c in _ILLEGAL_CHARS for c in name):
         errors.append("Project name can't contain any of \\ / : * ? \" < > |")
-    elif " " in name:
-        errors.append("Project name can't contain spaces; use underscores or hyphens.")
     elif "_" in name and name.split("_")[-1].upper() in _building_set(buildings):
         errors.append("Project name can't end with a building name ('{0}').".format(
             name.split("_")[-1]))
@@ -179,9 +198,22 @@ def discipline_letter(disc):
 
 
 def uses_letters(parsed_names):
-    """True if most of these parsed old names end in a one-letter code."""
-    names = [p for p in parsed_names if p]
-    return bool(names) and sum(1 for p in names if len(p.code) == 1) * 2 > len(names)
+    """True if most parsed names or file paths end in a one-letter code."""
+    codes = []
+    for item in parsed_names:
+        if isinstance(item, ParsedName):
+            codes.append(item.code)
+            continue
+        if not item:
+            continue
+        parsed = parse(item)
+        if parsed:
+            codes.append(parsed.code)
+        else:
+            code = _year_discipline_code(item)
+            if code and normalize_discipline(code):
+                codes.append(code)
+    return bool(codes) and sum(1 for code in codes if len(code) == 1) * 2 > len(codes)
 
 
 def build_name(pn, name, year, disc, bldg="", letter=False):

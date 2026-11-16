@@ -231,7 +231,7 @@ def cat_label(c):
     return spsetup.category_label(setup, c)
 
 
-# 3a. The open model: show what changes, confirm, change it, leave it unsaved.
+# 3a. The open model: show what changes, confirm, change it, and persist it.
 if source == picker.CURRENT:
     actions, bound = params.check(doc, setup)
     say(u"## {0}".format(doc.Title))
@@ -241,14 +241,18 @@ if source == picker.CURRENT:
         stop(u"Nothing to add to {0}. See the list in the output window.".format(doc.Title))
     c = spplan.counts(actions)
     if not forms.alert(u"In {0}: add {1} parameter(s) and add categories to {2}?\n\n"
-                       u"Nothing is saved: save or sync afterwards.".format(
+                       u"Changes will be saved. If workshared, all pending changes in this "
+                       u"document will be synced and ownership relinquished.".format(
                            doc.Title, c[spplan.ADD], c[spplan.ADD_CATEGORIES]),
                        yes=True, no=True):
         script.exit()
     say(u"**Adding...** (one line per parameter as it's done)")
 
     def report(a, seconds):
-        say(u"- {0}: {1} ({2:.1f} s)".format(a["name"], a.get("result", u"?"), seconds))
+        line = u"- {0}: {1}".format(a["name"], a.get("result", u"?"))
+        if "initialized" in a:
+            line += u" (set to No on {0} element(s))".format(a["initialized"])
+        say(u"{0} ({1:.1f} s)".format(line, seconds))
         if a.get("group_note"):
             say(u"    group: " + a["group_note"])
 
@@ -283,12 +287,20 @@ if source == picker.CURRENT:
         say(u"**Not added ({0}):**".format(len(failed)))
         for a in failed:
             say(u"- {0}: {1}".format(a["name"], a["result"]))
+    persistence = u"No verified changes to save."
+    if made:
+        problem = revit_utils.save_and_relinquish(doc, config.SYNC_COMMENT)
+        if problem:
+            persistence = u"Save/sync problem: {0}".format(problem)
+        else:
+            persistence = (u"Changes saved; worksharing synced and ownership relinquished."
+                           if doc.IsWorkshared else u"Changes saved.")
     finish("Shared Parameters",
            u"{0}: {1} change(s) are in the model (checked after adding), {2} not added, "
-           u"in {3:.0f} s.{4}\n\nNothing is saved yet: save or sync {0} to keep them.".format(
+           u"in {3:.0f} s.{4}\n\n{5}".format(
                doc.Title, made, len(failed), time.time() - started,
                u"\n\nFirst problem: {0}: {1}".format(failed[0]["name"], failed[0]["result"])
-               if failed else u""))
+               if failed else u"", persistence))
     script.exit()
 
 # 3b. Several models.

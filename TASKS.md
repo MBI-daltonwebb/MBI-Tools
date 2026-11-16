@@ -40,6 +40,9 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - Archive back to local for closeout
 
 ## Done
+- 2026-11-16 · Model Setup: standard discipline link worksets, omit host discipline, move matching links (D44)
+- 2026-11-16 · Forma Deploy: allow `######` project numbers and spaces in project names (D42)
+- 2026-11-16 · Deploy/Create Models: ET combined/split choices and MP deployment options (D41)
 - 2026-11-13 · Shared Parameters button (new Model Setup tab): shared param file → setup → open model, folder or Forma models (D32, D33)
 - 2026-11-13 · Upgrade Files button: local templates/models to this Revit version (D31)
 - 2026-11-13 · HOWTO.md: one user guide for every button

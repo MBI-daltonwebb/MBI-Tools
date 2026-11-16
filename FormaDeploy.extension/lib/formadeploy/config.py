@@ -20,19 +20,26 @@ NAME_TEMPLATE_BUILDING = "PN{pn}_{name}_{bldg}_{year}_{disc}"
 BUILDING_MAX_LENGTH = 20
 
 # Discipline codes. The last one of these in a file name is the matching key.
-DISCIPLINES = ("ARCH", "ELECT", "INTR", "MECH", "PLUM", "STRU", "FIRE", "TELE", "SITE")
+DISCIPLINES = ("ARCH", "ELECT", "INTR", "MECH", "PLUM", "STRU", "FIRE", "TELE", "SITE",
+               "GEN", "MP", "ET")
+
+# Combined models satisfy both component disciplines for matching and duplicate
+# checks, while remaining one model with their combined code/workset.
+DISCIPLINE_COMPONENTS = {"MP": ("MECH", "PLUM"), "ET": ("ELECT", "TELE")}
 
 # Other spellings found in old file names, mapped to a code above.
 DISCIPLINE_ALIASES = {
     "ARCHITECTURAL": "ARCH",
     "ELEC": "ELECT",
     "ELECTRICAL": "ELECT",
+    "FP": "FIRE",
     "INT": "INTR",  # old code, so existing ..._INT models still match
     "INTERIORS": "INTR",
     "MECHANICAL": "MECH",
     "PLUM": "PLUM",
     "PLUMB": "PLUM",
     "PLUMBING": "PLUM",
+    "STRUC": "STRU",
     "STRUCTURAL": "STRU",
     "FIRE PROTECTION": "FIRE",
     "TELECOM": "TELE",
@@ -45,15 +52,26 @@ DISCIPLINE_ALIASES = {
     "P": "PLUM",
     "S": "STRU",
     "F": "FIRE",
+    "G": "GEN",
     "T": "TELE",
 }
 
 # --- Worksets (Create Models / Link Models) --------------------------------
-# New models from templates: levels/grids workset, and the default workset is
-# the model's own discipline code (e.g. "MECH"). Each linked model goes on
-# LINK_<DISC> (e.g. "LINK_ARCH").
+# Preferred link worksets used by all models. A model doesn't get the link
+# workset for its own discipline. Other, nonstandard codes keep the old fallback.
 LEVELS_GRIDS_WORKSET = "Shared Levels and Grids"
 LINK_WORKSET_PREFIX = "LINK_"
+PREFERRED_LINK_WORKSETS = (
+    ("ARCH", "Link_Architecture"),
+    ("ELECT", "Link_Electrical"),
+    ("FIRE", "Link_Fire"),
+    ("INTR", "Link_Interiors"),
+    ("MECH", "Link_Mechanical"),
+    ("PLUM", "Link_Plumbing"),
+    ("STRU", "Link_Structural"),
+    ("TELE", "Link_Telecom"),
+)
+PREFERRED_LINK_WORKSET_BY_DISC = dict(PREFERRED_LINK_WORKSETS)
 
 # --- Upload behaviour ------------------------------------------------------
 # Turn on cloud worksharing for models that aren't workshared yet.

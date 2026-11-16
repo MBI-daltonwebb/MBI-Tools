@@ -12,13 +12,20 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Resume Job after a stopped run doesn't re-upload
 - [ ] Multi-building: models go to the right building folder; cross-building links relink
 - [ ] One-letter names: `..._2024_A` models are read; "One letter" gives `..._2025_A` cloud names
-- [ ] SITE: Deploy recognizes `..._2025_SITE`; Create Models makes SITE and LINK_SITE worksets; SITE stays full in one-letter naming
+- [ ] SITE: Deploy recognizes `..._2025_SITE`; Create Models makes SITE and preferred link worksets; SITE stays full in one-letter naming
+- [ ] General: Deploy recognizes `..._2025_GEN` and `..._2025_G`; Create Models makes GEN and preferred link worksets
+- [ ] Fire Protection: Deploy reads both `..._2025_FP` and `..._2025_F` as FIRE
+- [ ] MP template: choose combined `_MP` or separate `_MECH` and `_PLUM` outputs; combined overlaps with separate MECH/PLUM are blocked
+- [ ] ET template: choose combined `_ET` or separate `_ELECT` and `_TELE` outputs; combined overlaps with separate ELECT/TELE are blocked
+- [ ] Deploy: MP prompt offers combined, MECH only, PLUM only, or separate MECH + PLUM; ET prompt offers combined or separate ELECT + TELE
+- [ ] Deploy: non-standard source files ending `-YEAR-A`, `-YEAR-MP`, `-YEAR-G`, or `-YEAR-ET` are accepted; links are matched by exact source path
+- [ ] Deploy / Create Models: literal project number `######` and project names with spaces produce correctly named local/cloud models
 - [ ] Multi-building: one model ticked for two buildings uploads twice; each copy links its own building
 - [ ] pyRevit `TemplateListItem` pre-ticking works in the building picker
 - [ ] Deploy model picker: unticked models aren't uploaded; links to them stay local
 - [ ] Create Models: template → workshared central with the right worksets (default workset = discipline); no worksets remain checked out after creation
 - [ ] Create Models: enabling worksharing after the first save, then saving as central, works
-- [ ] Create Models / Link Models: links land on their LINK_<DISC> worksets
+- [ ] Create Models / Link Models: preferred link worksets are created except the host's discipline, and links use the matching preferred workset
 - [ ] Button icons show on the light and dark ribbon (`icon.png` / `icon.dark.png`)
 - [ ] Link Models (cloud): links are added as Overlay and placed origin-to-origin; sync works
 - [ ] Link Models (shared coordinates): what happens when the models don't share coordinates
@@ -33,12 +40,14 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Upgrade Files: the icon shows on the light and dark ribbon
 
 ## Open checks (Model Setup / Shared Parameters): unverified until tested in Revit
+- [ ] Linked Model Worksets: creates the preferred eight named worksets except the host discipline; moves all recognized link instances except same-discipline links; `STRUC` maps to Structural; unrecognized links stay put; changes sync and relinquish
 - [ ] The Model Setup tab and button load (IronPython); the icon shows on the light and dark ribbon
 - [ ] Standards Audit still works after its model picking moved to `modelaudit/picker.py`
 - [ ] The shared parameter file lists every parameter (Revit's UTF-16 file); Revit's own shared parameter file setting is put back afterwards
 - [ ] Category list: the usual categories are there; annotation ones are marked
 - [ ] Group list: names read right; "Other" works; the parameter lands in the chosen group
 - [ ] Open model: new parameters are added with the right categories and instance/type; changes are synced/saved and relinquished (other pending document changes are included)
+- [ ] New Yes/No parameters: all selected-category instances or types are explicitly set to No; existing parameters and values remain unchanged
 - [ ] Parameter already there (same GUID) with fewer categories: missing ones added, existing kept, group unchanged
 - [ ] Same name, different GUID / project parameter: skipped and reported, model untouched
 - [ ] Instance vs type differs: skipped and reported
@@ -50,6 +59,16 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Model from another Revit version is skipped, not upgraded
 - [ ] Check only: report matches what Add does, nothing saved
 - [ ] Last setup is offered on the next run; a saved `.json` opens on another PC (shared parameter file path asked if missing)
+
+### 2026-11-16: Shared Parameters, open-model report
+- Result: the initial report confirmed all 14 parameters were added to Project1 and checked in
+  the model, but ended with "Nothing is saved yet: save or sync Project1 to keep them." After the
+  fix, the user confirmed the open-model run worked.
+- Cause: the open-model path still exited without saving/syncing, contrary to D35.
+- Fix: it now saves, or syncs and relinquishes for workshared models; any persistence problem
+  appears in the final report.
+- Next: verify by closing and reopening the model (and check Forma version history for cloud
+  models).
 
 ## Open checks (Model Audit): unverified until tested in Revit
 - [ ] Both buttons load (IronPython): Standards Audit and Build Dashboard appear on the Model Audit tab

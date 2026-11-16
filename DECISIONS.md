@@ -66,7 +66,7 @@ outside links, and links to them stay as they are.
 **D21 · 2026-11-10 · Templates are a starting point only, never deployed.** Create Models makes a
 workshared central `.rvt` from each team template (teams pre-fill templates with families).
 Worksets: Shared Levels and Grids, the discipline code as the default workset, and LINK_<DISC>
-for every other discipline; links go on their LINK_ workset (Link Models too).
+for every other discipline; links go on their LINK_ workset (Link Models too). Replaced by D44.
 
 **D22 · 2026-11-11 · Plumbing code is PLUM (was PLUMB).** Replaces D17's PLUMB. Changed at work in
 `config.py`; old `PLUMB` and `PLUMBING` names still read as PLUM.
@@ -174,9 +174,49 @@ A newly created local central is saved as central and ownership relinquished (th
 separate central to sync to). Sync/relinquish failures are reported, never hidden by a local
 save. Replaces D33's unsaved open-model exception.
 
-**D36 · 2026-11-16 · SITE is a standard discipline code.** Deploy and Create Models recognize
+**D37 · 2026-11-16 · SITE is a standard discipline code.** Deploy and Create Models recognize
 and generate names ending in `_SITE`; its workset is `SITE` and links to it use `LINK_SITE`.
 Even when one-letter naming is selected, SITE stays spelled out because `S` is already STRU.
+
+**D38 · 2026-11-16 · GEN is standard; Fire Protection accepts FP as an alias.** Deploy and
+Create Models use `GEN` / `G` for General and retain `FIRE` as the standard Fire Protection
+code, accepting `FP` as an alternate full code and `F` as its one-letter code.
+
+**D39 · 2026-11-16 · An MP template can produce a combined or split set.** Create Models asks
+whether to create one `_MP` model (representing MECH and PLUM) or separate `_MECH` and `_PLUM`
+models from the same template. A combined MP model overlaps with either separate discipline
+and cannot be deployed together with one in the same building.
+
+**D40 · 2026-11-16 · Deploy accepts template-style source file suffixes.** A non-standard source
+name ending `-YEAR-DISC` (e.g. `MBI Project Template-2023-A.rvt`) is accepted when the final
+discipline code is recognized. Links from these files are matched by exact source path, not by
+inferred project identity.
+
+**D41 · 2026-11-16 · ET combines Electrical and Telecom; combined templates can be split.**
+ET represents ELECT and TELE. Create Models and Deploy Models ask whether to retain one ET model
+or create separate ELECT and TELE models. For MP deployment, the user can choose combined MP,
+MECH only, PLUM only, or both separate models. Links to a source split into both outputs can be
+ambiguous and are reported rather than guessed.
+
+**D42 · 2026-11-16 · Missing project numbers use `######`; project names may contain spaces.**
+Naming validation accepts the literal six-hash placeholder when no project number is available.
+Spaces are allowed inside project names; underscores remain the field separator.
+
+**D43 · 2026-11-16 · Linked Model Worksets organizes links in the open workshared model.**
+It creates missing `LINK_<DISC>` worksets and moves every `RevitLinkInstance` whose linked
+model name identifies a discipline onto that workset. Discipline recognition uses the shared
+model naming rules; unrecognized names are reported and left unchanged. Changes are saved or
+synced and relinquished per D35. Replaced by D44.
+
+**D44 · 2026-11-16 · Preferred discipline link worksets are standardized across all models.**
+The eight worksets are `Link_Architecture`, `Link_Electrical`, `Link_Fire`, `Link_Interiors`,
+`Link_Mechanical`, `Link_Plumbing`, `Link_Structural`, and `Link_Telecom`. Create Models adds
+all eight except the model's own discipline (MP omits Mechanical and Plumbing; ET omits
+Electrical and Telecom). Linked Model Worksets creates missing preferred worksets on the open
+workshared model and moves recognized link instances, except links of the host's own
+discipline. Link Models assigns links using the same names. `STRUC` is a recognized alias for
+`STRU`. Other codes without a preferred workset retain the legacy `LINK_<DISC>` fallback.
+Changes are saved or synced and relinquished per D35. Replaces D21's workset policy and D43.
 
 ## Repo and workflow
 

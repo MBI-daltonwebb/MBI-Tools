@@ -135,6 +135,8 @@ def _run(app, targets, setup, definitions, check_only, log, comment, progress, c
                 line = spplan.describe_action(a, lambda c: label(c) or c.replace(u"OST_", u""))
                 if a.get("result"):
                     line += u" -> " + a["result"]
+                if "initialized" in a:
+                    line += u" (set to No on {0} element(s))".format(a["initialized"])
                 if a.get("group_note"):
                     line += u" (group: {0})".format(a["group_note"])
                 (log.warn if a["action"] == spplan.SKIP or

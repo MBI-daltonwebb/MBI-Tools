@@ -5,7 +5,7 @@ yet, place it origin-to-origin or by shared coordinates, then sync/save.
 
 Planning is in linkplan (pure). Models are linkplan dicts: "id", "label",
 "path" (local) or "cloud" (cloud), "workshared" for local models, and "disc"
-so each link lands on its LINK_<DISC> workset (created if missing).
+so each link lands on its preferred discipline workset (created if missing).
 """
 from Autodesk.Revit.DB import (AttachmentType, BuiltInParameter, ElementId,
                                FilteredElementCollector, FilteredWorksetCollector,
@@ -13,7 +13,7 @@ from Autodesk.Revit.DB import (AttachmentType, BuiltInParameter, ElementId,
                                RevitLinkOptions, RevitLinkType, SubTransaction, Transaction,
                                WorksetConfiguration, WorksetKind)
 
-from . import creator, linkplan, relink, revit_utils
+from . import config, creator, linkplan, naming, relink, revit_utils
 
 ORIGIN = "Origin to origin"
 SHARED = "Shared coordinates"
@@ -76,11 +76,15 @@ def _link_one(doc, target, placement, region):
 
 
 def _workset_ids(doc, targets, log):
-    """{disc: WorksetId of LINK_<DISC>} in a workshared doc, creating missing ones."""
+    """Preferred link worksets, excluding the host discipline, plus legacy codes."""
     if not doc.IsWorkshared:
         return {}
-    discs = sorted(set(t["disc"] for t in targets if t.get("disc")))
-    names = [linkplan.link_workset(d) for d in discs]
+    host_disc = naming.discipline_of(doc.Title)
+    own = set(config.DISCIPLINE_COMPONENTS.get(host_disc, (host_disc,)))
+    discs = sorted(set(t["disc"] for t in targets if t.get("disc") and t["disc"] not in own))
+    preferred = [disc for disc, _ in config.PREFERRED_LINK_WORKSETS if disc not in own]
+    legacy = [disc for disc in discs if disc not in config.PREFERRED_LINK_WORKSET_BY_DISC]
+    names = [linkplan.link_workset(d) for d in preferred + legacy]
     try:
         made = creator.ensure_worksets(doc, names)
         if made:
@@ -90,12 +94,12 @@ def _workset_ids(doc, targets, log):
     by_name = dict((ws.Name, ws.Id) for ws in
                    FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset))
     return dict((d, by_name[linkplan.link_workset(d)]) for d in discs
-                if linkplan.link_workset(d) in by_name)
+                if d not in own and linkplan.link_workset(d) in by_name)
 
 
 def link_into(doc, targets, placement, region, log):
     """Add the target models to doc in one transaction. Returns (added, failed) labels.
-    In a workshared model each link goes on its LINK_<DISC> workset."""
+    In a workshared model each link goes on its preferred discipline workset."""
     added, failed = [], []
     ws_ids = _workset_ids(doc, targets, log)
     table = doc.GetWorksetTable() if ws_ids else None
@@ -107,8 +111,8 @@ def link_into(doc, targets, placement, region, log):
             st = SubTransaction(doc)
             st.Start()
             try:
-                if table and target.get("disc") in ws_ids:
-                    table.SetActiveWorksetId(ws_ids[target["disc"]])
+                if table:
+                    table.SetActiveWorksetId(ws_ids.get(target.get("disc"), original_ws))
                 _link_one(doc, target, placement, region)
                 st.Commit()
                 added.append(target["label"])

@@ -80,7 +80,7 @@ def build_models(audited, new_pn, new_name, new_year, app_version=None, building
     Returns (models, blocking, warnings). Don't run if blocking isn't empty.
     """
     models, blocking, warnings = [], [], []
-    by_key = {}
+    by_key, by_component = {}, {}
     host_ver = _version_int(app_version)
     known = list(buildings or []) + [a["bldg"] for a in audited if a.get("bldg")]
 
@@ -88,10 +88,20 @@ def build_models(audited, new_pn, new_name, new_year, app_version=None, building
         fname = ntpath.basename(a["path"])
         parsed = naming.parse(a["path"], known)
         if parsed is None:
-            blocking.append("{0}: name isn't PN######_NAME[_BLDG]_YEAR_DISC with a known "
-                            "discipline ({1}).".format(fname, ", ".join(config.DISCIPLINES)))
-            continue
-        if parsed.junk:
+            disc = naming.discipline_suffix(a["path"])
+            if disc is None:
+                blocking.append("{0}: name isn't PN######_NAME[_BLDG]_YEAR_DISC with a known "
+                                "discipline ({1}).".format(fname, ", ".join(config.DISCIPLINES)))
+                continue
+            old_pn, old_bldg = None, ""
+            source_bldg = ""
+            warnings.append(
+                "{0}: non-standard source name; links are matched by exact path.".format(fname))
+        else:
+            disc = parsed.disc
+            old_pn, old_bldg = parsed.pn, parsed.bldg
+            source_bldg = parsed.bldg
+        if parsed is not None and parsed.junk:
             warnings.append("{0}: ignoring suffix '{1}'.".format(fname, "_".join(parsed.junk)))
 
         src_ver = _version_int(a.get("version"))
@@ -103,39 +113,65 @@ def build_models(audited, new_pn, new_name, new_year, app_version=None, building
                 warnings.append("{0} will be upgraded from Revit {1} to {2}.".format(
                     fname, src_ver, host_ver))
 
-        bldg = naming.clean_building(a["bldg"] if "bldg" in a else parsed.bldg)
-        try:
-            new_model_name = naming.build_name(new_pn, new_name, new_year, parsed.disc, bldg,
-                                               letter=letters)
-        except naming.InvalidNameError as ex:
-            blocking.append("{0}: {1}".format(fname, ex))
+        bldg = naming.clean_building(a["bldg"] if "bldg" in a else source_bldg)
+        deploy_discs = a.get("deploy_discs", [disc])
+        if not isinstance(deploy_discs, (list, tuple)) or not deploy_discs:
+            blocking.append("{0}: deployment discipline choice is invalid.".format(fname))
             continue
+        allowed_discs = set([disc] + list(config.DISCIPLINE_COMPONENTS.get(disc, ())))
+        if any(output_disc not in allowed_discs for output_disc in deploy_discs):
+            blocking.append("{0}: deployment discipline choice doesn't match {1}.".format(
+                fname, disc))
+            continue
+        if len(set(deploy_discs)) != len(deploy_discs):
+            blocking.append("{0}: deployment discipline choice contains duplicates.".format(fname))
+            continue
+        if len(deploy_discs) > 1:
+            warnings.append("{0}: split into {1}; links to this source may be ambiguous and "
+                            "remain unchanged.".format(fname, ", ".join(deploy_discs)))
 
-        key = naming.model_key(bldg, parsed.disc)
-        entry = {
-            "key": key,
-            "disc": parsed.disc,
-            "bldg": bldg,
-            "source_path": a["path"],
-            "old_name": naming.base_name(a["path"]),
-            "old_pn": parsed.pn,
-            "old_bldg": parsed.bldg,
-            "new_pn": new_pn,
-            "new_name": new_model_name,
-            "source_version": a.get("version"),
-            "workshared": bool(a.get("workshared")),
-            "links": [{"path": p} for p in a.get("links", [])],
-            "status": PENDING,
-            "cloud": None,
-            "error": None,
-        }
-        by_key.setdefault(key, []).append(fname)
-        models.append(entry)
+        for output_disc in deploy_discs:
+            try:
+                new_model_name = naming.build_name(new_pn, new_name, new_year, output_disc, bldg,
+                                                   letter=letters)
+            except naming.InvalidNameError as ex:
+                blocking.append("{0}: {1}".format(fname, ex))
+                continue
+
+            key = naming.model_key(bldg, output_disc)
+            entry = {
+                "key": key,
+                "disc": output_disc,
+                "source_disc": disc,
+                "bldg": bldg,
+                "source_path": a["path"],
+                "old_name": naming.base_name(a["path"]),
+                "old_pn": old_pn,
+                "old_bldg": old_bldg,
+                "new_pn": new_pn,
+                "new_name": new_model_name,
+                "source_version": a.get("version"),
+                "workshared": bool(a.get("workshared")),
+                "links": [{"path": p} for p in a.get("links", [])],
+                "status": PENDING,
+                "cloud": None,
+                "error": None,
+            }
+            by_key.setdefault(key, []).append(fname)
+            for component in config.DISCIPLINE_COMPONENTS.get(output_disc, (output_disc,)):
+                by_component.setdefault((bldg, component), []).append((output_disc, fname))
+            models.append(entry)
 
     for key in sorted(by_key):
         if len(by_key[key]) > 1:
             blocking.append("More than one {0} model: {1}. Keep one per discipline per "
                             "building.".format(key, ", ".join(by_key[key])))
+
+    for (bldg, component), entries in sorted(by_component.items()):
+        if len(set(disc for disc, _ in entries)) > 1:
+            names = ", ".join(fname for _, fname in entries)
+            blocking.append("Overlapping models for {0} in building '{1}': {2}.".format(
+                component, bldg or "(none)", names))
 
     with_bldg = [m for m in models if m["bldg"]]
     if with_bldg and len(with_bldg) != len(models):
@@ -159,9 +195,12 @@ def build_models(audited, new_pn, new_name, new_year, app_version=None, building
     return models, blocking, warnings
 
 
-def _identity(path, buildings):
+def _identities(path, buildings):
     parsed = naming.parse(path, buildings)
-    return (parsed.pn, parsed.name.upper(), parsed.bldg, parsed.disc) if parsed else None
+    if parsed is None:
+        return set()
+    components = config.DISCIPLINE_COMPONENTS.get(parsed.disc, (parsed.disc,))
+    return set((parsed.pn, parsed.name.upper(), parsed.bldg, disc) for disc in components)
 
 
 def outside_links(audited, exists=os.path.isfile, skip=()):
@@ -177,8 +216,9 @@ def outside_links(audited, exists=os.path.isfile, skip=()):
     known = [a.get("bldg") for a in audited if a.get("bldg")]
     have_paths = set(_norm(a["path"]) for a in audited) | set(_norm(p) for p in skip)
     have_names = set(naming.base_name(p).lower() for p in [a["path"] for a in audited] + list(skip))
-    have_ids = set(i for i in (_identity(p, known) for p in [a["path"] for a in audited] + list(skip))
-                   if i)
+    have_ids = set()
+    for path in [a["path"] for a in audited] + list(skip):
+        have_ids.update(_identities(path, known))
     found, missing, seen = [], [], set()
     for a in audited:
         for link in a.get("links", []):
@@ -188,8 +228,7 @@ def outside_links(audited, exists=os.path.isfile, skip=()):
             seen.add(n)
             if naming.base_name(link).lower() in have_names:
                 continue
-            ident = _identity(link, known)
-            if ident and ident in have_ids:
+            if _identities(link, known) & have_ids:
                 continue
             (found if exists(link) else missing).append(link)
     return found, missing
@@ -224,8 +263,11 @@ def match_link(models, link_path, host=None):
     if parsed is None:
         return None
     hits = []
+    link_components = set(config.DISCIPLINE_COMPONENTS.get(parsed.disc, (parsed.disc,)))
     for m in models:
-        if m.get("disc", m["key"]) != parsed.disc:
+        model_disc = m.get("disc", m["key"])
+        model_components = set(config.DISCIPLINE_COMPONENTS.get(model_disc, (model_disc,)))
+        if not (model_components & link_components):
             continue
         old = (m.get("old_pn"), m.get("old_bldg", ""))
         new = (m.get("new_pn"), m.get("bldg", ""))

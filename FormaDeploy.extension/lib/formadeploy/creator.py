@@ -5,7 +5,7 @@ Templates can't be workshared, so each template becomes a new .rvt:
   1. new project from the template, saved to the target path
   2. worksharing on: levels/grids workset + default workset named after the
      discipline (e.g. "MECH")
-  3. a LINK_<DISC> workset for every other discipline in the set
+  3. preferred link worksets for all other disciplines
   4. saved as central, ownership relinquished, closed
 """
 from Autodesk.Revit.DB import (SaveAsOptions, Transaction, Workset, WorksetTable,
