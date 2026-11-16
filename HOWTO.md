@@ -216,6 +216,12 @@ Dashboard on that folder with all the runs ticked. In the dashboard, the **Build
 **Discipline** pickers show one building's models or one discipline across all buildings
 (read from the model names).
 
+The **Baseline** can be **None** to just compare the models with each other. **Export findings**
+(top right) downloads a Markdown report on the ticked models: an overview per inventory
+(what's in every model, some, one; across disciplines and buildings; against the baseline),
+clean-up candidates from the names, and the details. It's made for review or for Copilot;
+see [Model Audit's how-to](ModelAudit.extension/HOWTO.md#export-findings).
+
 ---
 
 ## 6. Model Setup tab

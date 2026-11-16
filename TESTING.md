@@ -53,6 +53,7 @@ what was run, what happened, the exact error text, and what to try next.
 ## Open checks (Model Audit): unverified until tested in Revit
 - [ ] Both buttons load (IronPython): Standards Audit and Build Dashboard appear on the Model Audit tab
 - [ ] Dashboard Building / Discipline pickers: right buildings and disciplines from real project model names
+- [ ] Dashboard Export findings: downloads from a dashboard opened from disk in the work browser (Edge/Chrome); counts look right on a real project; Copilot accepts the .md
 - [ ] `formadeploy` imports from Model Audit (shared.py path fallback)
 - [ ] Local folder run of Template Review: counts in `run_manifest.csv` match the last Dynamo run
 - [ ] Closed user worksets (`CLOSE_WORKSETS`): counts match a run with it set to False

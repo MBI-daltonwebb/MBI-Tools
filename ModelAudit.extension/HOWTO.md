@@ -80,17 +80,22 @@ again later, or email it: it has everything inside it.
 
 **At the top**
 - **Inventory**: which list to look at (e.g. *Line Styles*, *View Templates*).
-- **Template baseline**: the model everything else is compared against. Pick your firm
-  template here.
+- **Baseline**: the model everything else is compared against, usually your firm template.
+  It starts on the first template (`.rte`) in the dashboard, or on **None** if there isn't
+  one. **None** compares the models with each other: a setting counts as different when it
+  isn't the most common value among the models that have the record (a tie counts as
+  different for every model in it).
 - **Find an item**: search names and settings.
 - **Building / Discipline**: show only one building's models, one discipline's, or both
   (e.g. Building C, or MECH across every building). Read from the model names
   (`PN######_NAME[_BUILDING]_YEAR_DISC`). A building is recognised when a project's models
   share a name and differ by the part before the year (`RIVERSIDE_A`, `RIVERSIDE_B`).
   Only shown when there's more than one building or discipline to pick from.
-- **Models in comparison**: tick or untick models. The baseline is always included.
+- **Models in comparison**: tick or untick models. The baseline, if any, is always included.
   Hover a model to see its building and discipline, whether it's local or cloud, and which
   run it came from.
+- **Export findings** (top right): downloads a report on the baseline and the ticked
+  models. See [Export findings](#export-findings) below.
 
 **The middle panels**
 - **Inventory size**: how many records each list has. Click a bar to open that list.
@@ -99,15 +104,16 @@ again later, or email it: it has everything inside it.
 **Record comparison (the bottom table)**
 Each row is one record (e.g. one line style), matched across models by its name. Its status is:
 
-| Status | Meaning |
-|---|---|
-| Matches baseline | Present in every model, with the same settings as the baseline |
-| Differs from baseline | Present, but at least one setting is different |
-| Missing in model | The baseline has it; at least one of the other models doesn't |
-| Not in baseline | Some models have it; the baseline doesn't |
+| With a baseline | Without one | Meaning |
+|---|---|---|
+| Matches baseline | Same in all models | In every model, with the same settings |
+| Differs from baseline | Settings differ | In every model, but at least one setting is different |
+| Missing in model | Not in every model | At least one model doesn't have it (with a baseline: the baseline does) |
+| Not in baseline | | Some models have it; the baseline doesn't |
 
 - Click **Show fields** on a row to see every setting side by side. Green = same as the
-  baseline, amber = different, *Not in model* = missing.
+  baseline (or the most common value), amber = different, *Not in model* = missing.
+  The "(n differing)" count only counts models that have the record.
 - Tick **Differences only** to hide everything that matches.
 - `(x2)` after a value means that record appears twice in that model.
 - Only the first 250 rows are shown; use search or *Differences only* to narrow it down.
@@ -119,6 +125,56 @@ Each row is one record (e.g. one line style), matched across models by its name.
   **Unidentified record**.
 - If two models have the same name (e.g. a local copy and the cloud model), they're shown as
   `Name [Local]` and `Name [Cloud]`.
+
+### Export findings
+
+Click **Export findings** (top right of the dashboard) to download
+`model_audit_findings_<date>_<time>.md`. It covers the baseline (or none) and the models
+ticked right now, so pick a building or discipline first to report on just that. The search
+box and *Differences only* don't change it. It's a Markdown text file: open it in any text
+editor, or give it to Copilot to review (see the prompt below). Ask IT first if you're not
+sure model data may go to Copilot.
+
+What's in it, top to bottom:
+
+| Section | What it shows, per inventory (one row per CSV) |
+|---|---|
+| 1. Overview by inventory | **Records**: distinct records across the models. **In every model**, split into *same settings* and *settings differ*. **In some models**: 2 or more, not all. **In one model only**. The last three add up to Records. |
+| 2. Across disciplines | **In every discipline**: at least one model of each discipline has it (and how many of those have *settings differ*). **In some disciplines**: more than one, not all. **ARCH only**, **MECH only**...: no other discipline's models have it. **Not in any discipline's models**: only in models with no discipline in the name (e.g. the template). |
+| 3. Across buildings | The same, by building (A only, B only...). |
+| 4. Against the baseline | Counts of Matches / Differs / Missing in model / Not in baseline. Only when there's a baseline. |
+| 5. Models in this report | Each model's short label (`C/MECH`, `Baseline`) and full name. |
+| 6. Clean-up candidates | Records whose **names** suggest a clean-up (below). Check each in the model first. |
+| 7. Details by inventory | Every record that isn't the same everywhere: status, which models have it, and each differing setting with its values and which models have each value. Up to 300 per inventory. |
+
+Sections 2 and 3 need at least two disciplines (buildings) among the ticked models; models
+without one in their name are left out of those counts.
+
+Clean-up checks (section 6). Names are only compared with records of the same kind, e.g.
+types of the same family:
+
+| Check | Flags |
+|---|---|
+| Same settings, different name | In one model, records of the same kind that draw the same: e.g. `A-Detail-Fine = <Thin Lines>` (both black, weight 1, solid). Compared: line styles (colour, weight, pattern), line patterns (segments), text and dimension types and materials (every exported setting), view filters (categories and rules), project parameters (same shared GUID). Not checked: fill patterns, view templates, object styles, families, schedules, because the audit doesn't export enough of their settings to tell. Revit's own `<...>` line styles are listed for context but never on their own. One row per set of names, with the models that have that set. |
+| Same name, different capitals or spaces | `A-Dash Dot` next to `A-Dash dot`. The spelling in fewer models is listed. |
+| Copy | `Copy of ...`, `... Copy` |
+| Numbered duplicate | Another record's name plus a number: `Diagonal up 2` when `Diagonal up` exists |
+| Default or placeholder name | Names Revit makes up: `Line Style 1`, `New Material` |
+| Imported | `Imported`, `.dwg` or `ACAD` in the name |
+| In-place family | A family modelled in place |
+| More than once in one model | The same record appears twice or more in one model |
+
+**A prompt for Copilot** (attach the .md file):
+
+> This is a Revit standards audit of our models. Using sections 1 to 3, summarise where the
+> models agree and where they don't, by discipline and by building. Then list the clean-up
+> work in priority order: things that affect printed drawings first (line styles, object
+> styles, text and dimension types, view templates), then duplicates and junk names from
+> section 6. For each item say which models to change and what to change it to. Don't
+> suggest deleting anything that section 7 shows is in most models.
+
+There's a sample in `examples/model_audit_4_buildings/` (`findings_vs_template.md` and
+`findings_no_baseline.md`).
 
 ---
 

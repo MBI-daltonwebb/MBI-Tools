@@ -61,6 +61,19 @@
       font: inherit;
     }
     input[type="search"] { min-width: min(320px, 80vw); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .export-button {
+      min-height: 38px;
+      padding: 8px 16px;
+      border: 1px solid #a7d8d6;
+      border-radius: 7px;
+      background: var(--teal);
+      color: white;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .export-button:hover { background: #066a6e; }
     .group-filters { margin-top: 12px; }
     .group-filters[hidden] { display: none; }
     .group-filters select { min-width: 140px; }
@@ -147,17 +160,21 @@
 </head>
 <body>
   <header>
-    <div class="eyebrow">Revit model audit</div>
-    <h1>Model standards comparison</h1>
-    <p id="subtitle"></p>
+    <div>
+      <div class="eyebrow">Revit model audit</div>
+      <h1>Model standards comparison</h1>
+      <p id="subtitle"></p>
+    </div>
+    <button id="export" class="export-button" type="button"
+      title="Download a findings report (Markdown) for the baseline and the models ticked below">Export findings</button>
   </header>
   <main>
     <section class="toolbar" aria-label="Dashboard filters">
       <div class="toolbar-top">
         <label class="control" for="category">Inventory</label>
         <select id="category" aria-label="Choose inventory"></select>
-        <label class="control" for="baseline">Template baseline</label>
-        <select id="baseline" aria-label="Choose baseline model"></select>
+        <label class="control" for="baseline">Baseline</label>
+        <select id="baseline" aria-label="Choose a baseline model, or none"></select>
         <label class="control" for="search">Find an item</label>
         <input id="search" type="search" placeholder="Search names, categories, or settings" aria-label="Search inventory items">
       </div>
@@ -225,7 +242,10 @@
     const differencesOnly = document.getElementById("differences-only");
     const modelRoot = document.getElementById("models");
     let activeCategory = DATA.categories[0]?.id || "";
-    let baselineName = DATA.models[0]?.name || "";
+    // Baseline: the first template (.rte) if there is one, else none. With no baseline,
+    // models are compared with each other: a setting "differs" when it isn't the most
+    // common value among the selected models that have the record.
+    let baselineName = DATA.models.find(model => model.template)?.name || "";
     const checkedModels = new Set(DATA.models.map(model => model.name));
 
     function node(tag, text, className) {
@@ -264,15 +284,19 @@
       });
       baselineSelect.addEventListener("change", () => {
         baselineName = baselineSelect.value;
-        checkedModels.add(baselineName);
+        if (baselineName) checkedModels.add(baselineName);
         renderModelCheckboxes();
         render();
       });
       searchInput.addEventListener("input", renderDetails);
       differencesOnly.addEventListener("change", renderDetails);
+      document.getElementById("export").addEventListener("click", exportFindings);
     }
     function renderBaselineOptions() {
       baselineSelect.replaceChildren();
+      const none = node("option", "None (compare models with each other)");
+      none.value = "";
+      baselineSelect.appendChild(none);
       for (const model of DATA.models) {
         const option = node("option", model.name);
         option.value = model.name;
@@ -310,7 +334,7 @@
         if (Object.entries(groupSelects).every(([field, select]) =>
             !select.value || model[field] === select.value)) checkedModels.add(model.name);
       }
-      checkedModels.add(baselineName);
+      if (baselineName) checkedModels.add(baselineName);
       renderModelCheckboxes();
       render();
     }
@@ -385,7 +409,7 @@
       body.replaceChildren();
       const headRow = document.createElement("tr");
       makeCell(headRow, "Inventory", true);
-      for (const model of models) makeCell(headRow, model === models[0] ? `${model.name} (baseline)` : model.name, true);
+      for (const model of models) makeCell(headRow, model.name === baselineName ? `${model.name} (baseline)` : model.name, true);
       head.appendChild(headRow);
       for (const category of DATA.categories) {
         const row = document.createElement("tr");
@@ -414,16 +438,51 @@
       if (!records.length) return null;
       return [...new Set(records.map(record => record.values[column]))].sort();
     }
-    function fieldDiffers(item, modelName, column) {
-      if (!modelRecords(item, modelName).length) return true;
-      return JSON.stringify(fieldValues(item, baselineName, column)) !==
-        JSON.stringify(fieldValues(item, modelName, column));
+    function valueKey(item, modelName, column) {
+      const values = fieldValues(item, modelName, column);
+      return values ? JSON.stringify(values) : null;
     }
-    function itemDiffers(item, models) {
-      return models.some(model => model.name !== baselineName &&
-        (!modelRecords(item, model.name).length ||
-          DATA.categories.find(category => category.id === activeCategory).columns.some(column =>
-            fieldDiffers(item, model.name, column))));
+    // What a model's setting is compared with: the baseline's value when the baseline has
+    // the record; otherwise the most common value among the given models that have it.
+    // A tie for most common means there's no reference, so every model counts as differing.
+    function referenceKey(item, column, models) {
+      if (baselineName && modelRecords(item, baselineName).length) return valueKey(item, baselineName, column);
+      const counts = new Map();
+      for (const model of models) {
+        const key = valueKey(item, model.name, column);
+        if (key !== null) counts.set(key, (counts.get(key) || 0) + 1);
+      }
+      let best = null, bestCount = 0, tie = false;
+      for (const [key, count] of counts) {
+        if (count > bestCount) { best = key; bestCount = count; tie = false; }
+        else if (count === bestCount) tie = true;
+      }
+      return tie ? null : best;
+    }
+    function fieldDiffers(item, modelName, column, models) {
+      const own = valueKey(item, modelName, column);
+      if (own === null) return true;
+      const reference = referenceKey(item, column, models);
+      return reference === null || own !== reference;
+    }
+    // Settings that differ among the models that have the record (missing models don't count).
+    function differingColumns(item, category, models) {
+      return category.columns.filter(column => models.some(model =>
+        modelRecords(item, model.name).length && fieldDiffers(item, model.name, column, models)));
+    }
+    const OK_STATUSES = new Set(["Matches baseline", "Same in all models", "Baseline", "Only model"]);
+    function recordStatus(item, category, models) {
+      const present = models.filter(model => modelRecords(item, model.name).length).length;
+      const differs = differingColumns(item, category, models).length > 0;
+      if (baselineName) {
+        if (models.length === 1) return "Baseline";
+        if (!modelRecords(item, baselineName).length) return "Not in baseline";
+        if (present < models.length) return "Missing in model";
+        return differs ? "Differs from baseline" : "Matches baseline";
+      }
+      if (models.length === 1) return "Only model";
+      if (present < models.length) return "Not in every model";
+      return differs ? "Settings differ" : "Same in all models";
     }
     function displayField(item, modelName, column) {
       const records = modelRecords(item, modelName);
@@ -457,16 +516,14 @@
             ? displayField(item, model.name, column)
             : "Not in baseline";
           const cell = makeCell(row, value, false);
-          if (model.name !== baselineName) {
-            if (!modelRecords(item, model.name).length) cell.className = "missing";
-            else cell.className = fieldDiffers(item, model.name, column) ? "diff" : "same";
-          }
+          if (!modelRecords(item, model.name).length) cell.className = "missing";
+          else if (model.name !== baselineName || !baselinePresent)
+            cell.className = fieldDiffers(item, model.name, column, models) ? "diff" : "same";
         }
-        const status = !baselinePresent || models.some(model =>
-          model.name !== baselineName && !modelRecords(item, model.name).length)
+        const status = models.some(model => !modelRecords(item, model.name).length)
           ? "Missing"
-          : models.some(model => model.name !== baselineName && fieldDiffers(item, model.name, column))
-            ? "Different" : "Matches";
+          : models.some(model => fieldDiffers(item, model.name, column, models))
+            ? "Different" : baselineName ? "Matches" : "Same";
         makeCell(row, status, false);
         tbody.appendChild(row);
       }
@@ -486,7 +543,9 @@
       body.replaceChildren();
       title.textContent = category ? `${category.label} record comparison` : "Record comparison";
       hint.textContent = category
-        ? `Baseline: ${baselineName}. Expand a record to compare each exported field.`
+        ? (baselineName
+          ? `Baseline: ${baselineName}. Expand a record to compare each exported field.`
+          : "No baseline: each setting is compared with the most common value among the selected models.")
         : "Select an inventory to compare its records.";
       if (!category || !models.length) {
         const row = document.createElement("tr");
@@ -506,7 +565,7 @@
       head.appendChild(headerRow);
       const filtered = category.items.filter(item =>
         models.some(model => modelRecords(item, model.name).length) &&
-          (!differencesOnly.checked || itemDiffers(item, models)) &&
+          (!differencesOnly.checked || !OK_STATUSES.has(recordStatus(item, category, models))) &&
           (!query || item.search.includes(query)));
       const shown = filtered.slice(0, 250);
       for (const item of shown) {
@@ -516,23 +575,18 @@
         const identityCell = makeCell(row, "", false);
         identityCell.className = "record-name";
         identityCell.appendChild(node("div", identity));
-        const compareButton = node("button", `Show fields (${category.columns.filter(column =>
-          models.some(model => model.name !== baselineName && fieldDiffers(item, model.name, column))).length} differing)`);
+        const differing = differingColumns(item, category, models).length;
+        const compareButton = node("button", `Show fields (${differing} differing)`);
         compareButton.type = "button";
         compareButton.setAttribute("aria-expanded", "false");
         identityCell.appendChild(compareButton);
-        const present = models.filter(model => modelRecords(item, model.name).length).length;
         for (const model of models) {
           makeCell(row, formatNumber(modelRecords(item, model.name).reduce((sum, record) => sum + record.count, 0)), false)
             .className = "record-count";
         }
         const statusCell = makeCell(row, "", false);
-        const baselinePresent = modelRecords(item, baselineName).length > 0;
-        const differs = itemDiffers(item, models);
-        const statusText = models.length === 1 ? "Baseline" :
-          !baselinePresent ? "Not in baseline" : present < models.length ? "Missing in model" :
-          differs ? "Differs from baseline" : "Matches baseline";
-        const badge = node("span", statusText, `record-status${differs || present < models.length ? " varies" : ""}`);
+        const statusText = recordStatus(item, category, models);
+        const badge = node("span", statusText, `record-status${OK_STATUSES.has(statusText) ? "" : " varies"}`);
         statusCell.appendChild(badge);
         body.appendChild(row);
         const expandedRow = document.createElement("tr");
@@ -547,8 +601,7 @@
           if (!details.hasChildNodes()) details.appendChild(renderFieldComparison(item, category, models));
           expandedRow.hidden = !expandedRow.hidden;
           compareButton.setAttribute("aria-expanded", String(!expandedRow.hidden));
-          compareButton.textContent = `${expandedRow.hidden ? "Show" : "Hide"} fields (${category.columns.filter(column =>
-            models.some(model => model.name !== baselineName && fieldDiffers(item, model.name, column))).length} differing)`;
+          compareButton.textContent = `${expandedRow.hidden ? "Show" : "Hide"} fields (${differing} differing)`;
         });
       }
       resultCount.textContent = `${formatNumber(filtered.length)} records${filtered.length > shown.length ? ` - showing first ${shown.length}` : ""}`;
@@ -558,6 +611,330 @@
         cell.colSpan = models.length + 2;
         body.appendChild(row);
       }
+    }
+    // ---- Export findings -------------------------------------------------------------
+    // A Markdown report on the models ticked now (and the baseline, if any), for people or
+    // an AI agent (e.g. Copilot) to review. Search and "Differences only" don't change it.
+    // The rules are written up in DECISIONS.md (D36) and HOWTO.md: keep them in step.
+    const CHECKS = {
+      sameSettings: "Same settings, different name",
+      variant: "Same name, different capitals or spaces",
+      copy: "Copy",
+      numbered: "Numbered duplicate",
+      placeholder: "Default or placeholder name",
+      imported: "Imported",
+      inPlace: "In-place family",
+      doubled: "More than once in one model",
+    };
+    const CHECK_ORDER = Object.values(CHECKS);
+    const PLACEHOLDER_NAME = /^(new\s+)?(line style|line pattern|fill pattern|pattern|material|filter|view template|schedule|text note|dimension style|family|type|parameter)(\s*\(?\d+\)?)?$/i;
+    const DETAIL_LIMIT = 300;
+    // "Same settings, different name": the settings that decide how a record looks, per
+    // inventory. Left out: inventories where the audit doesn't export enough to tell (fill
+    // patterns: no geometry; view templates: only type, scale, detail and filters; object
+    // styles: categories are Revit's; families, family types, schedules).
+    const SAME_SETTINGS_COLUMNS = {
+      line_styles: ["ColorRGB", "ProjectionWeight", "ProjectionPattern"],
+      line_patterns: ["Segments"],
+      text_note_types: null,       // null = every setting column
+      dimension_types: null,
+      materials: null,
+      view_filters: ["Categories", "FilterRulesText"],
+      project_parameters: ["SharedGUID"],
+    };
+
+    function mdCell(text) {
+      return String(text ?? "").replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+    }
+    function mdTable(headers, rows) {
+      if (!rows.length) return ["_None._", ""];
+      return [`| ${headers.map(mdCell).join(" | ")} |`, `|${headers.map(() => "---").join("|")}|`,
+        ...rows.map(row => `| ${row.map(mdCell).join(" | ")} |`), ""];
+    }
+    function sortNatural(values) {
+      return [...values].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    }
+    // Short names for models in the report: Building/Discipline (e.g. C/MECH), "Baseline",
+    // or the model name when that isn't unique.
+    function modelLabels(models) {
+      const labels = new Map(), counts = new Map();
+      for (const model of models) {
+        const label = model.name === baselineName ? "Baseline"
+          : model.building && model.discipline ? `${model.building}/${model.discipline}` : model.name;
+        labels.set(model.name, label);
+        counts.set(label, (counts.get(label) || 0) + 1);
+      }
+      for (const model of models) if (counts.get(labels.get(model.name)) > 1) labels.set(model.name, model.name);
+      return labels;
+    }
+    function listModels(list, labels, limit = 8) {
+      return list.length > limit ? `${list.length} models` : list.map(model => labels.get(model.name)).join(", ");
+    }
+    function whereText(present, models, labels) {
+      if (present.length === models.length) return `all ${models.length}`;
+      const missing = models.filter(model => !present.includes(model));
+      return present.length > models.length / 2
+        ? `${present.length}/${models.length}, not in ${listModels(missing, labels)}`
+        : `${present.length}/${models.length}: ${listModels(present, labels)}`;
+    }
+    // "Weight: 1 (10 models) vs 2 (C/STRU, D/MECH)" for each setting that differs.
+    function settingsText(item, columns, present, labels) {
+      return columns.map(column => {
+        const groups = new Map();
+        for (const model of present) {
+          const value = (fieldValues(item, model.name, column) || []).map(v => v || "(blank)").join(" + ");
+          if (!groups.has(value)) groups.set(value, []);
+          groups.get(value).push(model);
+        }
+        const parts = [...groups].sort((a, b) => b[1].length - a[1].length)
+          .map(([value, list]) => `${value} (${listModels(list, labels, 4)})`);
+        return `${column}: ${parts.join(" vs ")}`;
+      }).join("; ");
+    }
+    function recordName(item) {
+      const values = Object.values(item.key || {});
+      return values.length ? values.join(" / ") : item.identity;
+    }
+    // Discipline / building spread of one record: in every group, in some, in one only,
+    // or only in models with no group (e.g. a template).
+    function tallyGroups(tally, all, values, differs) {
+      if (all.length < 2) return;
+      const set = new Set(values.filter(Boolean));
+      if (!set.size) tally.none++;
+      else if (set.size === all.length) { tally.every++; if (differs) tally.everyDiffer++; }
+      else if (set.size === 1) { const only = [...set][0]; tally.only[only] = (tally.only[only] || 0) + 1; }
+      else tally.some++;
+    }
+    // The column that holds the record's own name: the last key column ending in "Name"
+    // (TypeName for types, LineStyleName, ...). The other key columns group the names
+    // (e.g. types of the same family); names are only compared within a group.
+    function nameColumn(category) {
+      const named = category.keyColumns.filter(column => /Name$/.test(column));
+      return named.length ? named[named.length - 1] : category.keyColumns[0];
+    }
+    function nameChecks(category, items, models) {
+      const nameCol = nameColumn(category);
+      const groupCols = category.keyColumns.filter(column => column !== nameCol);
+      const norm = text => text.toLocaleLowerCase().replace(/\s+/g, " ").trim();
+      const presentIn = item => models.filter(model => modelRecords(item, model.name).length);
+      const groups = new Map();
+      for (const item of items) {
+        if (!item.key || !item.key[nameCol]) continue;   // unidentified records
+        const groupKey = groupCols.map(column => item.key[column]).join("\u0000");
+        if (!groups.has(groupKey)) groups.set(groupKey, new Map());
+        groups.get(groupKey).set(item.key[nameCol], item);
+      }
+      const findings = [];
+      for (const names of groups.values()) {
+        const byNorm = new Map();
+        for (const name of names.keys()) {
+          if (!byNorm.has(norm(name))) byNorm.set(norm(name), []);
+          byNorm.get(norm(name)).push(name);
+        }
+        const findBase = text => names.has(text.trim()) ? text.trim() : (byNorm.get(norm(text)) || [])[0];
+        for (const [name, item] of names) {
+          const present = presentIn(item);
+          const record = groupCols.length ? `${name} [${groupCols.map(column => item.key[column]).join(", ")}]` : name;
+          const add = (check, like = "", where = present) => findings.push({ category, record, check, like, where });
+          // The rarer spelling is flagged (both, if they're in as many models).
+          const variants = byNorm.get(norm(name)).filter(other =>
+            other !== name && presentIn(names.get(other)).length >= present.length);
+          if (variants.length) add(CHECKS.variant, variants.join(", "));
+          const copy = name.match(/^copy of\s+(.+)$/i) || name.match(/^(.+?)\s*-?\s*\bcopy(?:\s*\(?\d+\)?)?$/i);
+          if (copy) add(CHECKS.copy, findBase(copy[1]) || "");
+          const numbered = !copy && name.match(/^(.+?)(?:\s+|_|\s*\()(\d{1,2})\)?$/);
+          if (numbered && findBase(numbered[1])) add(CHECKS.numbered, findBase(numbered[1]));
+          if (PLACEHOLDER_NAME.test(name.trim())) add(CHECKS.placeholder);
+          if (/\bimport(ed)?\b|\.dwg\b|^acad/i.test(name)) add(CHECKS.imported);
+          if (category.id === "families" && present.some(model =>
+              modelRecords(item, model.name).some(record => /^true$/i.test(record.values.IsInPlace || ""))))
+            add(CHECKS.inPlace);
+          const doubled = present.filter(model =>
+            modelRecords(item, model.name).reduce((sum, record) => sum + record.count, 0) > 1);
+          if (doubled.length) add(CHECKS.doubled, "", doubled);
+        }
+      }
+      return findings.concat(sameSettingsChecks(category, items, models, nameCol, groupCols));
+    }
+    // Within each model: records of the same kind (same other key columns, e.g. the same
+    // dimension family) whose settings are all equal. One finding per set of names, with the
+    // models that have that set. Sets made only of Revit's own <...> names are skipped (they
+    // can't be renamed or deleted), as are settings that are all blank.
+    function sameSettingsChecks(category, items, models, nameCol, groupCols) {
+      if (!(category.id in SAME_SETTINGS_COLUMNS)) return [];
+      const columns = SAME_SETTINGS_COLUMNS[category.id] ||
+        category.columns.filter(column => !category.keyColumns.includes(column));
+      const builtIn = name => /^<.*>$/.test(name);
+      const sets = new Map();
+      for (const model of models) {
+        const bySignature = new Map();
+        for (const item of items) {
+          const record = modelRecords(item, model.name)[0];
+          if (!record || !item.key || !item.key[nameCol]) continue;
+          const values = columns.map(column => record.values[column] || "");
+          if (values.every(value => !value.trim())) continue;
+          const signature = JSON.stringify([groupCols.map(column => item.key[column]), values]);
+          if (!bySignature.has(signature)) bySignature.set(signature, { item, values, names: [] });
+          bySignature.get(signature).names.push(item.key[nameCol]);
+        }
+        for (const found of bySignature.values()) {
+          if (found.names.length < 2 || found.names.every(builtIn)) continue;
+          const names = sortNatural(found.names);
+          const key = JSON.stringify([groupCols.map(column => found.item.key[column]), names]);
+          if (!sets.has(key)) sets.set(key, { ...found, names, where: [] });
+          sets.get(key).where.push(model);
+        }
+      }
+      return [...sets.values()].sort((a, b) => b.where.length - a.where.length).map(found => {
+        const group = groupCols.length ? ` [${groupCols.map(column => found.item.key[column]).join(", ")}]` : "";
+        const settings = columns.map((column, i) => `${column} ${found.values[i] || "(blank)"}`).join(", ");
+        const note = found.names.some(builtIn) ? " <...> names are Revit's own; keep those." : "";
+        return { category, record: found.names.join(" = ") + group, check: CHECKS.sameSettings,
+          like: `All have ${settings}.${note}`, where: found.where };
+      });
+    }
+    function analyse(models) {
+      const disciplines = sortNatural(new Set(models.map(model => model.discipline).filter(Boolean)));
+      const buildings = sortNatural(new Set(models.map(model => model.building).filter(Boolean)));
+      const newTally = () => ({ every: 0, everyDiffer: 0, some: 0, only: {}, none: 0 });
+      const results = DATA.categories.map(category => {
+        const result = { category, records: 0, everySame: 0, everyDiffer: 0, some: 0, one: 0,
+          disc: newTally(), bld: newTally(), status: {}, rows: [] };
+        const items = category.items.filter(item => models.some(model => modelRecords(item, model.name).length));
+        for (const item of items) {
+          const present = models.filter(model => modelRecords(item, model.name).length);
+          const differ = differingColumns(item, category, models);
+          result.records++;
+          if (present.length === models.length) differ.length ? result.everyDiffer++ : result.everySame++;
+          else if (present.length === 1) result.one++;
+          else result.some++;
+          tallyGroups(result.disc, disciplines, present.map(model => model.discipline), differ.length > 0);
+          tallyGroups(result.bld, buildings, present.map(model => model.building), differ.length > 0);
+          const status = recordStatus(item, category, models);
+          result.status[status] = (result.status[status] || 0) + 1;
+          if (!OK_STATUSES.has(status)) result.rows.push({ item, status, present, differ });
+        }
+        result.checks = nameChecks(category, items, models);
+        return result;
+      });
+      return { disciplines, buildings, results };
+    }
+    function groupSection(out, title, word, groups, field, results, models, key) {
+      out.push(`## ${title}`, "");
+      if (groups.length < 2) {
+        out.push(groups.length
+          ? `Only one ${word} (${groups[0]}) in this report, so there's nothing to compare.`
+          : `No ${word}s could be read from the model names (PN######_NAME[_BUILDING]_YEAR_DISC).`, "");
+        return;
+      }
+      const counts = groups.map(group => `${group} (${models.filter(model => model[field] === group).length})`);
+      const without = models.filter(model => !model[field]);
+      out.push(`${word[0].toUpperCase() + word.slice(1)}s, with their number of models: ${counts.join(", ")}.` +
+        (without.length ? ` Not counted here (no ${word} in the name): ${without.map(model => model.name).join(", ")}.` : ""), "");
+      const headers = ["Inventory", `In every ${word}`, "...settings differ", `In some ${word}s`,
+        ...groups.map(group => `${group} only`), ...(without.length ? [`Not in any ${word}'s models`] : [])];
+      out.push(...mdTable(headers, results.map(result => {
+        const tally = result[key];
+        return [result.category.label, tally.every, tally.everyDiffer, tally.some,
+          ...groups.map(group => tally.only[group] || 0), ...(without.length ? [tally.none] : [])];
+      })));
+    }
+    function findingsMarkdown(models, now = new Date()) {
+      const labels = modelLabels(models);
+      const { disciplines, buildings, results } = analyse(models);
+      const pad = n => String(n).padStart(2, "0");
+      const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      const filters = Object.entries(groupSelects).filter(([, select]) => select.value)
+        .map(([field, select]) => `${field === "building" ? "Building" : "Discipline"} ${select.value}`);
+      const compared = baselineName ? "the baseline's value" : "the most common value among the models that have the record";
+      const out = ["# Model Audit findings", ""];
+      out.push(`- **Generated:** ${stamp}, from the dashboard built ${DATA.generatedAt} (runs: ${DATA.sourceFolder})`);
+      out.push(`- **Models:** ${models.length} of the ${DATA.models.length} in the dashboard` +
+        (filters.length ? ` (picked: ${filters.join(", ")})` : "") + ". Listed in section 5.");
+      out.push(baselineName
+        ? `- **Baseline:** ${baselineName}. Each setting is compared with the baseline's.`
+        : "- **Baseline:** none. Models are compared with each other: a setting differs when it isn't the most common value among the models that have the record (a tie counts as differing).");
+      out.push("", "## How to read this", "");
+      out.push("- **Inventory**: one of the audit's CSV files (Line Styles, View Templates, Families...).");
+      out.push("- **Record**: one line style, view template, family, etc. Records are matched across models by their identifying fields (listed per inventory in section 7), exactly, including capitals.");
+      out.push("- **In every model / In some models / In one model only**: how many of this report's models have the record. The three add up to Records.");
+      out.push(`- **Settings differ**: a model that has the record has a different value for one of its settings (line weight, font, scale...) than ${compared}.`);
+      out.push("- **In every discipline**: at least one model of each discipline has it. **ARCH only**: no other discipline's models have it. **In some disciplines**: more than one, but not all. Buildings work the same way. Models with no discipline (or building) in their name, such as templates, aren't counted in those sections.");
+      out.push("- **Model labels**: Building/Discipline (e.g. C/MECH)" + (baselineName ? ", and \"Baseline\"" : "") + "; full names in section 5.");
+      out.push("- **Clean-up candidates** come from the names alone. Check each one in the model before deleting, renaming or merging anything.", "");
+
+      out.push("## 1. Overview by inventory", "");
+      const total = key => results.reduce((sum, result) => sum + result[key], 0);
+      out.push(...mdTable(
+        ["Inventory", "Records", "In every model: same settings", "In every model: settings differ", "In some models", "In one model only"],
+        [...results.map(result => [result.category.label, result.records, result.everySame, result.everyDiffer, result.some, result.one]),
+          ["**All inventories**", total("records"), total("everySame"), total("everyDiffer"), total("some"), total("one")]]));
+
+      groupSection(out, "2. Across disciplines", "discipline", disciplines, "discipline", results, models, "disc");
+      groupSection(out, "3. Across buildings", "building", buildings, "building", results, models, "bld");
+
+      out.push("## 4. Against the baseline", "");
+      if (baselineName && models.length > 1) {
+        out.push("**Missing in model**: the baseline has it and at least one other model doesn't. **Not in baseline**: some models have it, the baseline doesn't.", "");
+        const statuses = ["Matches baseline", "Differs from baseline", "Missing in model", "Not in baseline"];
+        out.push(...mdTable(["Inventory", ...statuses],
+          results.map(result => [result.category.label, ...statuses.map(status => result.status[status] || 0)])));
+      } else {
+        out.push(baselineName ? "Only the baseline is in this report." : "No baseline was chosen; see sections 1 to 3.", "");
+      }
+
+      out.push("## 5. Models in this report", "");
+      out.push(...mdTable(["Label", "Model", "Building", "Discipline", "Local/Cloud", "Run"],
+        models.map(model => [labels.get(model.name), model.name, model.building || "", model.discipline || "", model.source || "", model.run || ""])));
+
+      out.push("## 6. Clean-up candidates (from names)", "");
+      out.push(`- **${CHECKS.sameSettings}**: in one model, records of the same kind that draw the same (every compared setting equal). Line styles: colour, weight, pattern. Line patterns: segments. Text and dimension types, materials: every exported setting. View filters: categories and rules. Project parameters: the same shared parameter GUID. Not checked: fill patterns, view templates, object styles, families, schedules (the audit doesn't export enough of their settings to tell).`);
+      out.push(`- **${CHECKS.variant}**: another record differs only in capitals or spaces (e.g. "A-Dash Dot" and "A-Dash dot"). The spelling in fewer models is listed.`);
+      out.push(`- **${CHECKS.copy}**: "Copy of ..." or "... Copy".`);
+      out.push(`- **${CHECKS.numbered}**: the name is another record's name plus a number (e.g. "Diagonal up 2").`);
+      out.push(`- **${CHECKS.placeholder}**: a name Revit makes up, e.g. "Line Style 1", "New Material".`);
+      out.push(`- **${CHECKS.imported}**: "Imported", ".dwg" or "ACAD" in the name.`);
+      out.push(`- **${CHECKS.inPlace}**: a family modelled in place.`);
+      out.push(`- **${CHECKS.doubled}**: the same record appears twice or more in one model.`, "");
+      const checks = results.flatMap(result => result.checks)
+        .sort((a, b) => CHECK_ORDER.indexOf(a.check) - CHECK_ORDER.indexOf(b.check));
+      out.push(...mdTable(["Check", "Inventory", "Record", "Notes", "In models"],
+        checks.map(found => [found.check, found.category.label, found.record,
+          found.like && found.check !== CHECKS.sameSettings ? `Looks like ${found.like}` : found.like,
+          whereText(found.where, models, labels)])));
+
+      out.push("## 7. Details by inventory", "");
+      out.push("Records that aren't the same everywhere" + (baselineName ? " as the baseline" : "") +
+        `. "In models" says which models have the record; "Settings that differ" gives each value and the models that have it.`, "");
+      const clean = [];
+      for (const result of results) {
+        if (!result.rows.length) { clean.push(result.category.label); continue; }
+        const category = result.category;
+        out.push(`### ${category.label}`, "");
+        out.push(`Matched by ${category.keyColumns.join(" + ")}. ${result.rows.length} of ${result.records} records to look at.`, "");
+        const shown = result.rows.slice(0, DETAIL_LIMIT);
+        out.push(...mdTable(["Record", "Status", "In models", "Settings that differ"],
+          shown.map(row => [recordName(row.item), row.status, whereText(row.present, models, labels),
+            settingsText(row.item, row.differ, row.present, labels)])));
+        if (result.rows.length > shown.length)
+          out.push(`_...and ${result.rows.length - shown.length} more; see the dashboard._`, "");
+      }
+      if (clean.length) out.push(`Nothing to look at in: ${clean.join(", ")}.`, "");
+      return out.join("\n");
+    }
+    function exportFindings() {
+      const models = selectedModels();
+      if (!models.length) { alert("Tick at least one model first."); return; }
+      const now = new Date();
+      const text = findingsMarkdown(models, now);
+      const pad = n => String(n).padStart(2, "0");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+      link.download = `model_audit_findings_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.md`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 2000);
     }
     function render() {
       const models = selectedModels();

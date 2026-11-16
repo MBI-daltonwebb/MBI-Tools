@@ -104,7 +104,8 @@ def _models(runs):
             e = {"title": info.get(u"Document") or os.path.basename(src) or u"(untitled)",
                  "source": source_kind(info), "run": run["name"],
                  "version": info.get(u"RevitVersionName", u""),
-                 "auditTimestamp": info.get(u"AuditTimestamp", u"")}
+                 "auditTimestamp": info.get(u"AuditTimestamp", u""),
+                 "template": src.strip().lower().endswith(u".rte")}
             index[(ri, src)] = e
             entries.append(e)
         # Rows from a model with no document_info row (shouldn't happen) still count.
@@ -113,7 +114,8 @@ def _models(runs):
                 src = r.get(u"SourceFile") or r.get(u"Document") or u""
                 if (ri, src) not in index:
                     e = {"title": r.get(u"Document") or src, "source": source_kind(r),
-                         "run": run["name"], "version": u"", "auditTimestamp": u""}
+                         "run": run["name"], "version": u"", "auditTimestamp": u"",
+                         "template": src.strip().lower().endswith(u".rte")}
                     index[(ri, src)] = e
                     entries.append(e)
     _unique_names(entries)
@@ -214,7 +216,8 @@ def build_data(runs, now=None):
     return {
         "models": [{"name": e["name"], "version": e["version"], "source": e["source"],
                     "run": e["run"], "auditTimestamp": e["auditTimestamp"],
-                    "building": groups[e["title"]][0], "discipline": groups[e["title"]][1]}
+                    "building": groups[e["title"]][0], "discipline": groups[e["title"]][1],
+                    "template": e["template"]}
                    for e in entries],
         "categories": [_category(inv, runs, index) for inv in INVENTORIES],
         "generatedAt": now.strftime("%Y-%m-%d %H:%M"),

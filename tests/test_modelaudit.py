@@ -221,6 +221,14 @@ class DashboardTests(unittest.TestCase):
         data = dashboard.build_data([dashboard.load_run(run)])
         self.assertEqual([m["source"] for m in data["models"]], ["Local", "Cloud"])
 
+    def test_templates_are_marked(self):
+        # The page defaults its baseline to the first template; none means no baseline.
+        run = make_run(self.tmp, "run1", [("P", "Autodesk Docs://P/P.rvt", "Cloud"),
+                                          ("T", r"C:\t\T.RTE", "Local"),
+                                          ("M", r"C:\m\M.rvt", "Local")], {})
+        data = dashboard.build_data([dashboard.load_run(run)])
+        self.assertEqual([m["template"] for m in data["models"]], [False, True, False])
+
     def test_find_runs(self):
         make_run(self.tmp, "ModelAudit_2", [], {})
         make_run(self.tmp, "ModelAudit_1", [], {})

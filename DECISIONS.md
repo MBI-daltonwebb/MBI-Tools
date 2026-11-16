@@ -115,6 +115,31 @@ Same CSV files and columns as the Dynamo script (old runs still load), plus Sour
 in document_info. Build Dashboard can combine several runs. Records match case-sensitively.
 The repo keeps only the empty template, not dashboards with data.
 
+**D36 · 2026-11-16 · Dashboard: optional baseline, Building/Discipline pickers, Export findings.**
+- Baseline: defaults to the first template (`.rte`), else none. With none, a setting is
+  compared with the most common value among the selected models that have the record; a tie
+  means no reference (every model counts as differing). A baseline that lacks a record also
+  falls back to the most common value for that record.
+- Building and discipline are read from model names, not folders: discipline by
+  `naming.discipline_of`; building by comparing names within a project number (the tokens after
+  the shared prefix of the NAME part; one distinct name means no buildings).
+- Export findings is in the page (JavaScript), not in Python: it reports what's ticked now and
+  works for anyone with the HTML. Markdown, because people and Copilot both read it. Sections:
+  overview per inventory (in every model: same / differ, in some, in one only; these partition
+  the records), across disciplines and across buildings (in every group = at least one model of
+  each group; X only; in some; only in models with no group), against the baseline, model labels
+  (Building/Discipline), clean-up candidates from names (case/space variant, copy, numbered
+  duplicate, placeholder name, imported, in-place family, more than once in one model), details.
+  Names are compared within the other key columns (e.g. types of one family).
+- "Same settings, different name": checked within each model (not across models), exact match on
+  the settings that decide how a record draws, only for inventories where the audit exports
+  enough (line styles: colour/weight/pattern; line patterns; text and dimension types; materials;
+  view filters: categories + rules; project parameters: shared GUID). Exact, not "nearly the
+  same": near matches (e.g. weights 1 and 2) are usually deliberate. Sets of only Revit `<...>`
+  names are skipped.
+- The repo may hold made-up example data (`examples/`); D30's "no dashboards with data" is about
+  real project data.
+
 ## Model Setup
 
 **D32 · 2026-11-13 · Shared Parameters: picked by hand from the shared parameter file, kept as a
