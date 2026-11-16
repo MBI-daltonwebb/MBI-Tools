@@ -94,8 +94,8 @@ again later, or email it: it has everything inside it.
 - **Models in comparison**: tick or untick models. The baseline, if any, is always included.
   Hover a model to see its building and discipline, whether it's local or cloud, and which
   run it came from.
-- **Export findings** (top right): downloads a report on the baseline and the ticked
-  models. See [Export findings](#export-findings) below.
+- **Export findings** (top right): shows a report on the baseline and the ticked models,
+  to download or copy. See [Export findings](#export-findings) below.
 
 **The middle panels**
 - **Inventory size**: how many records each list has. Click a bar to open that list.
@@ -128,12 +128,21 @@ Each row is one record (e.g. one line style), matched across models by its name.
 
 ### Export findings
 
-Click **Export findings** (top right of the dashboard) to download
-`model_audit_findings_<date>_<time>.md`. It covers the baseline (or none) and the models
-ticked right now, so pick a building or discipline first to report on just that. The search
-box and *Differences only* don't change it. It's a Markdown text file: open it in any text
-editor, or give it to Copilot to review (see the prompt below). Ask IT first if you're not
-sure model data may go to Copilot.
+Click **Export findings** (top right of the dashboard). A panel opens with the report:
+
+- **Download .md** saves `model_audit_findings_<date>_<time>.md`, usually to your
+  Downloads folder.
+- **Copy all** copies the text. Use it when nothing downloads: dashboards opened from a
+  Teams, OneDrive or Outlook preview often can't download. Paste it into Copilot, or into
+  Notepad and save it as `.md`. Better still, save the HTML to your PC and open it from
+  there (double-click it, so it opens in Edge or Chrome).
+- If the report can't be written, an error message appears instead. Copy its text into
+  [TESTING.md](../TESTING.md).
+
+It covers the baseline (or none) and the models ticked right now, so pick a building or
+discipline first to report on just that. The search box and *Differences only* don't
+change it. It's a Markdown text file: open it in any text editor, or give it to Copilot to
+review (see the prompt below). Ask IT first if you're not sure model data may go to Copilot.
 
 What's in it, top to bottom:
 

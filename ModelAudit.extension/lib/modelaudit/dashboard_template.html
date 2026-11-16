@@ -74,6 +74,27 @@
       cursor: pointer;
     }
     .export-button:hover { background: #066a6e; }
+    .export-button.secondary { background: white; color: var(--teal); }
+    .export-button.secondary:hover { background: var(--teal-light); }
+    .report-backdrop {
+      position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+      padding: 16px; background: rgba(16, 43, 64, .45);
+    }
+    .report-backdrop[hidden] { display: none; }
+    .report-panel {
+      display: flex; flex-direction: column; gap: 10px; width: min(960px, 100%); max-height: calc(100vh - 32px);
+      padding: 18px; border-radius: 10px; background: var(--paper); box-shadow: var(--shadow);
+    }
+    .report-panel h2 { margin: 0; font-size: 18px; }
+    .report-panel p { margin: 0; color: var(--muted); }
+    .report-panel textarea {
+      flex: 1; min-height: 240px; width: 100%; box-sizing: border-box; padding: 10px;
+      border: 1px solid var(--line); border-radius: 7px; resize: vertical;
+      font: 12px/1.45 Consolas, "Courier New", monospace; color: var(--ink);
+    }
+    .report-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .report-status { font-weight: 650; color: var(--teal); }
+    .report-status.error { color: var(--amber); }
     .group-filters { margin-top: 12px; }
     .group-filters[hidden] { display: none; }
     .group-filters select { min-width: 140px; }
@@ -166,8 +187,21 @@
       <p id="subtitle"></p>
     </div>
     <button id="export" class="export-button" type="button"
-      title="Download a findings report (Markdown) for the baseline and the models ticked below">Export findings</button>
+      title="A findings report (Markdown) for the baseline and the models ticked below">Export findings</button>
   </header>
+  <div id="report" class="report-backdrop" hidden>
+    <section class="report-panel" role="dialog" aria-modal="true" aria-labelledby="report-title">
+      <h2 id="report-title">Findings report</h2>
+      <p id="report-info"></p>
+      <textarea id="report-text" readonly spellcheck="false" aria-label="Findings report text"></textarea>
+      <div class="report-actions">
+        <button id="report-download" class="export-button" type="button">Download .md</button>
+        <button id="report-copy" class="export-button secondary" type="button">Copy all</button>
+        <button id="report-close" class="export-button secondary" type="button">Close</button>
+        <span id="report-status" class="report-status" role="status"></span>
+      </div>
+    </section>
+  </div>
   <main>
     <section class="toolbar" aria-label="Dashboard filters">
       <div class="toolbar-top">
@@ -922,20 +956,84 @@
       if (clean.length) out.push(`Nothing to look at in: ${clean.join(", ")}.`, "");
       return out.join("\n");
     }
+    // Export shows the report in a panel first: a silent download is easy to miss, and some
+    // places that open HTML (Teams/OneDrive/Outlook previews, embedded browsers) block
+    // downloads. Copy all works where Download doesn't.
+    const report = {
+      backdrop: document.getElementById("report"),
+      info: document.getElementById("report-info"),
+      text: document.getElementById("report-text"),
+      status: document.getElementById("report-status"),
+      fileName: "",
+    };
+    function reportStatus(message, isError = false) {
+      report.status.textContent = message;
+      report.status.className = `report-status${isError ? " error" : ""}`;
+    }
     function exportFindings() {
       const models = selectedModels();
       if (!models.length) { alert("Tick at least one model first."); return; }
       const now = new Date();
-      const text = findingsMarkdown(models, now);
       const pad = n => String(n).padStart(2, "0");
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
-      link.download = `model_audit_findings_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.md`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+      let text;
+      try {
+        text = findingsMarkdown(models, now);
+      } catch (error) {
+        alert(`Export findings failed while writing the report:\n\n${error && error.stack || error}\n\n` +
+          "Copy this text into TESTING.md so it can be fixed.");
+        return;
+      }
+      report.fileName = `model_audit_findings_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.md`;
+      report.text.value = text;
+      report.info.textContent = `${models.length} model${models.length === 1 ? "" : "s"}, ` +
+        `${text.split("\n").length.toLocaleString()} lines. Download saves ${report.fileName} ` +
+        "(usually to your Downloads folder). If nothing downloads, use Copy all and paste it into a text file or Copilot.";
+      reportStatus("");
+      report.backdrop.hidden = false;
+      report.text.scrollTop = 0;
+      document.getElementById("report-download").focus();
     }
+    function downloadReport() {
+      try {
+        const blob = new Blob([report.text.value], { type: "text/markdown;charset=utf-8" });
+        if (window.navigator.msSaveOrOpenBlob) {           // old Edge / embedded IE engines
+          window.navigator.msSaveOrOpenBlob(blob, report.fileName);
+        } else {
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(blob);
+          link.download = report.fileName;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        }
+        reportStatus(`Sent ${report.fileName} to the browser's downloads. Not there? Use Copy all.`);
+      } catch (error) {
+        reportStatus(`This browser blocked the download (${error.message || error}). Use Copy all.`, true);
+      }
+    }
+    async function copyReport() {
+      try {
+        await navigator.clipboard.writeText(report.text.value);
+        reportStatus("Copied. Paste it into a text file (save as .md) or into Copilot.");
+      } catch (error) {
+        report.text.focus();
+        report.text.select();
+        let copied = false;
+        try { copied = document.execCommand("copy"); } catch (ignored) { copied = false; }
+        reportStatus(copied ? "Copied. Paste it into a text file (save as .md) or into Copilot."
+          : "Couldn't copy automatically: the text is selected, press Ctrl+C.", !copied);
+      }
+    }
+    function closeReport() {
+      report.backdrop.hidden = true;
+      document.getElementById("export").focus();
+    }
+    document.getElementById("report-download").addEventListener("click", downloadReport);
+    document.getElementById("report-copy").addEventListener("click", copyReport);
+    document.getElementById("report-close").addEventListener("click", closeReport);
+    report.backdrop.addEventListener("click", event => { if (event.target === report.backdrop) closeReport(); });
+    document.addEventListener("keydown", event => { if (event.key === "Escape" && !report.backdrop.hidden) closeReport(); });
     function render() {
       const models = selectedModels();
       renderMetrics(models);
