@@ -174,6 +174,10 @@ A newly created local central is saved as central and ownership relinquished (th
 separate central to sync to). Sync/relinquish failures are reported, never hidden by a local
 save. Replaces D33's unsaved open-model exception.
 
+**D36 · 2026-11-16 · SITE is a standard discipline code.** Deploy and Create Models recognize
+and generate names ending in `_SITE`; its workset is `SITE` and links to it use `LINK_SITE`.
+Even when one-letter naming is selected, SITE stays spelled out because `S` is already STRU.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**

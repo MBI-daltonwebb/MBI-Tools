@@ -46,6 +46,13 @@ class NamingTests(unittest.TestCase):
         self.assertEqual(naming.build_name("123456", "SANDBOX", "2025", "FIRE", "GYM", letter=True),
                          "PN123456_SANDBOX_GYM_2025_F")
         self.assertEqual(naming.parse("PN123456_SANDBOX_2025_M").code, "M")
+        self.assertEqual(naming.build_name("123456", "SANDBOX", "2025", "SITE", letter=True),
+                         "PN123456_SANDBOX_2025_SITE")
+
+    def test_site_discipline_names(self):
+        parsed = naming.parse("PN123456_SANDBOX_2025_SITE.rvt")
+        self.assertEqual(parsed.disc, "SITE")
+        self.assertEqual(naming.discipline_in("Firm Site Model 2025.rte"), "SITE")
 
     def test_uses_letters(self):
         letters = [naming.parse("PN123456_X_2024_A"), naming.parse("PN123456_X_2024_M")]
@@ -399,6 +406,15 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(items[0]["name"], "PN123456_SANDBOX_2025_ARCH")
         self.assertEqual(items[0]["path"], r"C:\Out\PN123456_SANDBOX_2025_ARCH.rvt")
         self.assertEqual(items[1]["worksets"], ["Shared Levels and Grids", "MECH", "LINK_ARCH"])
+
+    def test_site_template_gets_site_and_link_site_worksets(self):
+        items, blocking = linkplan.plan_templates(
+            [(r"C:\T\Arch.rte", "ARCH"), (r"C:\T\Site.rte", "SITE")],
+            "123456", "SANDBOX", "2025", r"C:\Out")
+        self.assertEqual(blocking, [])
+        self.assertEqual(items[1]["name"], "PN123456_SANDBOX_2025_SITE")
+        self.assertEqual(items[0]["worksets"], ["Shared Levels and Grids", "ARCH", "LINK_SITE"])
+        self.assertEqual(items[1]["worksets"], ["Shared Levels and Grids", "SITE", "LINK_ARCH"])
 
     def test_plan_templates_blocks_duplicates_and_existing(self):
         items, blocking = linkplan.plan_templates(

@@ -20,7 +20,7 @@ NAME_TEMPLATE_BUILDING = "PN{pn}_{name}_{bldg}_{year}_{disc}"
 BUILDING_MAX_LENGTH = 20
 
 # Discipline codes. The last one of these in a file name is the matching key.
-DISCIPLINES = ("ARCH", "ELECT", "INTR", "MECH", "PLUM", "STRU", "FIRE", "TELE")
+DISCIPLINES = ("ARCH", "ELECT", "INTR", "MECH", "PLUM", "STRU", "FIRE", "TELE", "SITE")
 
 # Other spellings found in old file names, mapped to a code above.
 DISCIPLINE_ALIASES = {

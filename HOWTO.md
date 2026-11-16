@@ -269,8 +269,8 @@ Categories in the setup that a model doesn't have are left out and noted in the 
 New names: `PN######_NAME_YEAR_DISC`, or with a building `PN######_NAME_BUILDING_YEAR_DISC`.
 
 - **YEAR** is the Revit version you run the tool in.
-- **DISC**: `ARCH ELECT INTR MECH PLUM STRU FIRE TELE`, or the one-letter version
-  `A E I M P S F T` if you choose it.
+- **DISC**: `ARCH ELECT INTR MECH PLUM STRU FIRE TELE SITE`, or the one-letter version
+  `A E I M P S F T` if you choose it. `SITE` always stays spelled out because `S` means `STRU`.
 - Old names are read the same way. Spelled-out or older codes work too (`ARCHITECTURAL`,
   `ELEC`, `INT`, `PLUMB`, `_A`, ...). Anything after the discipline (`_Central`,
   `_jsmith`) is ignored.

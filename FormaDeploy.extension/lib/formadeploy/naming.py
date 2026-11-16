@@ -185,7 +185,7 @@ def uses_letters(parsed_names):
 
 
 def build_name(pn, name, year, disc, bldg="", letter=False):
-    """New model name. letter=True ends it in the one-letter code (..._2025_A)."""
+    """New model name. letter=True uses one-letter codes where one exists."""
     bldg = clean_building(bldg)
     errors = validate_parts(pn, name, year, [bldg])
     if disc not in config.DISCIPLINES:
@@ -196,7 +196,9 @@ def build_name(pn, name, year, disc, bldg="", letter=False):
     if errors:
         raise InvalidNameError(" ".join(errors))
     template = config.NAME_TEMPLATE_BUILDING if bldg else config.NAME_TEMPLATE
-    code = discipline_letter(disc) if letter else disc
+    short_codes = [alias for alias, discipline in config.DISCIPLINE_ALIASES.items()
+                   if len(alias) == 1 and discipline == disc]
+    code = short_codes[0] if letter and short_codes else disc
     result = template.format(pn=pn, name=name, bldg=bldg, year=year, disc=code)
     parsed = parse(result, [bldg])
     if parsed is None or (parsed.pn, parsed.bldg, parsed.disc) != (pn, bldg, disc):
