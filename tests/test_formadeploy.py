@@ -549,6 +549,22 @@ class LinkPlanTests(unittest.TestCase):
         plan = linkplan.missing_links(self.models, {})
         self.assertEqual(plan, {"a": ["m", "e"], "m": ["a", "e"], "e": ["a", "m"]})
 
+    def test_acc_folder_entries_become_cloud_link_models(self):
+        models = linkplan.models_from_acc_folder([
+            {"name": "PN1_X_2025_ARCH.rvt", "folder": "Building A",
+             "project_guid": "Project", "model_guid": "ARCH", "region": "EMEA"},
+            {"name": "Consultant Model.rvt", "project_guid": "Project",
+             "model_guid": "MECH", "region": "US"},
+        ])
+        self.assertEqual(models, [
+            {"id": "arch", "label": "Building A/PN1_X_2025_ARCH.rvt",
+             "cloud": {"region": "EMEA", "project_guid": "Project", "model_guid": "ARCH"},
+             "disc": "ARCH"},
+            {"id": "mech", "label": "Consultant Model.rvt",
+             "cloud": {"region": "US", "project_guid": "Project", "model_guid": "MECH"},
+             "disc": None},
+        ])
+
     def test_existing_links_skipped_and_full_hosts_left_out(self):
         plan = linkplan.missing_links(self.models, {"a": {"m", "e"}, "m": {"a"}})
         self.assertEqual(plan, {"m": ["e"], "e": ["a", "m"]})

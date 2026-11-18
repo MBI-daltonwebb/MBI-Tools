@@ -157,7 +157,7 @@ What's in it, top to bottom:
 | 4. Against the baseline | Counts of Matches / Differs / Missing in model / Not in baseline. Only when there's a baseline. |
 | 5. Models in this report | Each model's short label (`C/MECH`, `Baseline`) and full name. |
 | 6. Clean-up candidates | Records whose **names** suggest a clean-up (below). Check each in the model first. |
-| 7. Details by inventory | Every record that isn't the same everywhere: status, which models have it, and each differing setting with its values and which models have each value. Up to 300 per inventory. |
+| 7. Details by inventory | Every record that isn't the same everywhere: status, which models have it, and each differing setting with its values and which models have each value. No per-inventory record limit. |
 
 Sections 2 and 3 need at least two disciplines (buildings) among the ticked models; models
 without one in their name are left out of those counts.
@@ -193,8 +193,9 @@ There's a sample in `examples/model_audit_4_buildings/` (`findings_vs_template.m
 Click **Export results**, choose one inventory (for example, *Line Styles*), then click
 **Download .csv**. The file contains every record in that inventory for the models currently
 selected, including all exported settings and duplicate counts. It is not limited to records
-that differ, the current search, or the first 250 rows shown in the dashboard. Choose a single
-inventory per file to keep exports manageable.
+that differ, the current search, or the first 250 rows shown in the dashboard. Each duplicate
+occurrence is included as its own CSV row, with its occurrence number and total count. Choose a
+single inventory per file to keep exports manageable.
 
 ---
 

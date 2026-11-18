@@ -45,6 +45,9 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Link Models (shared coordinates): what happens when the models don't share coordinates
 - [ ] Link Models (local folder): saving/relinquishing a workshared central file opened directly works
 - [ ] Link Models (local folder): asks whether to include immediate subfolders; No scans selected folder only
+- [ ] Link Models (ACC folder): lists cloud models directly without a job file; subfolder option
+      works, existing links aren't duplicated, the standalone Downloads log is written, and cloud
+      changes sync/relinquish
 - [ ] Workshared sync failure is reported; no tool reports success after a save-only fallback
 - [ ] Link Models: an existing link isn't duplicated
 - [ ] Linked models outside the folder: the list appears; ticked ones join the same-building
@@ -76,6 +79,15 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Model from another Revit version is skipped, not upgraded
 - [ ] Check only: report matches what Add does, nothing saved
 - [ ] Last setup is offered on the next run; a saved `.json` opens on another PC (shared parameter file path asked if missing)
+
+### 2026-11-18: Link Models from ACC folder
+- Result: the new ACC-folder conversion test passed and the modified Python files parsed. The full
+  147-test suite still has two pre-existing INTR naming failures; ACC listing and Revit behavior
+  remain unverified.
+- Change: Link Models can list cloud models directly from an ACC folder, include subfolders, and
+  create a standalone Downloads log without a Deploy job file.
+- Next: at work, verify listing and subfolders, existing links are skipped, cloud models sync and
+  relinquish, the log is written, and local-folder linking still works.
 
 ### 2026-11-18: Workset cleanup checkout
 - Result: Resume reached link setup but both models failed while deleting unused `Link_Architecture`
@@ -174,8 +186,8 @@ what was run, what happened, the exact error text, and what to try next.
 ## Open checks (Model Audit): unverified until tested in Revit
 - [ ] Both buttons load (IronPython): Standards Audit and Build Dashboard appear on the Model Audit tab
 - [ ] Dashboard Building / Discipline pickers: right buildings and disciplines from real project model names
-- [ ] Dashboard Export findings: the report panel opens; Download .md works from a dashboard opened from disk in the work browser (Edge/Chrome); Copy all works where Download doesn't (e.g. a Teams/OneDrive preview); counts look right on a real project; Copilot accepts the .md
-- [ ] Dashboard Export results: choosing one inventory downloads all its records/settings for selected models as CSV, including matching records and records beyond the 250-row display limit; search and Differences only don't filter it
+- [ ] Dashboard Export findings: the report panel opens; all differing records appear (including more than 300 in one inventory); Download .md works from a dashboard opened from disk in the work browser (Edge/Chrome); Copy all works where Download doesn't (e.g. a Teams/OneDrive preview); counts look right on a real project; Copilot accepts the .md
+- [ ] Dashboard Export results: choosing one inventory downloads every original occurrence and setting for selected models as CSV, including matching records, identical duplicates, and records beyond the 250-row display limit; search and Differences only don't filter it
 - [ ] Fill Patterns: CSV includes grid count and angle/origin/offset/shift/solid-line/segment geometry; the findings report flags identical geometry under different names; older runs without geometry don't create same-settings findings
 - [ ] `formadeploy` imports from Model Audit (shared.py path fallback)
 - [ ] Local folder run of Template Review: counts in `run_manifest.csv` match the last Dynamo run

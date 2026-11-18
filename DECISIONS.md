@@ -273,7 +273,8 @@ nonstandard or populated link worksets are retained.
 The dashboard's Export results asks for one inventory, then downloads every record and exported
 setting in that inventory for the currently selected models as CSV. Search, Differences only,
 and the 250-row display limit do not filter the export. One inventory per file keeps exports
-manageable; the existing Export findings report remains unchanged.
+manageable. The findings report's detail section now includes all differing records, not just
+the first 300 per inventory.
 
 **D54 · 2026-11-18 · Model Audit collects and compares Fill Pattern grid geometry.**
 Fill Patterns export grid count and a stable, sorted signature of each grid's angle (degrees),
@@ -282,6 +283,11 @@ findings report checks these fields, the solid-fill flag and target when identif
 patterns with different names. Older runs still load; records without a grid count are not used
 for same-settings findings.
 
+**D55 · 2026-11-18 · Model Audit result CSV preserves every source occurrence.**
+Export results writes one CSV row per original occurrence, including identical duplicate rows,
+and shows both the occurrence number and total count. Export size estimates count those rows.
+Export findings includes every differing record in its detail tables without a per-inventory cap.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**
@@ -289,3 +295,8 @@ Plan and build at home; test in Revit at work.
 
 **D15 · 2026-11-10 · Project context lives in the repo** (CLAUDE.md, TASKS.md, DECISIONS.md,
 TESTING.md), kept short. Why: the work CLI is billed by tokens and has no home-session memory.
+
+**D55 · 2026-11-18 · Link Models can read cloud models directly from an ACC folder.**
+The APS folder listing supplies cloud IDs without needing a Forma Deploy job file. The user can
+include subfolders; existing links are discovered and skipped as each model opens, so the preview
+shows potential links. A standalone log goes to Downloads. Job-file and local-folder sources remain.

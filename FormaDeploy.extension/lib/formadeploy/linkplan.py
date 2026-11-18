@@ -17,6 +17,20 @@ def link_workset(disc):
             disc, config.LINK_WORKSET_PREFIX + disc))
 
 
+def models_from_acc_folder(found):
+    """ACC folder entries -> cloud models for Link Models."""
+    models = []
+    for item in found:
+        name = item["name"]
+        folder = item.get("folder") or ""
+        label = (folder + "/" if folder else "") + name
+        cloud = {"region": item.get("region"), "project_guid": item["project_guid"],
+                 "model_guid": item["model_guid"]}
+        models.append({"id": str(item["model_guid"]).lower(), "label": label,
+                       "cloud": cloud, "disc": naming.discipline_of(name)})
+    return models
+
+
 def _discipline_components(disc):
     return set(config.DISCIPLINE_COMPONENTS.get(disc, (disc,)))
 

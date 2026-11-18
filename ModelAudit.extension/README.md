@@ -60,6 +60,9 @@ columns, case-sensitively, so "Dash dot" and "Dash Dot" show up as different. Re
 blank identifying field are listed as "Unidentified record". Models with the same title get
 `[Local]`/`[Cloud]` (and the run name if needed) added, so they're never merged.
 
+**Export findings** includes every differing record in its details section. **Export results**
+exports all occurrences in one selected inventory, including identical duplicate rows.
+
 ## Tests
 `python -m unittest discover tests` covers CSV reading/writing, file finding, job files,
 Forma folder parsing and the dashboard builder. Everything that opens or reads a model needs Revit.

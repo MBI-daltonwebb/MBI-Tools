@@ -698,7 +698,6 @@
     };
     const CHECK_ORDER = Object.values(CHECKS);
     const PLACEHOLDER_NAME = /^(new\s+)?(line style|line pattern|fill pattern|pattern|material|filter|view template|schedule|text note|dimension style|family|type|parameter)(\s*\(?\d+\)?)?$/i;
-    const DETAIL_LIMIT = 300;
     // "Same settings, different name": the settings that decide how a record looks, per
     // inventory. Left out: inventories where the audit doesn't export enough to tell (view
     // templates: only type, scale, detail and filters; object styles: categories are Revit's;
@@ -984,12 +983,9 @@
         const category = result.category;
         out.push(`### ${category.label}`, "");
         out.push(`Matched by ${category.keyColumns.join(" + ")}. ${result.rows.length} of ${result.records} records to look at.`, "");
-        const shown = result.rows.slice(0, DETAIL_LIMIT);
         out.push(...mdTable(["Record", "Status", "In models", "Settings that differ"],
-          shown.map(row => [recordName(row.item), row.status, whereText(row.present, models, labels),
+          result.rows.map(row => [recordName(row.item), row.status, whereText(row.present, models, labels),
             settingsText(row.item, row.differ, row.present, labels)])));
-        if (result.rows.length > shown.length)
-          out.push(`_...and ${result.rows.length - shown.length} more; see the dashboard._`, "");
       }
       if (clean.length) out.push(`Nothing to look at in: ${clean.join(", ")}.`, "");
       return out.join("\n");
@@ -1031,7 +1027,7 @@
         for (const model of resultsExport.models) {
           const modelRecords = item.records[model.name] || [];
           if (modelRecords.length) included = true;
-          rows += modelRecords.length;
+          rows += modelRecords.reduce((sum, record) => sum + record.count, 0);
         }
         if (included) records++;
       }
@@ -1043,13 +1039,15 @@
       return `"${String(value == null ? "" : value).replace(/"/g, '""')}"`;
     }
     function resultsCsv(category, models) {
-      const rows = [["Inventory", "Record", "Model", "Occurrences", ...category.columns]];
+      const rows = [["Inventory", "Record", "Model", "Occurrence", "Occurrences", ...category.columns]];
       for (const item of category.items) {
         for (const model of models) {
           for (const record of item.records[model.name] || []) {
-            rows.push([category.label, item.identity, model.name, record.count,
-              ...category.columns.map(column =>
-                record.values[column] == null ? "" : record.values[column])]);
+            for (let occurrence = 1; occurrence <= record.count; occurrence++) {
+              rows.push([category.label, item.identity, model.name, occurrence, record.count,
+                ...category.columns.map(column =>
+                  record.values[column] == null ? "" : record.values[column])]);
+            }
           }
         }
       }

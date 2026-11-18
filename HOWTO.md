@@ -24,13 +24,15 @@ One guide for every button in this repo. Three pyRevit tabs:
 4. You should now see a **Forma Deploy** tab (7 buttons), a **Model Audit** tab (2 buttons)
    and a **Model Setup** tab (3 buttons).
 
-Optional, only for the "Project ID + folder path" option and Forma folders in Model Audit:
+Optional, for "Project ID + folder path" and ACC folder options in Link Models / Model Audit:
 an APS app added to the ACC account (**Account Admin → Custom Integrations**) and a file at
 `%APPDATA%\FormaDeploy\aps_credentials.json`:
 ```json
 {"client_id": "...", "client_secret": "..."}
 ```
 Never put this file in the repo. Without it, use **Paste Forma folder link**, which needs no setup.
+That no-credentials option is for choosing an existing deployment folder; listing models directly
+from an ACC folder in **Link Models** or **Model Audit** needs the APS app.
 
 To get updates later: pull the repo (or download it again), then **pyRevit → Reload**.
 
@@ -181,13 +183,17 @@ the starting point; they're never deployed or linked themselves.
 Links models that were never linked to each other: every model gets an Overlay link to
 every other model it doesn't link yet. Deploy now adds missing same-building links automatically;
 use this button for local model sets or when you want to link models separately.
-1. Choose **Cloud models from a job file** (after Deploy; the picker opens in Downloads) or
-   **Local models in a folder**.
+1. Choose **Cloud models from a job file** (after Deploy; the picker opens in Downloads),
+   **Cloud models from an ACC folder**, or **Local models in a folder**.
+   For an ACC folder, paste its Forma Docs address bar and choose whether to include subfolders.
+   The APS app credentials are required; a standalone log is saved in Downloads, so no Deploy
+   job file or project log is needed. Existing links are checked as each model opens and skipped.
    For local models, choose whether to include immediate subfolders. Local files are opened
    and saved in place.
 2. Pick placement: **Origin to origin** (models from the same template) or **Shared
    coordinates** (only if they already share coordinates).
-3. Check the preview (links to add / already linked), confirm.
+3. Check the preview and confirm. ACC-folder previews show potential links; existing links are
+   checked in Revit and skipped when each model opens.
 4. Each model is opened, linked, synced or saved, and closed. In workshared models each link
    goes on its preferred discipline workset (created if missing).
 
