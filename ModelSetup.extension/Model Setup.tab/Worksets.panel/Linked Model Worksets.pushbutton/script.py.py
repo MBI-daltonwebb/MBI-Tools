@@ -8,7 +8,7 @@ from pyrevit import HOST_APP, forms, script
 from modelsetup import shared  # noqa: F401 (puts formadeploy and modelaudit on the path)
 from modelsetup import worksetplan
 from modelaudit.ui import unique_labels
-from formadeploy import config, naming, revit_utils
+from formadeploy import config, revit_utils
 from Autodesk.Revit.DB import (BuiltInParameter, FilteredElementCollector,
                                FilteredWorksetCollector, RevitLinkInstance,
                                SubTransaction, Transaction, Workset, WorksetKind,
@@ -29,9 +29,37 @@ if not doc.IsWorkshared:
     stop("This model is not workshared. Link worksets can only be created "
          "in a workshared model.")
 
-host_disc = naming.discipline_of(doc.Title)
+host_disc = None
+for model_name in (doc.Title, doc.PathName):
+    if model_name:
+        host_disc = worksetplan.host_discipline(model_name)
+        if host_disc:
+            break
 if not host_disc:
-    stop("Couldn't identify this model's discipline from its name. No worksets were created.")
+    discipline_labels = {
+        "ARCH": "Architecture",
+        "ELECT": "Electrical",
+        "FIRE": "Fire",
+        "GEN": "General",
+        "INTR": "Interiors",
+        "MECH": "Mechanical",
+        "MP": "Mechanical / Plumbing (MP)",
+        "PLUM": "Plumbing",
+        "SITE": "Site",
+        "STRU": "Structural",
+        "ET": "Electrical / Telecom (ET)",
+        "TELE": "Telecom",
+    }
+    choices = ["{0} - {1}".format(disc, discipline_labels[disc])
+               for disc in config.DISCIPLINES]
+    choice = forms.CommandSwitchWindow.show(
+        choices,
+        message="Couldn't determine the host discipline from '{0}'. Select this model's "
+                "discipline so its own link workset can be omitted.".format(doc.Title))
+    if not choice:
+        script.exit()
+    host_disc = choice.split(" - ", 1)[0]
+    output.print_md("Host discipline selected: **{0}**".format(choice))
 
 instances = list(FilteredElementCollector(doc).OfClass(RevitLinkInstance)
                  .WhereElementIsNotElementType())
@@ -138,7 +166,8 @@ say("## Result")
 say("- Worksets created: {0}".format(", ".join(to_create) or "none"))
 say("- Instances moved: {0}".format(len(moved)))
 say("- Already on the right workset: {0}".format(len(already)))
-if not to_create and not moved:
+changed = bool(to_create or moved)
+if not changed:
     say("- No changes were needed; the model was not saved or synced.")
 if failed:
     say("- Failed assignments: {0}".format(len(failed)))
@@ -146,9 +175,21 @@ if failed:
         say("  - {0}: {1}".format(label, reason))
 if problem:
     say("**Save/sync problem:** {0}".format(problem))
-    forms.alert("Workset changes were made in the open document, but could not be saved:\n{0}"
-               .format(problem), title="Linked Model Worksets")
+    forms.alert("Workset changes are still in the open model, but could not be persisted. "
+                "The model was left open.\n\n{0}".format(problem),
+                title="Linked Model Worksets")
+elif changed:
+    if revit_utils.is_local_central(doc):
+        persisted = "Saved to the local central; ownership relinquished."
+    elif doc.IsWorkshared:
+        persisted = "Synced with central; ownership relinquished."
+    else:
+        persisted = "Saved."
+    say("- **{0}**".format(persisted))
+    forms.alert("{0} linked instance(s) moved; {1} already assigned; {2} failed.\n\n{3}\n"
+                "The model remains open."
+                .format(len(moved), len(already), len(failed), persisted),
+                title="Linked Model Worksets")
 else:
-    forms.alert("{0} linked instance(s) moved; {1} already assigned; {2} failed."
-                .format(len(moved), len(already), len(failed)),
+    forms.alert("No changes were needed. The model remains open and was not synced.",
                 title="Linked Model Worksets")

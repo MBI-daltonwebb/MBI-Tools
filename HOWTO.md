@@ -6,7 +6,7 @@ One guide for every button in this repo. Three pyRevit tabs:
   and upgrade local templates/models to a newer Revit version.
 - **Model Audit**: compare the standards in models and templates (read-only).
 - **Model Setup**: put firm standards into models, including shared parameters and linked-model
-  worksets.
+  worksets, and move existing shared parameters between Properties groups.
 
 > **Status:** these tools are still being tested at work. If something doesn't behave as
 > described here, note it in [TESTING.md](TESTING.md) with the exact error text.
@@ -22,7 +22,7 @@ One guide for every button in this repo. Three pyRevit tabs:
    `ModelSetup.extension`), then
    **Save Settings and Reload**.
 4. You should now see a **Forma Deploy** tab (7 buttons), a **Model Audit** tab (2 buttons)
-   and a **Model Setup** tab (2 buttons).
+   and a **Model Setup** tab (3 buttons).
 
 Optional, only for the "Project ID + folder path" option and Forma folders in Model Audit:
 an APS app added to the ACC account (**Account Admin → Custom Integrations**) and a file at
@@ -49,6 +49,7 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 | Upgrade our templates or standard models to a newer Revit version | **Upgrade Files** |
 | Compare standards (line styles, filters, templates...) across models/templates | **Standards Audit**, **Build Dashboard** |
 | Add shared parameters to a model, our templates, or a project's Forma models | **Shared Parameters** |
+| Move existing shared parameters to a different Properties group | **Parameter Groups** |
 | Create link worksets and organize existing linked model instances | **Linked Model Worksets** |
 
 ---
@@ -88,8 +89,10 @@ and tick both runs to see them side by side.
 Uploads local models to Forma as workshared cloud models with new names, then relinks them.
 
 **Before you start:** close the models; create the Forma folder(s) in ACC; know the new
-project number and name. Run it in the Revit version the project will use: that version
-becomes the year in the names, and older models are upgraded.
+project number and name. Enter the project name at the start; it is used in the model names
+and to label unique timestamped job and log files in your Downloads folder. Run it in the
+Revit version the project will use: that version becomes the year in the names, and older
+models are upgraded.
 
 For workshared source models, Deploy opens a detached copy with all user worksets closed while
 upgrading and uploading it. It then opens all worksets in each cloud model to relink: Revit
@@ -108,8 +111,7 @@ requires the workset containing each link type to be open. The final sync relinq
    verify those links before relying on them.
 3. **Linked models outside the folder** (only if there are any): tick the ones to deploy too.
    Unticked ones keep their old link.
-4. **Project number** (6 digits, or enter `######` if there is no project number) and
-   **project name** (spaces are allowed).
+4. **Project number** (6 digits, or enter `######` if there is no project number).
 5. **Name ending:** full code (`..._2025_ARCH`) or one letter (`..._2025_A`).
 6. **Multi-building?** Yes or No (see [Multi-building](#multi-building)).
 7. **Forma folder:** choose **Paste Forma folder link**, open the folder in Forma Docs and
@@ -117,24 +119,35 @@ requires the workset containing each link type to be open. The final sync relinq
 8. **Check the preview** in the output window: current name → new cloud name, building,
    links, warnings. Anything marked **Blocked** must be fixed first; nothing has been uploaded.
 9. **Confirm.** Don't use Revit until it finishes. Every model is uploaded first, then each
-   cloud model is opened and its links are repointed.
+   cloud model is opened, its existing links are repointed, and missing links are added.
 10. **Result table** at the end. On errors, fix the cause and use **Resume Job**.
 
-Files left in the source folder: `_forma_deploy_job.json` (the record of the run, used by
-Resume Job, Relink Active and Link Models) and `_forma_deploy_log.txt`.
+Deploy adds missing links between the deployed models in each building; you do **not** need to
+preload every local model into every other one. The preview shows the missing-link count. When
+there is more than one model in a building, choose how new links are placed: **Origin to origin**
+or **Shared coordinates**. New links are Overlay and go on the preferred `Link_...` workset;
+Deploy creates missing worksets. Existing links are repointed without changing their workset.
+
+The timestamped deployment job `.json` and log `.txt` are saved in Downloads, not in the source
+models folder. The job file stores the log path so **Resume Job** and job-file **Link Models**
+continue the same log. Their file pickers open in Downloads by default; you can browse to older
+jobs elsewhere.
 
 After each upload the tool checks the model is properly workshared in the cloud. If it can't
 be fixed automatically, the model is marked **needs attention** and isn't relinked.
 
 ### Resume Job
 Continues a Deploy run that stopped or had errors.
-1. Pick the `_forma_deploy_job.json` in the source folder.
+1. Pick the timestamped deployment job `.json` in Downloads. The picker opens there by default;
+   you can browse to an older job in another folder.
 2. Read the current state in the output window.
 3. If some models are flagged **needs attention** and you've fixed them, say Yes to retry them.
-4. It uploads only what isn't uploaded yet, then relinks what isn't relinked yet.
+4. It uploads what isn't uploaded yet, then repoints existing links and adds missing same-building
+   links. Completed models are skipped.
 
-No job file? Deploy only writes it once you confirm the preview. If it stopped at the
-preview, just run Deploy Models again.
+Deploy writes the job file only after you confirm the preview. If it stopped at the preview,
+run Deploy Models again. Each confirmed run gets new files and no longer blocks another run
+from the same source folder.
 
 ### Create Models
 Makes workshared models from the team's discipline templates (`.rte`). Templates are only
@@ -159,8 +172,10 @@ the starting point; they're never deployed or linked themselves.
 
 ### Link Models
 Links models that were never linked to each other: every model gets an Overlay link to
-every other model it doesn't link yet.
-1. Choose **Cloud models from a job file** (after Deploy) or **Local models in a folder**.
+every other model it doesn't link yet. Deploy now adds missing same-building links automatically;
+use this button for local model sets or when you want to link models separately.
+1. Choose **Cloud models from a job file** (after Deploy; the picker opens in Downloads) or
+   **Local models in a folder**.
    For local models, choose whether to include immediate subfolders. Local files are opened
    and saved in place.
 2. Pick placement: **Origin to origin** (models from the same template) or **Shared
@@ -251,7 +266,9 @@ the host model's own discipline, then moves linked-model instances onto the matc
 `INTR` → `Link_Interiors`, `MECH` → `Link_Mechanical`, `PLUM` → `Link_Plumbing`,
 `STRU` → `Link_Structural`, and `TELE` → `Link_Telecom`. The model's discipline is read from
 its name; `STRUC` is recognized as structural. Links of the host's own discipline are left
-alone. Unrecognized model names are listed and left unchanged.
+alone. For the host model, a final one-letter code such as `_G` is recognized even if the
+title has no year before it. If the host discipline can't be inferred from its title or path,
+the button asks you to select it. Unrecognized linked model names are listed and left unchanged.
 
 1. Open the host model and run **Linked Model Worksets**.
 2. Review the worksets and link instances in the preview, then confirm. The preferred worksets
@@ -277,7 +294,9 @@ Properties group you choose. Make the setup once, then run it on as many models 
    - **Open a saved setup**: a `.json` saved before.
 2. **Which models?** The same choices as Standards Audit: this open model, a local folder
    (e.g. the team templates; `.rvt` and `.rte`), a Forma folder, a Forma Deploy job file, or
-   the models linked in the open model. Then tick them.
+   the models linked in the open model. Then tick them. Revit-loaded linked documents are
+   read-only; to change one, close its host model and run Shared Parameters from a local folder
+   or Forma job file instead.
 3. **This open model:** you see what will change, confirm, and its changes are saved or
    synced automatically. On a workshared model, this sync also includes any other pending
    changes in the open document; ownership is relinquished.
@@ -299,6 +318,24 @@ What it never does:
 - Open a model from another Revit version: it would be upgraded. Those are skipped.
 
 Categories in the setup that a model doesn't have are left out and noted in the report.
+
+### Parameter Groups
+Moves existing project shared parameters to a different group in the Properties palette.
+This is separate from **Shared Parameters**, which leaves the group unchanged when a parameter
+already exists.
+
+1. Open a project model containing the shared parameters you want to select. The active model
+   supplies the parameter names and GUIDs; no saved setup or shared parameter file is needed.
+2. Tick the parameters to move, then choose one destination group for this run.
+3. Choose the same model sources as **Shared Parameters** and select **Move groups** or
+   **Check only**. Check only opens and inspects the models but saves nothing.
+4. On Move, the tool changes only the Properties group. It reuses each parameter's existing
+   binding, so categories, instance/type and values are retained. Changes are saved or synced
+   automatically; workshared changes are relinquished. Repeat the tool for another destination
+   group if needed.
+
+Selected parameters not bound as project shared parameters in a target model are reported as
+not bound and left unchanged.
 
 ---
 
@@ -348,7 +385,6 @@ Links always go to the model in the host's own building.
 | **Blocked:** is Revit 20XX; this is Revit 20YY | Run the tool in that newer Revit version. |
 | **Blocked:** more than one ARCH model | Keep one per discipline (per building); untick the extra one. |
 | "Close these models in Revit first" | Close them and run again. |
-| "This folder already has a deployment job" | Use **Resume Job**, or delete `_forma_deploy_job.json` to start over. |
 | **needs attention** in the result | Cloud worksharing couldn't be confirmed. Check it in Revit, then Resume Job and say Yes to retry. |
 | "Need at least two .rvt models" (Link Models) | The folder only has templates: use **Create Models** first. |
 | A link wasn't relinked | It may point to another project, or match more than one model. Check the preview notes, or use **Relink Active**. |

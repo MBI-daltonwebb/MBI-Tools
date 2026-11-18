@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Upload a folder of linked local models to Forma as cloud models, rename them, and relink them.
+"""Upload local models to Forma, repoint their links, and add missing model links.
 Supports multi-building projects: each building gets a code and its own Forma folder."""
 __title__ = "Deploy\nModels"
 __author__ = "Digital Delivery"
@@ -8,8 +8,8 @@ import os
 
 from pyrevit import HOST_APP, forms, script
 
-from formadeploy import aps, audit, config, manifest, naming, runner, ui
-from formadeploy.log import Log
+from formadeploy import aps, audit, config, linker, linkplan, manifest, naming, runner, ui
+from formadeploy.log import Log, deployment_paths, user_downloads_folder
 
 output = script.get_output()
 app = HOST_APP.app
@@ -29,14 +29,22 @@ def ask(prompt, default="", title="Forma Deploy"):
 if aps.without_b(config.HUB_ID).startswith("00000000"):
     stop("The hub ID isn't set yet. Put it in HUB_ID in lib/formadeploy/config.py.")
 
+# The name identifies this run's job and log files in Downloads.
+name = ask("Project name (spaces allowed, e.g. San Diego):", title="New model names")
+if not name:
+    stop("Enter a project name.")
+downloads_folder = user_downloads_folder()
+if not os.path.isdir(downloads_folder):
+    stop("The Downloads folder was not found:\n{0}".format(downloads_folder))
+try:
+    job_path, log_path = deployment_paths(downloads_folder, name)
+except ValueError as ex:
+    stop(str(ex))
+
 # 1. Source folder -----------------------------------------------------------
 folder = forms.pick_folder(title="Folder with the local Revit models")
 if not folder:
     script.exit()
-job_path = os.path.join(folder, config.JOB_FILENAME)
-if os.path.exists(job_path):
-    stop("This folder already has a deployment job ({0}).\n\nUse Resume Job to continue it, "
-         "or delete that file to start over.".format(config.JOB_FILENAME))
 
 paths = audit.list_models(folder)
 if not paths:
@@ -138,8 +146,6 @@ for a in audited:
 
 pn = naming.clean_pn(ask("New project number (6 digits, or ###### if unavailable):",
                          sample.pn if sample else "", "New model names"))
-name = ask("New project name (spaces allowed, e.g. San Diego):",
-           sample.name if sample else "", "New model names")
 errors = naming.validate_parts(pn, name, year)
 if errors:
     stop("\n".join(errors))
@@ -235,14 +241,18 @@ if len(project_ids) > 1:
 # 5. Preview ------------------------------------------------------------------
 models, blocking, warnings = manifest.build_models(audited, pn, name, year, app_version=app.VersionNumber,
                                                    buildings=[c for c in codes if c], letters=letters)
+missing_links = linkplan.deployment_missing_links(models)
+missing_link_count = sum(len(keys) for keys in missing_links.values())
 
 output.print_md("## Forma deployment preview")
 for code in codes:
     output.print_md("**Folder{0}:** `{1}`".format(" for " + code if code else "", folders[code]["label"]))
 output.print_md("**Region:** {0}".format(config.REGION))
-output.print_table([[m["old_name"], m["bldg"] or "-", m["disc"], m["new_name"], str(len(m["links"]))]
+output.print_table([[m["old_name"], m["bldg"] or "-", m["disc"], m["new_name"],
+                     str(len(m["links"])), str(len(missing_links.get(m["key"], [])))]
                     for m in models],
-                   columns=["Current name", "Building", "Discipline", "New cloud name", "Links"])
+                   columns=["Current name", "Building", "Discipline", "New cloud name",
+                            "Existing links", "Missing links to add"])
 for w in warnings:
     output.print_md("- **Warning:** " + w)
 if blocking:
@@ -250,18 +260,35 @@ if blocking:
         output.print_md("- **Blocked:** " + b)
     stop("Fix the problems listed in the output window, then run again. Nothing was uploaded.")
 
+placement = None
+if missing_link_count:
+    placement = forms.CommandSwitchWindow.show(
+        [linker.ORIGIN, linker.SHARED],
+        message="Deploy will add missing links between models in the same building as Overlay, "
+                "on their preferred Link_ worksets (created if missing).\n\nHow should new links "
+                "be placed?\n\nOrigin to origin: models from the same template.\n"
+                "Shared coordinates: only if the models already share coordinates.")
+    if not placement:
+        script.exit()
+
 summary = "\n".join("{0}: {1} model(s)".format(c or "All", len([m for m in models if m["bldg"] == c]))
                     for c in codes)
-if not forms.alert("Upload {0} models to Forma, then relink them?\n\n{1}\n\nThis can take a while; "
-                   "don't use Revit until it finishes.".format(len(models), summary), yes=True, no=True):
+link_summary = "repoint existing links and add {0} missing link(s)".format(missing_link_count) \
+    if missing_link_count else "repoint existing links"
+if not forms.alert("Upload {0} models to Forma, then {1}?\n\n{2}\n\nThis can take a while; "
+                   "don't use Revit until it finishes.".format(len(models), link_summary, summary),
+                   yes=True, no=True):
     script.exit()
 
 # 6. Run ----------------------------------------------------------------------
 job = manifest.new_job(folder, folders, pn, name, year)
 job["models"] = models
+job["link_placement"] = placement
+job["log_path"] = log_path
 manifest.save(job, job_path)
 
-log = Log(os.path.join(folder, config.LOG_FILENAME), echo=output.print_md)
+output.print_md("**Deployment log:** `{0}`".format(log_path))
+log = Log(log_path, echo=output.print_md)
 output.print_md("## Running")
 try:
     job = runner.run(app, job_path, log)
@@ -272,7 +299,10 @@ output.print_md("## Result")
 output.print_table(manifest.summary_rows(job),
                    columns=["Current name", "Model", "Cloud name", "Status", "Note"])
 if log.errors:
-    forms.alert("Finished with {0} error(s). See the output window and {1}. Fix the cause, then use "
-                "Resume Job.".format(log.errors, config.LOG_FILENAME))
+    forms.alert("Finished with {0} error(s). See the output window and log:\n{1}\n\nFix the "
+                "cause, then use Resume Job.".format(log.errors, log_path))
+elif all(m["status"] == manifest.RELINKED for m in job["models"]):
+    forms.alert("All models are in Forma; existing links are relinked and missing links are added.")
 else:
-    forms.alert("All models are in Forma and relinked.")
+    forms.alert("Deployment is incomplete. Review the result table, fix the listed issue, then use "
+                "Resume Job.")

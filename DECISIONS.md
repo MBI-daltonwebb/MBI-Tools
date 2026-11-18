@@ -215,8 +215,37 @@ all eight except the model's own discipline (MP omits Mechanical and Plumbing; E
 Electrical and Telecom). Linked Model Worksets creates missing preferred worksets on the open
 workshared model and moves recognized link instances, except links of the host's own
 discipline. Link Models assigns links using the same names. `STRUC` is a recognized alias for
-`STRU`. Other codes without a preferred workset retain the legacy `LINK_<DISC>` fallback.
+`STRU`. The Linked Model Worksets command also recognizes a final one-letter host suffix such
+as `_G` when the title doesn't include a year. Other codes without a preferred workset retain
+the legacy `LINK_<DISC>` fallback.
 Changes are saved or synced and relinquished per D35. Replaces D21's workset policy and D43.
+
+**D45 · 2026-11-17 · Parameter Groups uses a saved setup for its parameter list.** Replaced by D46.
+
+**D46 · 2026-11-17 · Parameter Groups discovers the selection list from the open model.**
+It lists bound project shared parameters in the current open project (no setup file), then lets
+the user select parameters and one destination Properties group per run. It uses the same target
+model picker as Shared Parameters. It only rebinds selected parameters already bound in a target,
+keeping the existing binding, categories, instance/type, and values. Missing parameters are
+reported and left unchanged. Changes are saved or synced and relinquished per D35.
+
+**D47 · 2026-11-18 · Deploy completes missing model links while each cloud model is open.**
+It repoints links from the source models, then adds Overlay links to every other deployed model
+in the same building that isn't already linked. The user chooses origin-to-origin or shared
+coordinates for new links. New links go on the preferred `Link_...` workset, creating missing
+worksets; existing links keep their current workset. This removes the need to pre-link all local
+models before deployment or run Link Models afterwards.
+
+**D48 · 2026-11-18 · Deploy logs are named per run and saved in Downloads.**
+Deploy asks for the project name at the start and uses a sanitized project-name prefix plus a
+timestamp for a unique log filename. The job file remains beside the source models for Resume Job;
+its saved log path lets Resume Job and Link Models append to the same log. Replaced by D49.
+
+**D49 · 2026-11-18 · Deploy job files and logs are both saved in Downloads.**
+The project name and timestamp identify a unique pair of files, so multiple deployments from the
+same source folder neither overwrite jobs nor block new runs. Resume Job, Relink Active, Link
+Models, and Model Audit open job pickers in Downloads by default, while still allowing navigation
+to older jobs elsewhere. The job file stores the log path for Resume Job and Link Models.
 
 ## Repo and workflow
 

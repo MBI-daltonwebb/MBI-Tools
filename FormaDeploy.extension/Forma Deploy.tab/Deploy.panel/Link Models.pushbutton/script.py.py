@@ -9,7 +9,7 @@ import os
 from pyrevit import HOST_APP, forms, script
 
 from formadeploy import audit, config, linker, linkplan, manifest, naming, revit_utils
-from formadeploy.log import Log
+from formadeploy.log import Log, user_downloads_folder
 
 output = script.get_output()
 app = HOST_APP.app
@@ -27,13 +27,16 @@ if not source:
 
 models, existing = [], {}
 region = config.REGION
+log_path = None
 if source == JOB:
-    job_path = forms.pick_file(file_ext="json", title="Pick the {0} file".format(config.JOB_FILENAME))
+    job_path = forms.pick_file(file_ext="json", title="Pick a Forma Deploy job file from Downloads",
+                               init_dir=user_downloads_folder(), restore_dir=False)
     if not job_path:
         script.exit()
     job = manifest.load(job_path)
     region = job.get("region") or region
     log_dir = os.path.dirname(job_path)
+    log_path = job.get("log_path")
     skipped = [m["new_name"] for m in job["models"] if not m.get("cloud")]
     for m in job["models"]:
         if m.get("cloud"):
@@ -101,13 +104,18 @@ if not forms.alert("Add {0} link(s) across {1} model(s)?{2}\n\nThis can take a w
     script.exit()
 
 # 4. Run ----------------------------------------------------------------------
-log = Log(os.path.join(log_dir, config.LOG_FILENAME), echo=output.print_md)
+if not log_path:
+    log_path = os.path.join(log_dir, config.LOG_FILENAME)
+if not os.path.isdir(os.path.dirname(log_path)):
+    stop("The log folder was not found:\n{0}".format(os.path.dirname(log_path)))
+log = Log(log_path, echo=output.print_md)
+output.print_md("**Log:** `{0}`".format(log_path))
 output.print_md("## Linking")
 rows = linker.run(app, models, plan, placement, region, log, config.SYNC_COMMENT)
 output.print_md("## Result")
 output.print_table(rows, columns=["Model", "Added", "Already linked", "Note"])
 if log.errors:
-    forms.alert("Finished with {0} error(s). See the output window and {1}.".format(
-        log.errors, config.LOG_FILENAME))
+    forms.alert("Finished with {0} error(s). See the output window and log:\n{1}".format(
+        log.errors, log_path))
 else:
     forms.alert("Done. Every model now links the others.")

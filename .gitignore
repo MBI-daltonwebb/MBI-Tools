@@ -2,10 +2,13 @@
 __pycache__/
 *.pyc
 
-# Forma Deploy run files (written next to models; never commit)
+# Forma Deploy jobs and logs (new Deploy files in Downloads; ignore legacy/local logs too)
 _forma_deploy_job.json
 _forma_deploy_job.json.tmp
 _forma_deploy_log.txt
+*_forma_deploy_*_job.json
+*_forma_deploy_*_job.json.tmp
+*_forma_deploy_*_log.txt
 
 # Credentials (normally in %APPDATA%, but just in case)
 local.settings.json

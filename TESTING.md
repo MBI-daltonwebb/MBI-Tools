@@ -5,9 +5,15 @@ what was run, what happened, the exact error text, and what to try next.
 
 ## Open checks (Forma Deploy): unverified until tested in Revit
 - [ ] Cloud name: `.rvt` added or not (`CLOUD_NAME_WITH_EXTENSION`)
+- [ ] Deploy: asks for project name first; writes unique timestamped job/log files to Downloads;
+      the source folder no longer blocks future runs; job pickers open in Downloads; Resume Job
+      and Link Models append to the job's saved log path
 - [ ] Workshared source ends up properly workshared in the cloud (Link Health = OK)
 - [ ] Non-workshared source ends up workshared in the cloud
 - [ ] Links keep position, pinning and overlay/attachment after relink
+- [ ] Deploy: missing same-building links are added as Overlay on preferred `Link_...` worksets
+      (created if missing); selected placement is honored, existing links aren't duplicated or
+      moved, and Resume Job doesn't duplicate additions
 - [ ] Deploy: older-version workshared model uploads with user worksets closed, then relinks with worksets open; no "element is in a closed workset" errors, worksets are preserved, and ownership is relinquished after sync
 - [ ] Resume Job after a stopped run doesn't re-upload
 - [ ] Multi-building: models go to the right building folder; cross-building links relink
@@ -40,8 +46,9 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Upgrade Files: the icon shows on the light and dark ribbon
 
 ## Open checks (Model Setup / Shared Parameters): unverified until tested in Revit
-- [ ] Linked Model Worksets: creates the preferred eight named worksets except the host discipline; moves all recognized link instances except same-discipline links; `STRUC` maps to Structural; unrecognized links stay put; changes sync and relinquish
+- [ ] Linked Model Worksets: creates the preferred eight named worksets except the host discipline; moves all recognized link instances except same-discipline links; host ending `_G` is recognized as GEN with or without a year; unknown host name offers discipline selection; `STRUC` maps to Structural; unrecognized links stay put; created worksets and moved links sync/save, ownership is relinquished, and the active model remains open
 - [ ] The Model Setup tab and button load (IronPython); the icon shows on the light and dark ribbon
+- [ ] Parameter Groups: lists bound shared parameters from the active model without a setup file; Check only reports current and destination groups; Move changes only selected groups, retaining categories, instance/type, and values, then saves/syncs and relinquishes
 - [ ] Standards Audit still works after its model picking moved to `modelaudit/picker.py`
 - [ ] The shared parameter file lists every parameter (Revit's UTF-16 file); Revit's own shared parameter file setting is put back afterwards
 - [ ] Category list: the usual categories are there; annotation ones are marked
@@ -56,9 +63,41 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Workshared local central: changes saved to the central
 - [ ] Relink Active: changes are synced/saved and relinquished automatically; other pending document changes are included
 - [ ] Forma job file / linked models: each cloud model opens (not detached), syncs, relinquishes (check Forma version history and that nothing stays borrowed)
+- [ ] Shared Parameters linked-model selection: a model Revit has loaded as a link is reported as skipped, with no transaction or close attempt
 - [ ] Model from another Revit version is skipped, not upgraded
 - [ ] Check only: report matches what Add does, nothing saved
 - [ ] Last setup is offered on the next run; a saved `.json` opens on another PC (shared parameter file path asked if missing)
+
+### 2026-11-18: Deploy, automatic links and Downloads job files
+- Result: `python -m unittest discover tests` passed (142 tests); all modified Python files
+  parsed successfully. Revit/API behavior is still unverified.
+- Change: Deploy plans and adds missing Overlay links within each building while opening each cloud
+  model for relinking. New links use the selected placement and preferred worksets; workset creation
+  failures are now reported instead of falling back to the active workset. Deploy writes unique
+  project-named job/log files to Downloads and opens job pickers there by default.
+- Next: in Revit, run twice from one source folder, confirm both job files are in Downloads and
+  the source folder doesn't block the second run; verify Resume Job and Link Models open there
+  and reuse the saved log. Also verify automatic link placement/worksets and sync.
+
+### 2026-11-17: Parameter Groups tool
+- Result: implemented a separate button that lists bound shared parameters from the active model
+  without a setup file, applies one destination group per run, and uses the Shared Parameters
+  model picker.
+- Behavior is unverified in Revit. It uses `BindingMap.ReInsert` with the existing binding and
+  reports parameters not bound in a model without changing them.
+- Next: test Check only, then move one shared parameter on a copy. Confirm its Properties group,
+  categories, instance/type, values, and persistence; also test a folder batch and a Revit version
+  with the other parameter-group API overload.
+
+### 2026-11-17: Shared Parameters, local-folder check-only
+- Result: 13 local files were checked. Twelve current-version models reported all 14 parameters
+  as needing to be added on Sheets. One `.rte` was skipped because it is saved in Revit 2021
+  while Revit 2023 is running. The summary reported 13 models done, 1 with problems.
+- Nothing was changed or saved (check-only).
+- This confirms the local-folder route can open and inspect the listed files; it does not exercise
+  the linked-model picker or resolve the `Linked_Model_Plum.rvt` reference warning.
+- Next: test Add on a copy of a current-version model and confirm the resulting bindings and
+  persistence.
 
 ### 2026-11-16: Shared Parameters, open-model report
 - Result: the initial report confirmed all 14 parameters were added to Project1 and checked in
@@ -69,6 +108,18 @@ what was run, what happened, the exact error text, and what to try next.
   appears in the final report.
 - Next: verify by closing and reopening the model (and check Forma version history for cloud
   models).
+
+### 2026-11-17: Shared Parameters, linked model transaction error
+- Result: batch run failed on `MBI Project Template-2023-A.rvt` with
+  "Document is a linked file. Transactions can only be used in primary documents", followed by
+  "Cannot close a linked file."
+- Cause: Revit returned a linked `Document` for a selected model already loaded as a link. The
+  runner attempted a transaction and its error cleanup tried to close the linked document.
+- Fix (unverified): linked documents are now reported as skipped with instructions to close the
+  host and rerun from a local folder or Forma job file. Error cleanup no longer tries to close
+  linked documents and reports close failures without masking the original failure.
+- Next: reload pyRevit; select linked models while the host is open and confirm the linked target
+  is skipped cleanly. Then close the host and run on the same models from a local folder.
 
 ## Open checks (Model Audit): unverified until tested in Revit
 - [ ] Both buttons load (IronPython): Standards Audit and Build Dashboard appear on the Model Audit tab

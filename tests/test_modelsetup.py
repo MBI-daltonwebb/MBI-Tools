@@ -13,7 +13,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ModelSetup.extension", "lib"))
 
-from modelsetup import spfile, spplan, spsetup  # noqa: E402
+from modelsetup import spfile, spgroup, spplan, spsetup  # noqa: E402
 
 G1 = u"5f6b3c1e-0a8d-4b0e-9c1f-111111111111"
 G2 = u"5f6b3c1e-0a8d-4b0e-9c1f-222222222222"
@@ -228,6 +228,23 @@ class PlanTests(unittest.TestCase):
         a = spplan.plan_parameter(_want(), [], available={u"OST_Doors"})
         self.assertEqual(spplan.describe_action(a, lambda c: c[4:]),
                          u"Room_Code: add on Doors (not in this model: Rooms)")
+
+
+class ParameterGroupPlanTests(unittest.TestCase):
+    def test_move_only_parameters_not_already_in_target_group(self):
+        parameters = [_want(), _want(guid=G2, name=u"B"),
+                      _want(guid=G3, name=u"C")]
+        current = {
+            G1: (u"PG_GENERAL", u"General"),
+            G2: (u"PG_DATA", u"Identity Data"),
+        }
+        actions = spgroup.plan(parameters, current, u"PG_DATA", u"Identity Data")
+        self.assertEqual([a["action"] for a in actions], ["move", "already", "missing"])
+
+    def test_same_group_label_is_already_there(self):
+        actions = spgroup.plan([_want()], {G1: (u"legacy-id", u"Identity Data")},
+                               u"new-id", u"Identity Data")
+        self.assertEqual(actions[0]["action"], "already")
 
 
 if __name__ == "__main__":

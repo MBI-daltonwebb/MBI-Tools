@@ -2,6 +2,32 @@
 """Plain run log: timestamped lines in a file, optionally echoed to the UI."""
 import datetime
 import io
+import os
+import re
+
+
+def user_downloads_folder():
+    """Return the current user's Downloads folder."""
+    return os.path.join(os.path.expanduser("~"), "Downloads")
+
+
+def deployment_paths(folder, project_name, now=None):
+    """Return unique, timestamped job and log paths for a deployment."""
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", (project_name or "").strip())
+    name = re.sub(r"\s+", "_", name)
+    name = re.sub(r"_+", "_", name).strip(" .")[:80].rstrip(" .")
+    if not name or not name.strip("_"):
+        raise ValueError("Enter a project name for the deployment files.")
+    stamp = (now or datetime.datetime.now()).strftime("%Y%m%d_%H%M%S_%f")
+    prefix = "{0}_forma_deploy_{1}".format(name, stamp)
+    suffix = 1
+    while True:
+        stem = prefix if suffix == 1 else "{0}_{1}".format(prefix, suffix)
+        job_path = os.path.join(folder, stem + "_job.json")
+        log_path = os.path.join(folder, stem + "_log.txt")
+        if not os.path.exists(job_path) and not os.path.exists(log_path):
+            return job_path, log_path
+        suffix += 1
 
 
 class Log(object):

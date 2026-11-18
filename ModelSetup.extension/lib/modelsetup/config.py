@@ -12,3 +12,7 @@ LAST_SETUP_FILE = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("
 # Report of the last run (overwritten each run). The output panel was blank at work,
 # so every result line also goes here and the run ends with a popup that opens it.
 REPORT_FILE = os.path.join(os.path.dirname(LAST_SETUP_FILE), "shared_params_report.txt")
+
+# Report for the separate tool that moves existing shared parameters between groups.
+GROUP_REPORT_FILE = os.path.join(os.path.dirname(LAST_SETUP_FILE),
+                                "shared_param_groups_report.txt")

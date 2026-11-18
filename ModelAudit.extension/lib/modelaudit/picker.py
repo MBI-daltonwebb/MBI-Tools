@@ -10,6 +10,7 @@ from pyrevit import forms, script
 from . import formafolder, opener, shared, sources, ui  # noqa: F401
 from formadeploy import aps, manifest
 from formadeploy import config as fd_config
+from formadeploy.log import user_downloads_folder
 
 CURRENT = "This open model only"
 LOCAL = "Local folder"
@@ -90,7 +91,8 @@ def choose_targets(doc, output, question, verb, button, model_kinds=None):
                    for m in found]
 
     elif source == JOB:
-        job_path = forms.pick_file(file_ext="json", title="Forma Deploy job file")
+        job_path = forms.pick_file(file_ext="json", title="Forma Deploy job file from Downloads",
+                                   init_dir=user_downloads_folder(), restore_dir=False)
         if not job_path:
             script.exit()
         try:

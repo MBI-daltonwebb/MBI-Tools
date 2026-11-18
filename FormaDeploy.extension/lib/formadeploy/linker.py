@@ -85,14 +85,15 @@ def _workset_ids(doc, targets, log):
     preferred = [disc for disc, _ in config.PREFERRED_LINK_WORKSETS if disc not in own]
     legacy = [disc for disc in discs if disc not in config.PREFERRED_LINK_WORKSET_BY_DISC]
     names = [linkplan.link_workset(d) for d in preferred + legacy]
-    try:
-        made = creator.ensure_worksets(doc, names)
-        if made:
-            log.info("  new worksets: " + ", ".join(made))
-    except Exception as ex:
-        log.warn("  couldn't create link worksets ({0}); links go on the active workset".format(ex))
+    made = creator.ensure_worksets(doc, names)
+    if made:
+        log.info("  new worksets: " + ", ".join(made))
     by_name = dict((ws.Name, ws.Id) for ws in
                    FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset))
+    for disc in discs:
+        if disc not in own and linkplan.link_workset(disc) not in by_name:
+            raise Exception("Link workset '{0}' is unavailable after creation.".format(
+                linkplan.link_workset(disc)))
     return dict((d, by_name[linkplan.link_workset(d)]) for d in discs
                 if d not in own and linkplan.link_workset(d) in by_name)
 

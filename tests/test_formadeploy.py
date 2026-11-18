@@ -3,6 +3,7 @@
 
 Run from the Firm scripts folder:  python -m unittest discover tests
 """
+import datetime
 import os
 import shutil
 import sys
@@ -12,6 +13,43 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "FormaDeploy.extension", "lib"))
 
 from formadeploy import aps, config, linkplan, manifest, naming, upgrade  # noqa: E402
+from formadeploy.log import deployment_paths  # noqa: E402
+
+
+class DeploymentPathsTests(unittest.TestCase):
+    def test_project_name_is_sanitized_and_job_and_log_share_timestamp(self):
+        stamp = datetime.datetime(2026, 11, 18, 8, 20, 27, 693)
+        job_path, log_path = deployment_paths(r"C:\Downloads", "San Diego: East", stamp)
+        self.assertEqual(os.path.basename(job_path),
+                         "San_Diego_East_forma_deploy_20261118_082027_000693_job.json")
+        self.assertEqual(os.path.basename(log_path),
+                         "San_Diego_East_forma_deploy_20261118_082027_000693_log.txt")
+
+    def test_existing_job_or_log_names_get_a_shared_suffix(self):
+        stamp = datetime.datetime(2026, 11, 18, 8, 20, 27, 693)
+        with tempfile.TemporaryDirectory() as folder:
+            job_path, _ = deployment_paths(folder, "San Diego", stamp)
+            with open(job_path, "w"):
+                pass
+            job_path, log_path = deployment_paths(folder, "San Diego", stamp)
+            self.assertEqual(os.path.basename(job_path),
+                             "San_Diego_forma_deploy_20261118_082027_000693_2_job.json")
+            self.assertEqual(os.path.basename(log_path),
+                             "San_Diego_forma_deploy_20261118_082027_000693_2_log.txt")
+
+    def test_existing_log_name_also_gets_a_shared_suffix(self):
+        stamp = datetime.datetime(2026, 11, 18, 8, 20, 27, 693)
+        with tempfile.TemporaryDirectory() as folder:
+            _, log_path = deployment_paths(folder, "San Diego", stamp)
+            with open(log_path, "w"):
+                pass
+            job_path, log_path = deployment_paths(folder, "San Diego", stamp)
+            self.assertTrue(os.path.basename(job_path).endswith("_2_job.json"))
+            self.assertTrue(os.path.basename(log_path).endswith("_2_log.txt"))
+
+    def test_blank_project_name_is_rejected(self):
+        with self.assertRaises(ValueError):
+            deployment_paths(r"C:\Downloads", "   ")
 
 
 class NamingTests(unittest.TestCase):
@@ -504,6 +542,24 @@ class LinkPlanTests(unittest.TestCase):
     def test_existing_links_skipped_and_full_hosts_left_out(self):
         plan = linkplan.missing_links(self.models, {"a": {"m", "e"}, "m": {"a"}})
         self.assertEqual(plan, {"m": ["e"], "e": ["a", "m"]})
+
+    def test_deployment_links_only_missing_models_in_same_building(self):
+        models = [
+            {"key": "A/ARCH", "bldg": "A", "links": [{"key": "A/MECH"}]},
+            {"key": "A/MECH", "bldg": "A", "links": [{"key": "A/ARCH"}]},
+            {"key": "B/ARCH", "bldg": "B", "links": []},
+            {"key": "B/MECH", "bldg": "B", "links": []},
+        ]
+        self.assertEqual(linkplan.deployment_missing_links(models),
+                         {"B/ARCH": ["B/MECH"], "B/MECH": ["B/ARCH"]})
+
+    def test_deployment_plan_accepts_links_discovered_in_cloud_model(self):
+        models = [
+            {"key": "ARCH", "bldg": "", "links": []},
+            {"key": "MECH", "bldg": "", "links": []},
+        ]
+        self.assertEqual(linkplan.deployment_missing_links(models, {"ARCH": ["MECH"]}),
+                         {"MECH": ["ARCH"]})
 
     def test_match_by_path_then_unique_name(self):
         self.assertEqual(linkplan.match_model(self.models, r"c:\j\PN1_X_2025_MECH.rvt"), "m")

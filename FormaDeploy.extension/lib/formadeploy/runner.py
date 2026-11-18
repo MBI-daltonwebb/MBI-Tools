@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Run a job file: upload everything, then relink everything.
+"""Run a job file: upload everything, then relink and complete the links.
 
 No UI in here, so the same code can be driven by the pyRevit buttons today
 and by a job file from another system (e.g. a Clarity trigger) later.
 Safe to run again on the same job: finished steps are skipped.
 """
-from . import config, deploy, manifest, relink, revit_utils
+from . import config, deploy, linker, linkplan, manifest, relink, revit_utils
 
 
 class RunError(Exception):
@@ -14,6 +14,12 @@ class RunError(Exception):
 
 def run(app, job_path, log):
     job = manifest.load(job_path)
+    placement = job.get("link_placement")
+    if placement not in (linker.ORIGIN, linker.SHARED):
+        pending = linkplan.deployment_missing_links(job["models"])
+        if pending:
+            raise RunError("This job needs a saved link placement. Resume Job and choose how "
+                           "new links should be placed.")
     log.info("Job: {0}".format(job_path))
     for bldg, folder in sorted(job["folders"].items()):
         log.info("Target{0}: {1}".format(" for " + bldg if bldg else "",
@@ -53,32 +59,67 @@ def run(app, job_path, log):
                 log.error("{0}: {1}".format(m["old_name"], m["error"]))
             manifest.save(job, job_path)
 
-        # Phase 2: relink inside each cloud model.
+        # Phase 2: relink existing links and add missing links inside each cloud model.
         to_relink = [m for m in job["models"]
                      if m.get("cloud") and m["status"] != manifest.RELINKED
                      and not m.get("needs_attention")]
+        by_key = dict((m["key"], m) for m in job["models"])
         for i, m in enumerate(to_relink, 1):
-            log.info("Relinking {0} of {1}: {2}".format(i, len(to_relink), m["new_name"]))
+            log.info("Relinking and linking {0} of {1}: {2}".format(
+                i, len(to_relink), m["new_name"]))
             try:
                 doc = revit_utils.open_cloud(app, m["cloud"], job["region"])
                 try:
                     items = relink.plan(doc, job["models"])
                     failed = relink.execute(items, job["region"], log)
+                    existing = set(it.target["key"] for it in items if it.target)
+                    existing.update(link["key"] for link in m.get("links", [])
+                                    if link.get("key"))
+                    missing = linkplan.deployment_missing_links(
+                        job["models"], {m["key"]: existing}).get(m["key"], [])
+                    waiting = []
+                    for it in items:
+                        if it.action == relink.SKIP and it.target is not None \
+                                and not it.target.get("cloud"):
+                            waiting.append(it.target["new_name"])
+                    targets = []
+                    for key in missing:
+                        target = by_key[key]
+                        if target.get("cloud"):
+                            targets.append({"label": target["new_name"],
+                                            "cloud": target["cloud"],
+                                            "disc": target.get("disc")})
+                        else:
+                            waiting.append(target["new_name"])
+                    if targets and placement not in (linker.ORIGIN, linker.SHARED):
+                        raise RunError("No link placement was saved for new links.")
+                    if targets and not doc.IsWorkshared:
+                        raise Exception("The cloud host isn't workshared; standard link worksets "
+                                        "can't be assigned.")
+                    added, failed_to_add = linker.link_into(
+                        doc, targets, placement, job["region"], log) if targets else ([], [])
                     if doc.IsWorkshared:
                         revit_utils.sync_and_relinquish(doc, config.SYNC_COMMENT)
                     else:
                         doc.Save()
                 finally:
                     doc.Close(False)
-                waiting = [it.link_name for it in items
-                           if it.action == relink.SKIP and it.target is not None
-                           and not it.target.get("cloud")]
+                unique_waiting = []
+                for label in waiting:
+                    if label not in unique_waiting:
+                        unique_waiting.append(label)
+                problems = []
                 if failed:
+                    problems.append("{0} link(s) failed to relink".format(failed))
+                if failed_to_add:
+                    problems.append("{0} missing link(s) failed to add".format(len(failed_to_add)))
+                if problems:
                     m["status"] = manifest.FAILED
-                    m["error"] = "{0} link(s) failed to relink; see the log.".format(failed)
-                elif waiting:
+                    m["error"] = "; ".join(problems) + "; see the log."
+                elif unique_waiting:
                     m["status"] = manifest.UPLOADED
-                    m["error"] = "Waiting on models that didn't upload: " + ", ".join(waiting)
+                    m["error"] = "Waiting on models that didn't upload: " + \
+                        ", ".join(unique_waiting)
                 else:
                     m["status"] = manifest.RELINKED
                     m["error"] = None

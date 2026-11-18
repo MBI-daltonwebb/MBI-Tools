@@ -7,7 +7,7 @@ __author__ = "Digital Delivery"
 from pyrevit import HOST_APP, forms, script
 
 from formadeploy import config, manifest, relink, revit_utils
-from formadeploy.log import Log
+from formadeploy.log import Log, user_downloads_folder
 
 output = script.get_output()
 doc = HOST_APP.doc
@@ -15,7 +15,8 @@ doc = HOST_APP.doc
 if doc is None or doc.IsFamilyDocument:
     forms.alert("Open a project model first.", exitscript=True)
 
-job_path = forms.pick_file(file_ext="json", title="Pick the {0} file".format(config.JOB_FILENAME))
+job_path = forms.pick_file(file_ext="json", title="Pick a Forma Deploy job file from Downloads",
+                           init_dir=user_downloads_folder(), restore_dir=False)
 if not job_path:
     script.exit()
 job = manifest.load(job_path)

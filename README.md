@@ -105,9 +105,13 @@ half-set-up model never goes out silently.
   Admin → Custom Integrations) and `%APPDATA%\FormaDeploy\aps_credentials.json`
   containing `{"client_id": "...", "client_secret": "..."}`.
 
-## Files written to the source folder
-- `_forma_deploy_job.json`: the job record, saved after every model. This is what Resume uses.
-- `_forma_deploy_log.txt`: the run log.
+## Files written to Downloads
+- `<Project>_forma_deploy_<timestamp>_job.json`: the job record, saved after every model. This
+  is what Resume uses.
+- `<Project>_forma_deploy_<timestamp>_log.txt`: the run log; its path is saved in the job file.
+  Resume Job and Link Models append to it.
+
+The job pickers open in Downloads by default. You can browse elsewhere to open a legacy job file.
 
 ## First run: check on a SANDBOX project
 These can't be confirmed without Revit and a real hub:

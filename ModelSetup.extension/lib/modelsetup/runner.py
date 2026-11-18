@@ -55,6 +55,15 @@ def _open(app, target):
     return revit_utils.open_local(app, target["path"], _workshared(target))
 
 
+def _linked_document_problem(doc):
+    """Linked documents are read-only and cannot be transacted or closed."""
+    if not doc.IsLinked:
+        return None
+    return (u"Revit has this model open as a link, so it cannot be changed while linked. "
+            u"Close the host model, then run Shared Parameters on the model from a local "
+            u"folder or Forma job file.")
+
+
 def change_doc(doc, setup, definitions, check_only, notes=None):
     """Plan and (unless check_only) apply the setup in an open doc.
     definitions must come from an open params.SharedParameterFile block.
@@ -118,6 +127,12 @@ def _run(app, targets, setup, definitions, check_only, log, comment, progress, c
                     log.error(u"  " + msg)
                     rows.append([target["label"], u"-", u"-", u"-", u"-", u"-", msg])
                     continue
+            linked_problem = _linked_document_problem(doc)
+            if linked_problem:
+                log.warn(u"  skipped: " + linked_problem)
+                rows.append([target["label"], u"-", u"-", u"-", u"-", u"-",
+                             u"not changed: " + linked_problem])
+                continue
             try:
                 notes = []
                 actions = change_doc(doc, setup, definitions, check_only, notes)
@@ -126,8 +141,12 @@ def _run(app, targets, setup, definitions, check_only, log, comment, progress, c
             except Exception as ex:
                 log.error(u"  failed: {0}\n{1}".format(to_text(ex),
                                                        to_text(traceback.format_exc())))
-                if opened_here:
-                    doc.Close(False)
+                if opened_here and not doc.IsLinked:
+                    try:
+                        doc.Close(False)
+                    except Exception as close_ex:
+                        log.error(u"  couldn't close after failure ({0}: {1})".format(
+                            type(close_ex).__name__, to_text(close_ex)))
                 rows.append([target["label"], u"-", u"-", u"-", u"-", u"-",
                              u"failed, nothing saved: {0}".format(to_text(ex))])
                 continue
@@ -160,7 +179,13 @@ def _run(app, targets, setup, definitions, check_only, log, comment, progress, c
                 if problem:
                     log.error(u"  " + problem)
             if opened_here and (check_only or not changed):
-                doc.Close(False)
+                try:
+                    doc.Close(False)
+                except Exception as ex:
+                    log.error(u"  couldn't close after processing ({0}: {1})".format(
+                        type(ex).__name__, to_text(ex)))
+                    saved = u"{0}; couldn't close ({1}: {2})".format(
+                        saved, type(ex).__name__, to_text(ex))
             rows.append(_row(target["label"], actions, saved))
     return rows
 

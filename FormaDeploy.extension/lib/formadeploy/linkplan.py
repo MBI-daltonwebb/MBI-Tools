@@ -103,6 +103,27 @@ def missing_links(models, existing):
     return out
 
 
+def deployment_missing_links(models, existing=None):
+    """Plan missing links between deployed models in the same building.
+
+    Deployment models use "key" rather than "id"; existing can override the
+    source-file links with links discovered in an opened cloud model.
+    """
+    if existing is None:
+        existing = dict((m["key"], [link.get("key") for link in m.get("links", [])
+                                    if link.get("key")]) for m in models)
+    out = {}
+    for host in models:
+        have = set(existing.get(host["key"], ()))
+        todo = [m["key"] for m in models
+                if m["key"] != host["key"]
+                and m.get("bldg", "") == host.get("bldg", "")
+                and m["key"] not in have]
+        if todo:
+            out[host["key"]] = todo
+    return out
+
+
 def preview_rows(models, plan, existing):
     by_id = dict((m["id"], m) for m in models)
     rows = []

@@ -85,6 +85,7 @@ SYNC_COMMENT = "Forma Deploy: initial cloud setup"
 
 # --- Files -----------------------------------------------------------------
 # Written into the source folder; lets a run be resumed.
+# Legacy name for deployment jobs created before project-named files moved to Downloads.
 JOB_FILENAME = "_forma_deploy_job.json"
 LOG_FILENAME = "_forma_deploy_log.txt"
 

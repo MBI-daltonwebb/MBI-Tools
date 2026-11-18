@@ -40,7 +40,7 @@ Click **Standards Audit**. You'll be asked where the models are:
 |---|---|---|
 | **This open model only** | A quick check of the model or template you have open | Nothing: skips straight to Step 3. The model is read as it is now (unsaved changes included) and stays open. It must be saved at least once, and can't be a family. |
 | **Local folder** | Templates or models on your PC or a network drive | Pick the folder, then tick: *Include subfolders*, *Include models (.rvt)*, *Include templates (.rte)*. |
-| **Forma Deploy job file** | A project that was set up with Forma Deploy | Pick the `_forma_deploy_job.json` file from the project's source folder. Every model that job put on Forma is listed. |
+| **Forma Deploy job file** | A project that was set up with Forma Deploy | Pick the timestamped `.json` file from Downloads (the picker opens there by default; you can browse elsewhere). Every model that job put on Forma is listed. |
 | **Models linked in the open model** | Any cloud or local project | Open a model that links the others first (usually ARCH or the coordination model). You'll be asked whether to include the open model itself. |
 | **Forma folder link** | Any Forma folder | Paste the folder's address bar from Forma Docs. **Needs the APS app from IT.** Until that's set up, the option says so and stops; use one of the other three. |
 

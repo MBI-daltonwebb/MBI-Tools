@@ -1,7 +1,23 @@
 # -*- coding: utf-8 -*-
 """Plan preferred link worksets and assignments. Pure Python."""
+import re
+
 from formadeploy import linkplan, naming
 from formadeploy import config
+
+
+def host_discipline(model_name):
+    """Discipline from the host name, allowing a final one-letter suffix.
+
+    The active workset command may be run in host files named with a final
+    discipline letter but without the year token used by standard model names.
+    """
+    disc = naming.discipline_of(model_name)
+    if disc:
+        return disc
+    stem = naming.base_name(model_name)
+    suffix = re.split(r"[^A-Za-z0-9]+", stem)[-1]
+    return naming.normalize_discipline(suffix) if len(suffix) == 1 else None
 
 
 def preferred_worksets(host_disc):

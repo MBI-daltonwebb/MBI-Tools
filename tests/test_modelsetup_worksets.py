@@ -43,6 +43,21 @@ class WorksetPlanTests(unittest.TestCase):
             "Link_Architecture", "Link_Electrical", "Link_Fire", "Link_Interiors",
             "Link_Mechanical", "Link_Plumbing", "Link_Telecom"])
 
+    def test_general_name_is_recognized_as_gen(self):
+        for title in ("PN123456_Project_2025_G.rvt", "General Model_G.rvt",
+                      "MBI Project Template-2023-G"):
+            host_disc = worksetplan.host_discipline(title)
+            self.assertEqual(host_disc, "GEN")
+        host_disc = worksetplan.host_discipline("General Model_G.rvt")
+        assignments, unknown, same = worksetplan.plan_instances([
+            {"id": 1, "label": "PN123456_Project_2025_G.rvt"},
+            {"id": 2, "label": "PN123456_Project_2025_ARCH.rvt"},
+        ], host_disc)
+        self.assertEqual([(a["disc"], a["workset"]) for a in assignments],
+                         [("ARCH", "Link_Architecture")])
+        self.assertEqual([link["id"] for link in same], [1])
+        self.assertEqual(unknown, [])
+
     def test_combined_host_omits_each_component_workset(self):
         names = worksetplan.preferred_worksets("MP")
         self.assertNotIn("Link_Mechanical", names)

@@ -179,6 +179,38 @@ def _definition_group(definition):
         return str(g), label
 
 
+def bound_shared_parameters(doc):
+    """{guid: (definition, binding, group_id, group_label)} for bound shared params."""
+    out = {}
+    for definition, binding in _bindings(doc):
+        guid = _guid_of(doc, definition)
+        if guid:
+            group_id, group_label = _definition_group(definition)
+            out[guid] = (definition, binding, group_id, group_label)
+    return out
+
+
+def move_binding_group(doc, definition, binding, group_id, group_label):
+    """Reinsert a parameter with the same binding in a requested group.
+
+    Unlike adding a parameter, this must not fall back to Revit's default group:
+    report failure if the requested group cannot be applied.
+    """
+    errors = []
+    for name, make in _group_attempts(group_id, group_label):
+        try:
+            group = make()
+            if group is None:
+                continue
+            if doc.ParameterBindings.ReInsert(definition, binding, group):
+                return
+            errors.append(u"{0}: ReInsert returned False".format(name))
+        except Exception as ex:
+            errors.append(u"{0}: {1}: {2}".format(name, type(ex).__name__, ex))
+    raise Exception(u"couldn't set group to {0} ({1})".format(
+        group_label or u"Other", u"; ".join(errors) or u"no supported group overload"))
+
+
 # --- shared parameter file -------------------------------------------------------
 
 class SharedParameterFile(object):
