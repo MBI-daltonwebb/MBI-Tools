@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
 """Read a model's standards into CSV rows. Read-only: nothing is changed.
 
-Ported from the Dynamo "File review" script. Same columns, with two fixes:
+Ported from the Dynamo "File review" script, with a few extensions:
   - names read through element_name() (Element.Name fails in IronPython for some types)
   - FilterRulesText spells out the filter rules instead of "LogicalAndFilter"
+  - fill patterns include their grid geometry
 """
+import math
+
 from Autodesk.Revit.DB import (BuiltInCategory, BuiltInParameter, Category, DimensionType,
                                ElementId, ElementLogicalFilter, ElementParameterFilter,
                                ExternalDefinition, Family, FamilySymbol, FillPatternElement,
@@ -257,9 +260,23 @@ def dimension_types(doc, title, src):
 def fill_patterns(doc, title, src):
     rows = []
     for el in FilteredElementCollector(doc).OfClass(FillPatternElement):
-        fp = _try(lambda: el.GetFillPattern(), None)
+        fp = el.GetFillPattern()
+        is_solid = fp.IsSolidFill
+        grids = [] if is_solid else list(fp.GetFillGrids())
+        geometry = []
+        for grid in grids:
+            origin = grid.Origin
+            segments = u", ".join(u"{0:.12g}".format(float(value))
+                                  for value in grid.GetSegments())
+            geometry.append(
+                u"angle_deg={0:.12g}; origin_internal=({1:.12g},{2:.12g}); "
+                u"offset_internal={3:.12g}; shift_internal={4:.12g}; "
+                u"solid_line={5}; segments_internal=[{6}]".format(
+                    math.degrees(float(grid.Angle)), float(origin.U), float(origin.V),
+                    float(grid.Offset), float(grid.Shift), to_text(grid.IsSolidLine), segments))
         rows.append([title, src, element_name(el),
-                     to_text(_try(lambda: fp.Target)), to_text(_try(lambda: fp.IsSolidFill))])
+                     to_text(fp.Target), to_text(is_solid), to_text(len(grids)),
+                     u" | ".join(sorted(geometry))])
     return _by_name(rows, 2)
 
 

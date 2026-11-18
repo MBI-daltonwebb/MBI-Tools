@@ -8,10 +8,13 @@ Planning is in linkplan (pure). Models are linkplan dicts: "id", "label",
 so each link lands on its preferred discipline workset (created if missing).
 """
 from Autodesk.Revit.DB import (AttachmentType, BuiltInParameter, ElementId,
+                               DeleteWorksetSettings, ElementWorksetFilter,
                                FilteredElementCollector, FilteredWorksetCollector,
                                ImportPlacement, ModelPathUtils, RevitLinkInstance,
                                RevitLinkOptions, RevitLinkType, SubTransaction, Transaction,
-                               WorksetConfiguration, WorksetKind)
+                               WorksetConfiguration, WorksetId, WorksetKind,
+                               WorksetTable, WorksharingUtils)
+from System.Collections.Generic import List
 
 from . import config, creator, linkplan, naming, relink, revit_utils
 
@@ -75,16 +78,19 @@ def _link_one(doc, target, placement, region):
     RevitLinkInstance.Create(doc, type_id, where)
 
 
-def _workset_ids(doc, targets, log):
-    """Preferred link worksets, excluding the host discipline, plus legacy codes."""
+def _workset_ids(doc, targets, log, only_needed=False):
+    """Create preferred worksets for targets, optionally limiting them to this host's links."""
     if not doc.IsWorkshared:
         return {}
     host_disc = naming.discipline_of(doc.Title)
     own = set(config.DISCIPLINE_COMPONENTS.get(host_disc, (host_disc,)))
     discs = sorted(set(t["disc"] for t in targets if t.get("disc") and t["disc"] not in own))
-    preferred = [disc for disc, _ in config.PREFERRED_LINK_WORKSETS if disc not in own]
-    legacy = [disc for disc in discs if disc not in config.PREFERRED_LINK_WORKSET_BY_DISC]
-    names = [linkplan.link_workset(d) for d in preferred + legacy]
+    if only_needed:
+        names = sorted(set(linkplan.link_workset(disc) for disc in discs))
+    else:
+        preferred = [disc for disc, _ in config.PREFERRED_LINK_WORKSETS if disc not in own]
+        legacy = [disc for disc in discs if disc not in config.PREFERRED_LINK_WORKSET_BY_DISC]
+        names = [linkplan.link_workset(disc) for disc in preferred + legacy]
     made = creator.ensure_worksets(doc, names)
     if made:
         log.info("  new worksets: " + ", ".join(made))
@@ -98,11 +104,112 @@ def _workset_ids(doc, targets, log):
                 if d not in own and linkplan.link_workset(d) in by_name)
 
 
-def link_into(doc, targets, placement, region, log):
+def prune_unused_link_worksets(doc, needed_names, log):
+    """Remove empty standard link worksets not needed by this deployment host."""
+    if not doc.IsWorkshared:
+        return []
+    managed = set(config.PREFERRED_LINK_WORKSET_BY_DISC.values())
+    codes = set(config.DISCIPLINES) | set(config.PREFERRED_LINK_WORKSET_BY_DISC)
+    managed.update(config.LINK_WORKSET_PREFIX + code for code in codes)
+    needed = set(needed_names)
+    worksets = list(FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset))
+    unused = [ws for ws in worksets if ws.Name in managed and ws.Name not in needed]
+    empty, occupied = [], []
+    for workset in unused:
+        elements = FilteredElementCollector(doc).WherePasses(
+            ElementWorksetFilter(workset.Id)).ToElementIds()
+        (occupied if elements.Count else empty).append((workset, elements.Count))
+    for workset, count in occupied:
+        log.warn("  kept unused link workset '{0}': it contains {1} element(s).".format(
+            workset.Name, count))
+    if not empty:
+        return []
+
+    workset_ids = List[WorksetId]()
+    for workset, _ in empty:
+        workset_ids.Add(workset.Id)
+    try:
+        checked_out = WorksharingUtils.CheckoutWorksets(doc, workset_ids)
+    except Exception as ex:
+        log.warn("  unused link worksets weren't pruned: checkout failed ({0}: {1}); "
+                 "continuing with linking.".format(type(ex).__name__, ex))
+        return []
+    checked_out_ids = set(revit_utils.id_value(workset_id) for workset_id in checked_out)
+    table = doc.GetWorksetTable()
+    original_active = table.GetActiveWorksetId()
+    original_active_value = revit_utils.id_value(original_active)
+    if original_active_value in checked_out_ids:
+        retained = [workset for workset in worksets
+                    if revit_utils.id_value(workset.Id) not in checked_out_ids]
+        if retained:
+            table.SetActiveWorksetId(retained[0].Id)
+    deletable = []
+    for workset, count in empty:
+        workset_value = revit_utils.id_value(workset.Id)
+        if workset_value not in checked_out_ids:
+            log.warn("  kept unused link workset '{0}': Revit couldn't check it out.".format(
+                workset.Name))
+            continue
+        try:
+            can_delete = WorksetTable.CanDeleteWorkset(
+                doc, workset.Id, DeleteWorksetSettings())
+        except Exception as ex:
+            log.warn("  kept unused link workset '{0}': deletion check failed ({1}: {2}).".format(
+                workset.Name, type(ex).__name__, ex))
+            continue
+        if not can_delete:
+            log.warn("  kept unused link workset '{0}': Revit reports it can't be deleted.".format(
+                workset.Name))
+            continue
+        deletable.append((workset, count))
+    if not deletable:
+        table.SetActiveWorksetId(original_active)
+        return []
+
+    deleting_ids = set(revit_utils.id_value(workset.Id) for workset, _ in deletable)
+    if original_active_value in deleting_ids and not any(
+            revit_utils.id_value(workset.Id) not in deleting_ids for workset in worksets):
+        table.SetActiveWorksetId(original_active)
+        log.warn("  unused link worksets weren't pruned: no retained workset can remain active.")
+        return []
+
+    transaction = Transaction(doc, "Remove unused link worksets")
+    try:
+        transaction.Start()
+        for workset, _ in deletable:
+            settings = DeleteWorksetSettings()
+            try:
+                WorksetTable.DeleteWorkset(doc, workset.Id, settings)
+            except Exception as ex:
+                raise Exception("couldn't delete unused workset '{0}' ({1}: {2})".format(
+                    workset.Name, type(ex).__name__, ex))
+        transaction.Commit()
+    except Exception as ex:
+        if transaction.HasStarted() and not transaction.HasEnded():
+            transaction.RollBack()
+        table.SetActiveWorksetId(original_active)
+        log.warn("  unused link worksets weren't pruned ({0}: {1}); continuing with linking.".format(
+            type(ex).__name__, ex))
+        return []
+
+    remaining = set(ws.Name for ws in
+                    FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset))
+    not_removed = [ws.Name for ws, _ in deletable if ws.Name in remaining]
+    if not_removed:
+        log.warn("  unused link worksets remain: " + ", ".join(not_removed))
+    if original_active_value not in deleting_ids:
+        table.SetActiveWorksetId(original_active)
+    names = [ws.Name for ws, _ in deletable if ws.Name not in remaining]
+    if names:
+        log.info("  removed unused link worksets: " + ", ".join(names))
+    return names
+
+
+def link_into(doc, targets, placement, region, log, only_needed_worksets=False):
     """Add the target models to doc in one transaction. Returns (added, failed) labels.
     In a workshared model each link goes on its preferred discipline workset."""
     added, failed = [], []
-    ws_ids = _workset_ids(doc, targets, log)
+    ws_ids = _workset_ids(doc, targets, log, only_needed_worksets)
     table = doc.GetWorksetTable() if ws_ids else None
     original_ws = table.GetActiveWorksetId() if table else None
     t = Transaction(doc, "Link models")

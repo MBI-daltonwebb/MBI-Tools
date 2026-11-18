@@ -29,7 +29,8 @@ class RelinkItem(object):
 
 def current_path(doc, link_type):
     try:
-        return ExternalFileUtils.GetExternalFileReference(doc, link_type.Id).GetPath()
+        return ExternalFileUtils.GetExternalFileReference(
+            doc, link_type.Id).GetAbsolutePath()
     except Exception:
         return None
 
@@ -68,6 +69,32 @@ def plan(doc, models):
                                     reason="couldn't read this link ({0}: {1})".format(
                                         type(ex).__name__, ex)))
     return items
+
+
+def linked_cloud_model_keys(doc, models):
+    """Return deployed model keys already linked by cloud GUID, failing on unknown links."""
+    by_guid = dict((str((m.get("cloud") or {}).get("model_guid", "")).lower(), m["key"])
+                   for m in models if (m.get("cloud") or {}).get("model_guid"))
+    found = set()
+    for lt in FilteredElementCollector(doc).OfClass(RevitLinkType):
+        if lt.IsNestedLink:
+            continue
+        name = revit_utils.element_name(lt) or "link {0}".format(lt.Id)
+        mp = current_path(doc, lt)
+        if mp is None:
+            raise Exception("couldn't read link path for {0}".format(name))
+        try:
+            if not mp.CloudPath:
+                raise ValueError("the link isn't a cloud model")
+            guid = str(mp.GetModelGUID()).lower()
+        except Exception as ex:
+            raise Exception("couldn't identify cloud link {0} ({1}: {2})".format(
+                name, type(ex).__name__, ex))
+        key = by_guid.get(guid)
+        if key is None:
+            raise Exception("link {0} points to a cloud model outside this deployment".format(name))
+        found.add(key)
+    return found
 
 
 def _plan_one(doc, lt, models, own_guid, host=None):

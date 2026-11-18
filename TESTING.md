@@ -4,31 +4,39 @@ Newest entry at the top. One entry per test session at work. Keep it short:
 what was run, what happened, the exact error text, and what to try next.
 
 ## Open checks (Forma Deploy): unverified until tested in Revit
-- [ ] Cloud name: `.rvt` added or not (`CLOUD_NAME_WITH_EXTENSION`)
-- [ ] Deploy: asks for project name first; writes unique timestamped job/log files to Downloads;
+- [x] Cloud name: `.rvt` added or not (`CLOUD_NAME_WITH_EXTENSION`)
+- [x] Deploy: asks for project name first; writes unique timestamped job/log files to Downloads;
       the source folder no longer blocks future runs; job pickers open in Downloads; Resume Job
       and Link Models append to the job's saved log path
-- [ ] Workshared source ends up properly workshared in the cloud (Link Health = OK)
-- [ ] Non-workshared source ends up workshared in the cloud
-- [ ] Links keep position, pinning and overlay/attachment after relink
-- [ ] Deploy: missing same-building links are added as Overlay on preferred `Link_...` worksets
-      (created if missing); selected placement is honored, existing links aren't duplicated or
-      moved, and Resume Job doesn't duplicate additions
-- [ ] Deploy: older-version workshared model uploads with user worksets closed, then relinks with worksets open; no "element is in a closed workset" errors, worksets are preserved, and ownership is relinquished after sync
+- [x] Workshared source ends up properly workshared in the cloud (Link Health = OK)
+- [x] Non-workshared source ends up workshared in the cloud
+- [ ] Link Health recognizes loaded cloud links whose stored path is relative; local unloaded
+      links remain Local
+- [ ] Deploy: workshared and non-workshared sources with older Revit links; links remain unloaded
+      during opening, are removed before cloud save, aren't temporarily upgraded, and source files
+      remain unchanged
+- [ ] Deploy: same-building links are rebuilt as Overlay on preferred `Link_...` worksets
+      (created if missing); placement is honored and Resume Job doesn't duplicate additions
+- [ ] Deploy: cloud copies retain only needed standard Link worksets; source files keep theirs;
+      combined MP links use `Link_Mechanical`; populated or nonstandard Link worksets are retained
+- [ ] Deploy: cross-building, unticked, missing, and outside-job links are absent from cloud copies
+- [ ] Deploy: older-version workshared model uploads with user worksets closed; no closed-workset
+      errors, worksets are preserved, and ownership is relinquished after sync
 - [ ] Resume Job after a stopped run doesn't re-upload
-- [ ] Multi-building: models go to the right building folder; cross-building links relink
+- [ ] Multi-building: models go to the right building folder; only same-building links are added
 - [ ] One-letter names: `..._2024_A` models are read; "One letter" gives `..._2025_A` cloud names
 - [ ] SITE: Deploy recognizes `..._2025_SITE`; Create Models makes SITE and preferred link worksets; SITE stays full in one-letter naming
-- [ ] General: Deploy recognizes `..._2025_GEN` and `..._2025_G`; Create Models makes GEN and preferred link worksets
+- [ ] General: Deploy recognizes `..._2025_GEN` and `..._2025_G`; Create Models and Deploy use
+      `Link_General` for GEN links and don't create `LINK_GEN`
 - [ ] Fire Protection: Deploy reads both `..._2025_FP` and `..._2025_F` as FIRE
 - [ ] MP template: choose combined `_MP` or separate `_MECH` and `_PLUM` outputs; combined overlaps with separate MECH/PLUM are blocked
 - [ ] ET template: choose combined `_ET` or separate `_ELECT` and `_TELE` outputs; combined overlaps with separate ELECT/TELE are blocked
 - [ ] Deploy: MP prompt offers combined, MECH only, PLUM only, or separate MECH + PLUM; ET prompt offers combined or separate ELECT + TELE
-- [ ] Deploy: non-standard source files ending `-YEAR-A`, `-YEAR-MP`, `-YEAR-G`, or `-YEAR-ET` are accepted; links are matched by exact source path
+- [ ] Deploy: non-standard source files ending `-YEAR-A`, `-YEAR-MP`, `-YEAR-G`, or `-YEAR-ET` are accepted
 - [ ] Deploy / Create Models: literal project number `######` and project names with spaces produce correctly named local/cloud models
 - [ ] Multi-building: one model ticked for two buildings uploads twice; each copy links its own building
 - [ ] pyRevit `TemplateListItem` pre-ticking works in the building picker
-- [ ] Deploy model picker: unticked models aren't uploaded; links to them stay local
+- [ ] Deploy model picker: unticked models aren't uploaded; links to them are removed from cloud copies
 - [ ] Create Models: template → workshared central with the right worksets (default workset = discipline); no worksets remain checked out after creation
 - [ ] Create Models: enabling worksharing after the first save, then saving as central, works
 - [ ] Create Models / Link Models: preferred link worksets are created except the host's discipline, and links use the matching preferred workset
@@ -39,14 +47,15 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Link Models (local folder): asks whether to include immediate subfolders; No scans selected folder only
 - [ ] Workshared sync failure is reported; no tool reports success after a save-only fallback
 - [ ] Link Models: an existing link isn't duplicated
-- [ ] Linked models outside the folder: the list appears, ticked ones upload and relink, unticked ones keep their local link
+- [ ] Linked models outside the folder: the list appears; ticked ones join the same-building
+      link rebuild; unticked links are removed from cloud copies
 - [ ] Upgrade Files: an older `.rte` opens and saves as a `.rte` in this version (still a template)
 - [ ] Upgrade Files: a workshared `.rvt` opens with all user worksets closed; linked models are not upgraded; output is a new central with worksets preserved, no ownership checked out, and original central's date unchanged
 - [ ] Upgrade Files: "Audit while opening" works and no dialog stalls the batch
 - [ ] Upgrade Files: the icon shows on the light and dark ribbon
 
 ## Open checks (Model Setup / Shared Parameters): unverified until tested in Revit
-- [ ] Linked Model Worksets: creates the preferred eight named worksets except the host discipline; moves all recognized link instances except same-discipline links; host ending `_G` is recognized as GEN with or without a year; unknown host name offers discipline selection; `STRUC` maps to Structural; unrecognized links stay put; created worksets and moved links sync/save, ownership is relinquished, and the active model remains open
+- [ ] Linked Model Worksets: creates the preferred nine named worksets except the host discipline; moves all recognized link instances except same-discipline links; host ending `_G` is recognized as GEN with or without a year; unknown host name offers discipline selection; `STRUC` maps to Structural; unrecognized links stay put; created worksets and moved links sync/save, ownership is relinquished, and the active model remains open
 - [ ] The Model Setup tab and button load (IronPython); the icon shows on the light and dark ribbon
 - [ ] Parameter Groups: lists bound shared parameters from the active model without a setup file; Check only reports current and destination groups; Move changes only selected groups, retaining categories, instance/type, and values, then saves/syncs and relinquishes
 - [ ] Standards Audit still works after its model picking moved to `modelaudit/picker.py`
@@ -67,6 +76,47 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Model from another Revit version is skipped, not upgraded
 - [ ] Check only: report matches what Add does, nothing saved
 - [ ] Last setup is offered on the next run; a saved `.json` opens on another PC (shared parameter file path asked if missing)
+
+### 2026-11-18: Workset cleanup checkout
+- Result: Resume reached link setup but both models failed while deleting unused `Link_Architecture`
+  with `Workset cannot be deleted. Parameter name: worksetId`.
+- Change: the keep-set is derived from the selected same-building disciplines. Unused empty worksets
+  are now checked out and preflighted before deletion; cleanup failures are reported but don't block
+  link setup.
+- Next: update the extension at work and Resume the existing Downloads job. Confirm worksets for
+  linked disciplines remain, unused empty standard worksets are removed, and links are added.
+
+### 2026-11-18: Revit 2025 refused workset deletion
+- Result: both cloud models uploaded, then link setup failed with
+  `Workset cannot be deleted. Parameter name: worksetId`. No model was marked complete.
+- Fix: move the active workset to one that will remain before deleting unused worksets; restore
+  the original active workset when it wasn't deleted, or after a rollback.
+- Next: update the extension at work and Resume the same job. Confirm worksets prune and links
+  are added before starting any new deployment.
+
+### 2026-11-18: Revit 2025 workset API import
+- Result: Deploy stopped at import with `ImportError: Cannot import name WorksetDeleteBehavior`.
+- Fix: removed the unavailable enum; unused worksets are confirmed empty before calling
+  `WorksetTable.DeleteWorkset` with default settings. Twenty-five targeted workset tests passed
+  and `linker.py` parsed successfully.
+- Next: restart Deploy and confirm the button loads; then verify workset pruning in a sandbox.
+
+### 2026-11-18: Deploy link removal and rebuild behavior
+- Result: 142 tests passed when excluding two known naming tests; all eight modified Python files
+  parsed. The full 144-test suite has one failure and one error from the pre-existing `config.py`
+  change that maps `INTR` to `INT`; Revit/API behavior is unverified.
+- Change: new jobs remove source Revit links before cloud save and create only same-building links.
+- Next: test on a sandbox job. Confirm old linked files aren't loaded/upgraded, source files are
+  unchanged, cloud models have only same-building links on the expected worksets, and Resume Job
+  doesn't duplicate links. Confirm cross-building and unticked links are absent as intended.
+
+### 2026-11-18: Preferred worksets for General and combined MP
+- Result: targeted workset tests pass; Revit workset deletion remains unverified.
+- Change: GEN maps to `Link_General`; combined MP maps to `Link_Mechanical`. Deploy removes
+  empty unused standard link worksets from cloud copies only and creates only worksets used by
+  that host. Populated or nonstandard worksets are retained.
+- Next: verify on a sandbox job that unused empty standard worksets are removed, needed ones remain,
+  populated/nonstandard worksets are preserved, and all links land on the expected worksets.
 
 ### 2026-11-18: Deploy, automatic links and Downloads job files
 - Result: `python -m unittest discover tests` passed (142 tests); all modified Python files
@@ -125,6 +175,8 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Both buttons load (IronPython): Standards Audit and Build Dashboard appear on the Model Audit tab
 - [ ] Dashboard Building / Discipline pickers: right buildings and disciplines from real project model names
 - [ ] Dashboard Export findings: the report panel opens; Download .md works from a dashboard opened from disk in the work browser (Edge/Chrome); Copy all works where Download doesn't (e.g. a Teams/OneDrive preview); counts look right on a real project; Copilot accepts the .md
+- [ ] Dashboard Export results: choosing one inventory downloads all its records/settings for selected models as CSV, including matching records and records beyond the 250-row display limit; search and Differences only don't filter it
+- [ ] Fill Patterns: CSV includes grid count and angle/origin/offset/shift/solid-line/segment geometry; the findings report flags identical geometry under different names; older runs without geometry don't create same-settings findings
 - [ ] `formadeploy` imports from Model Audit (shared.py path fallback)
 - [ ] Local folder run of Template Review: counts in `run_manifest.csv` match the last Dynamo run
 - [ ] Closed user worksets (`CLOSE_WORKSETS`): counts match a run with it set to False

@@ -62,6 +62,7 @@
     }
     input[type="search"] { min-width: min(320px, 80vw); }
     header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .export-button {
       min-height: 38px;
       padding: 8px 16px;
@@ -87,6 +88,8 @@
     }
     .report-panel h2 { margin: 0; font-size: 18px; }
     .report-panel p { margin: 0; color: var(--muted); }
+    .export-picker { display: grid; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 650; }
+    .export-picker select { min-width: 0; width: 100%; }
     .report-panel textarea {
       flex: 1; min-height: 240px; width: 100%; box-sizing: border-box; padding: 10px;
       border: 1px solid var(--line); border-radius: 7px; resize: vertical;
@@ -186,9 +189,30 @@
       <h1>Model standards comparison</h1>
       <p id="subtitle"></p>
     </div>
-    <button id="export" class="export-button" type="button"
-      title="A findings report (Markdown) for the baseline and the models ticked below">Export findings</button>
+    <div class="header-actions">
+      <button id="export-results" class="export-button secondary" type="button"
+        title="Download every record in one selected inventory as CSV">Export results</button>
+      <button id="export" class="export-button" type="button"
+        title="A findings report (Markdown) for the baseline and the models ticked below">Export findings</button>
+    </div>
   </header>
+  <div id="results-export" class="report-backdrop" hidden>
+    <section class="report-panel" role="dialog" aria-modal="true" aria-labelledby="results-export-title">
+      <h2 id="results-export-title">Export audit results</h2>
+      <p>Choose one inventory to export every record for the models currently selected. Search, Differences only, and the on-screen row limit do not apply.</p>
+      <label class="export-picker" for="results-inventory">Inventory type
+        <select id="results-inventory" aria-label="Choose an inventory type to export">
+          <option value="">Choose an inventory...</option>
+        </select>
+      </label>
+      <p id="results-export-info" aria-live="polite">Choose an inventory to see the export size.</p>
+      <div class="report-actions">
+        <button id="results-download" class="export-button" type="button" disabled>Download .csv</button>
+        <button id="results-close" class="export-button secondary" type="button">Close</button>
+        <span id="results-export-status" class="report-status" role="status"></span>
+      </div>
+    </section>
+  </div>
   <div id="report" class="report-backdrop" hidden>
     <section class="report-panel" role="dialog" aria-modal="true" aria-labelledby="report-title">
       <h2 id="report-title">Findings report</h2>
@@ -296,6 +320,14 @@
     function formatNumber(value) {
       return Number(value || 0).toLocaleString();
     }
+    function renderResultsExportOptions() {
+      const select = document.getElementById("results-inventory");
+      for (const category of DATA.categories) {
+        const option = node("option", category.label);
+        option.value = category.id;
+        select.appendChild(option);
+      }
+    }
     function makeCell(row, value, header) {
       const cell = document.createElement(header ? "th" : "td");
       cell.textContent = value;
@@ -325,6 +357,10 @@
       searchInput.addEventListener("input", renderDetails);
       differencesOnly.addEventListener("change", renderDetails);
       document.getElementById("export").addEventListener("click", exportFindings);
+      renderResultsExportOptions();
+      document.getElementById("export-results").addEventListener("click", openResultsExport);
+      document.getElementById("results-inventory").addEventListener("change", updateResultsExportInfo);
+      document.getElementById("results-download").addEventListener("click", downloadResults);
     }
     function renderBaselineOptions() {
       baselineSelect.replaceChildren();
@@ -664,12 +700,13 @@
     const PLACEHOLDER_NAME = /^(new\s+)?(line style|line pattern|fill pattern|pattern|material|filter|view template|schedule|text note|dimension style|family|type|parameter)(\s*\(?\d+\)?)?$/i;
     const DETAIL_LIMIT = 300;
     // "Same settings, different name": the settings that decide how a record looks, per
-    // inventory. Left out: inventories where the audit doesn't export enough to tell (fill
-    // patterns: no geometry; view templates: only type, scale, detail and filters; object
-    // styles: categories are Revit's; families, family types, schedules).
+    // inventory. Left out: inventories where the audit doesn't export enough to tell (view
+    // templates: only type, scale, detail and filters; object styles: categories are Revit's;
+    // families, family types, schedules).
     const SAME_SETTINGS_COLUMNS = {
       line_styles: ["ColorRGB", "ProjectionWeight", "ProjectionPattern"],
       line_patterns: ["Segments"],
+      fill_patterns: ["IsSolidFill", "PatternGridCount", "PatternGridGeometry"],
       text_note_types: null,       // null = every setting column
       dimension_types: null,
       materials: null,
@@ -805,6 +842,7 @@
         for (const item of items) {
           const record = modelRecords(item, model.name)[0];
           if (!record || !item.key || !item.key[nameCol]) continue;
+          if (category.id === "fill_patterns" && !record.values.PatternGridCount) continue;
           const values = columns.map(column => record.values[column] || "");
           if (values.every(value => !value.trim())) continue;
           const signature = JSON.stringify([groupCols.map(column => item.key[column]), values]);
@@ -922,7 +960,7 @@
         models.map(model => [labels.get(model.name), model.name, model.building || "", model.discipline || "", model.source || "", model.run || ""])));
 
       out.push("## 6. Clean-up candidates (from names)", "");
-      out.push(`- **${CHECKS.sameSettings}**: in one model, records of the same kind that draw the same (every compared setting equal). Line styles: colour, weight, pattern. Line patterns: segments. Text and dimension types, materials: every exported setting. View filters: categories and rules. Project parameters: the same shared parameter GUID. Not checked: fill patterns, view templates, object styles, families, schedules (the audit doesn't export enough of their settings to tell).`);
+      out.push(`- **${CHECKS.sameSettings}**: in one model, records of the same kind that draw the same (every compared setting equal). Line styles: colour, weight, pattern. Line patterns: segments. Fill patterns: target, solid-fill flag, grid count and geometry (angles, origins, offsets, shifts, solid-line flags and segments). Text and dimension types, materials: every exported setting. View filters: categories and rules. Project parameters: the same shared parameter GUID. Not checked: view templates, object styles, families, schedules (the audit doesn't export enough of their settings to tell).`);
       out.push(`- **${CHECKS.variant}**: another record differs only in capitals or spaces (e.g. "A-Dash Dot" and "A-Dash dot"). The spelling in fewer models is listed.`);
       out.push(`- **${CHECKS.copy}**: "Copy of ..." or "... Copy".`);
       out.push(`- **${CHECKS.numbered}**: the name is another record's name plus a number (e.g. "Diagonal up 2").`);
@@ -955,6 +993,101 @@
       }
       if (clean.length) out.push(`Nothing to look at in: ${clean.join(", ")}.`, "");
       return out.join("\n");
+    }
+    const resultsExport = { models: [] };
+    function resultsExportCategory() {
+      const id = document.getElementById("results-inventory").value;
+      return DATA.categories.find(category => category.id === id);
+    }
+    function openResultsExport() {
+      const models = selectedModels();
+      if (!models.length) { alert("Tick at least one model first."); return; }
+      resultsExport.models = models;
+      document.getElementById("results-inventory").value = "";
+      document.getElementById("results-download").disabled = true;
+      const status = document.getElementById("results-export-status");
+      status.textContent = "";
+      status.className = "report-status";
+      document.getElementById("results-export-info").textContent =
+        `Choose an inventory to export all its records across ${models.length} selected model${models.length === 1 ? "" : "s"}.`;
+      document.getElementById("results-export").hidden = false;
+      document.getElementById("results-inventory").focus();
+    }
+    function updateResultsExportInfo() {
+      const category = resultsExportCategory();
+      const info = document.getElementById("results-export-info");
+      const download = document.getElementById("results-download");
+      const status = document.getElementById("results-export-status");
+      status.textContent = "";
+      status.className = "report-status";
+      if (!category) {
+        info.textContent = "Choose an inventory to see the export size.";
+        download.disabled = true;
+        return;
+      }
+      let records = 0, rows = 0;
+      for (const item of category.items) {
+        let included = false;
+        for (const model of resultsExport.models) {
+          const modelRecords = item.records[model.name] || [];
+          if (modelRecords.length) included = true;
+          rows += modelRecords.length;
+        }
+        if (included) records++;
+      }
+      info.textContent = `${formatNumber(records)} records, ${formatNumber(rows)} CSV rows across ` +
+        `${resultsExport.models.length} selected model${resultsExport.models.length === 1 ? "" : "s"}.`;
+      download.disabled = false;
+    }
+    function csvCell(value) {
+      return `"${String(value == null ? "" : value).replace(/"/g, '""')}"`;
+    }
+    function resultsCsv(category, models) {
+      const rows = [["Inventory", "Record", "Model", "Occurrences", ...category.columns]];
+      for (const item of category.items) {
+        for (const model of models) {
+          for (const record of item.records[model.name] || []) {
+            rows.push([category.label, item.identity, model.name, record.count,
+              ...category.columns.map(column =>
+                record.values[column] == null ? "" : record.values[column])]);
+          }
+        }
+      }
+      return "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
+    }
+    function downloadResults() {
+      const category = resultsExportCategory();
+      if (!category) { alert("Choose an inventory type first."); return; }
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_` +
+        `${pad(now.getHours())}${pad(now.getMinutes())}`;
+      const fileName = `model_audit_${category.id}_${stamp}.csv`;
+      try {
+        const blob = new Blob([resultsCsv(category, resultsExport.models)],
+          { type: "text/csv;charset=utf-8" });
+        if (window.navigator.msSaveOrOpenBlob) {
+          window.navigator.msSaveOrOpenBlob(blob, fileName);
+        } else {
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(blob);
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        }
+        document.getElementById("results-export-status").textContent =
+          `Sent ${fileName} to the browser's downloads.`;
+      } catch (error) {
+        document.getElementById("results-export-status").textContent =
+          `CSV download failed: ${error.message || error}`;
+        document.getElementById("results-export-status").className = "report-status error";
+      }
+    }
+    function closeResultsExport() {
+      document.getElementById("results-export").hidden = true;
+      document.getElementById("export-results").focus();
     }
     // Export shows the report in a panel first: a silent download is easy to miss, and some
     // places that open HTML (Teams/OneDrive/Outlook previews, embedded browsers) block
@@ -1033,7 +1166,15 @@
     document.getElementById("report-copy").addEventListener("click", copyReport);
     document.getElementById("report-close").addEventListener("click", closeReport);
     report.backdrop.addEventListener("click", event => { if (event.target === report.backdrop) closeReport(); });
-    document.addEventListener("keydown", event => { if (event.key === "Escape" && !report.backdrop.hidden) closeReport(); });
+    document.getElementById("results-close").addEventListener("click", closeResultsExport);
+    document.getElementById("results-export").addEventListener("click", event => {
+      if (event.target === document.getElementById("results-export")) closeResultsExport();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      if (!report.backdrop.hidden) closeReport();
+      if (!document.getElementById("results-export").hidden) closeResultsExport();
+    });
     function render() {
       const models = selectedModels();
       renderMetrics(models);

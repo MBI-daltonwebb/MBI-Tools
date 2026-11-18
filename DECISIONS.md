@@ -111,9 +111,10 @@ file, models linked in the open model.** The folder link needs the APS app (Revi
 Forma folder); the other three don't. Why: the user wanted the same pasted-link step as Deploy.
 
 **D30 · 2026-11-13 · The dashboard is built in Python, one self-contained HTML per run.**
-Same CSV files and columns as the Dynamo script (old runs still load), plus Source and cloud IDs
-in document_info. Build Dashboard can combine several runs. Records match case-sensitively.
-The repo keeps only the empty template, not dashboards with data.
+Same inventory CSVs as the Dynamo script (old runs still load), plus Source and cloud IDs in
+document_info. FilterRulesText and Fill Pattern grid geometry extend their CSV columns. Build
+Dashboard can combine several runs. Records match case-sensitively. The repo keeps only the
+empty template, not dashboards with data.
 
 **D36 · 2026-11-16 · Dashboard: optional baseline, Building/Discipline pickers, Export findings.**
 - Baseline: defaults to the first template (`.rte`), else none. With none, a setting is
@@ -134,9 +135,10 @@ The repo keeps only the empty template, not dashboards with data.
 - "Same settings, different name": checked within each model (not across models), exact match on
   the settings that decide how a record draws, only for inventories where the audit exports
   enough (line styles: colour/weight/pattern; line patterns; text and dimension types; materials;
-  view filters: categories + rules; project parameters: shared GUID). Exact, not "nearly the
-  same": near matches (e.g. weights 1 and 2) are usually deliberate. Sets of only Revit `<...>`
-  names are skipped.
+  view filters: categories + rules; project parameters: shared GUID). Fill patterns were left
+  out at the time because their geometry wasn't exported; D54 adds that coverage. Exact, not
+  "nearly the same": near matches (e.g. weights 1 and 2) are usually deliberate. Sets of only
+  Revit `<...>` names are skipped.
 - The repo may hold made-up example data (`examples/`); D30's "no dashboards with data" is about
   real project data.
 
@@ -189,8 +191,8 @@ and cannot be deployed together with one in the same building.
 
 **D40 · 2026-11-16 · Deploy accepts template-style source file suffixes.** A non-standard source
 name ending `-YEAR-DISC` (e.g. `MBI Project Template-2023-A.rvt`) is accepted when the final
-discipline code is recognized. Links from these files are matched by exact source path, not by
-inferred project identity.
+discipline code is recognized. Older job files match links from these files by exact source path;
+new Deploy jobs remove source links and rebuild them by building.
 
 **D41 · 2026-11-16 · ET combines Electrical and Telecom; combined templates can be split.**
 ET represents ELECT and TELE. Create Models and Deploy Models ask whether to retain one ET model
@@ -217,8 +219,8 @@ workshared model and moves recognized link instances, except links of the host's
 discipline. Link Models assigns links using the same names. `STRUC` is a recognized alias for
 `STRU`. The Linked Model Worksets command also recognizes a final one-letter host suffix such
 as `_G` when the title doesn't include a year. Other codes without a preferred workset retain
-the legacy `LINK_<DISC>` fallback.
-Changes are saved or synced and relinquished per D35. Replaces D21's workset policy and D43.
+the legacy `LINK_<DISC>` fallback. Changes are saved or synced and relinquished per D35.
+Replaced by D51.
 
 **D45 · 2026-11-17 · Parameter Groups uses a saved setup for its parameter list.** Replaced by D46.
 
@@ -234,7 +236,7 @@ It repoints links from the source models, then adds Overlay links to every other
 in the same building that isn't already linked. The user chooses origin-to-origin or shared
 coordinates for new links. New links go on the preferred `Link_...` workset, creating missing
 worksets; existing links keep their current workset. This removes the need to pre-link all local
-models before deployment or run Link Models afterwards.
+models before deployment or run Link Models afterwards. Replaced by D50.
 
 **D48 · 2026-11-18 · Deploy logs are named per run and saved in Downloads.**
 Deploy asks for the project name at the start and uses a sanitized project-name prefix plus a
@@ -246,6 +248,39 @@ The project name and timestamp identify a unique pair of files, so multiple depl
 same source folder neither overwrite jobs nor block new runs. Resume Job, Relink Active, Link
 Models, and Model Audit open job pickers in Downloads by default, while still allowing navigation
 to older jobs elsewhere. The job file stores the log path for Resume Job and Link Models.
+
+**D50 · 2026-11-18 · New Deploy jobs remove source links before cloud save and rebuild links
+within each building.** Copy each source with Revit links to a temporary file and mark those
+references unloaded before opening it; then open detached with worksets closed and delete its
+top-level Revit link types before `SaveAsCloudModel`. Add Overlay links between selected cloud
+models in the same building. Do not map or repoint original source links. Cross-building links
+and links to unticked, missing, or outside-job models are not preserved. The source file is not
+modified. Older jobs without this link mode retain their original relink behavior.
+
+**D51 · 2026-11-18 · GEN links use the preferred `Link_General` workset.**
+Add `GEN` to the preferred discipline link worksets; new models and Deploy/Link Models/Linked
+Model Worksets place General links on `Link_General`, not the legacy fallback `LINK_GEN`. The
+preferred set is now nine named worksets, omitting a host's own discipline where applicable.
+Replaced by D52.
+
+**D52 · 2026-11-18 · Deploy trims unused standard link worksets from cloud copies.**
+During Deploy, remove empty standard `Link_...` worksets not needed for other selected models in
+the same building; source models/templates remain unchanged. Create missing link worksets only
+for models actually linked by that host. A combined MP link goes on `Link_Mechanical`. Existing
+nonstandard or populated link worksets are retained.
+
+**D53 · 2026-11-18 · Model Audit exports all records by selected inventory.**
+The dashboard's Export results asks for one inventory, then downloads every record and exported
+setting in that inventory for the currently selected models as CSV. Search, Differences only,
+and the 250-row display limit do not filter the export. One inventory per file keeps exports
+manageable; the existing Export findings report remains unchanged.
+
+**D54 · 2026-11-18 · Model Audit collects and compares Fill Pattern grid geometry.**
+Fill Patterns export grid count and a stable, sorted signature of each grid's angle (degrees),
+origin, offset, shift, solid-line flag and segments (lengths in Revit internal units). The
+findings report checks these fields, the solid-fill flag and target when identifying same-settings
+patterns with different names. Older runs still load; records without a grid count are not used
+for same-settings findings.
 
 ## Repo and workflow
 

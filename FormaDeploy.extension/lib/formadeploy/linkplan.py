@@ -13,7 +13,8 @@ from . import config, naming
 def link_workset(disc):
     """Workset for this discipline's links, using preferred names where defined."""
     return config.PREFERRED_LINK_WORKSET_BY_DISC.get(
-        disc, config.LINK_WORKSET_PREFIX + disc)
+        disc, config.LINK_WORKSET_ALIASES.get(
+            disc, config.LINK_WORKSET_PREFIX + disc))
 
 
 def _discipline_components(disc):
@@ -51,9 +52,14 @@ def plan_templates(templates, pn, name, year, out_folder, exists=None, letters=F
                      if code not in own_disciplines]
         other_codes = [d for d in discs if d != disc and d not in
                        [code for code, _ in config.PREFERRED_LINK_WORKSETS]]
+        link_worksets = []
+        for code in preferred + other_codes:
+            workset = link_workset(code)
+            if workset not in link_worksets:
+                link_worksets.append(workset)
         items.append({"template": tpl, "disc": disc, "name": model_name, "path": path,
                       "worksets": [config.LEVELS_GRIDS_WORKSET, disc] +
-                                  [link_workset(d) for d in preferred + other_codes]})
+                                  link_worksets})
     return items, sorted(set(blocking), key=blocking.index)
 
 
@@ -122,6 +128,14 @@ def deployment_missing_links(models, existing=None):
         if todo:
             out[host["key"]] = todo
     return out
+
+
+def deployment_link_worksets(models, host):
+    """Preferred link worksets needed by one host's same-building peers."""
+    host_key = host["key"]
+    building = host.get("bldg", "")
+    return sorted(set(link_workset(model["disc"]) for model in models
+                     if model["key"] != host_key and model.get("bldg", "") == building))
 
 
 def preview_rows(models, plan, existing):

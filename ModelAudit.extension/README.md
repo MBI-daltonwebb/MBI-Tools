@@ -46,10 +46,12 @@ line styles, materials, object styles, project parameters, schedules, text note 
 filters, view templates), `run_manifest.csv` (status and counts per model), `errors.log`,
 `audit_log.txt` and `dashboard.html`.
 
-The CSV columns are the same as the Dynamo version, with one change: **FilterRulesText** now
+The inventory CSVs retain the Dynamo columns, with two additions: **FilterRulesText** now
 spells out the rules (e.g. `(System Classification contains "Domestic Cold" AND NOT Comments
-equals "x")`) instead of `LogicalAndFilter`. Comparing a filter between an old Dynamo run and a
-new run will therefore always show that column as different.
+equals "x")`) instead of `LogicalAndFilter`, and Fill Patterns include grid count and geometry
+(angles, origins, offsets, shifts and segments). Comparing a filter between an old Dynamo run and
+a new run will therefore always show that column as different. Old runs still load, but lack the
+new Fill Pattern geometry fields, so their geometry can't be compared.
 
 ## The dashboard
 The same page as before. The template is `lib/modelaudit/dashboard_template.html` (no data);

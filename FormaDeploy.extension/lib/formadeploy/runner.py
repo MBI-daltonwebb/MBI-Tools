@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Run a job file: upload everything, then relink and complete the links.
+"""Run a job file: upload everything, then rebuild links and complete the job.
 
 No UI in here, so the same code can be driven by the pyRevit buttons today
 and by a job file from another system (e.g. a Clarity trigger) later.
@@ -14,9 +14,11 @@ class RunError(Exception):
 
 def run(app, job_path, log):
     job = manifest.load(job_path)
+    rebuild_links = job.get("link_mode") == manifest.LINK_MODE_REBUILD_SAME_BUILDING
     placement = job.get("link_placement")
     if placement not in (linker.ORIGIN, linker.SHARED):
-        pending = linkplan.deployment_missing_links(job["models"])
+        existing = {} if rebuild_links else None
+        pending = linkplan.deployment_missing_links(job["models"], existing)
         if pending:
             raise RunError("This job needs a saved link placement. Resume Job and choose how "
                            "new links should be placed.")
@@ -36,7 +38,7 @@ def run(app, job_path, log):
         raise RunError("Close these models in Revit first: " + ", ".join(blocked))
 
     with revit_utils.SuppressWarnings(app):
-        # Phase 1: upload. Everything goes up before any relinking, so it
+        # Phase 1: upload. Everything goes up before any linking, so it
         # doesn't matter which model links which.
         for i, m in enumerate(to_upload, 1):
             log.info("Uploading {0} of {1}: {2} -> {3}".format(
@@ -59,22 +61,30 @@ def run(app, job_path, log):
                 log.error("{0}: {1}".format(m["old_name"], m["error"]))
             manifest.save(job, job_path)
 
-        # Phase 2: relink existing links and add missing links inside each cloud model.
-        to_relink = [m for m in job["models"]
-                     if m.get("cloud") and m["status"] != manifest.RELINKED
-                     and not m.get("needs_attention")]
+        # Phase 2: add same-building links, or use legacy relinking for older jobs.
+        to_process = [m for m in job["models"]
+                      if m.get("cloud") and m["status"] != manifest.RELINKED
+                      and not m.get("needs_attention")]
         by_key = dict((m["key"], m) for m in job["models"])
-        for i, m in enumerate(to_relink, 1):
-            log.info("Relinking and linking {0} of {1}: {2}".format(
-                i, len(to_relink), m["new_name"]))
+        for i, m in enumerate(to_process, 1):
+            action = "Linking" if rebuild_links else "Relinking and linking"
+            log.info("{0} {1} of {2}: {3}".format(
+                action, i, len(to_process), m["new_name"]))
             try:
                 doc = revit_utils.open_cloud(app, m["cloud"], job["region"])
                 try:
-                    items = relink.plan(doc, job["models"])
-                    failed = relink.execute(items, job["region"], log)
-                    existing = set(it.target["key"] for it in items if it.target)
-                    existing.update(link["key"] for link in m.get("links", [])
-                                    if link.get("key"))
+                    if rebuild_links:
+                        needed_worksets = linkplan.deployment_link_worksets(job["models"], m)
+                        linker.prune_unused_link_worksets(doc, needed_worksets, log)
+                        existing = relink.linked_cloud_model_keys(doc, job["models"])
+                        failed = 0
+                        items = []
+                    else:
+                        items = relink.plan(doc, job["models"])
+                        failed = relink.execute(items, job["region"], log)
+                        existing = set(it.target["key"] for it in items if it.target)
+                        existing.update(link["key"] for link in m.get("links", [])
+                                        if link.get("key"))
                     missing = linkplan.deployment_missing_links(
                         job["models"], {m["key"]: existing}).get(m["key"], [])
                     waiting = []
@@ -97,7 +107,8 @@ def run(app, job_path, log):
                         raise Exception("The cloud host isn't workshared; standard link worksets "
                                         "can't be assigned.")
                     added, failed_to_add = linker.link_into(
-                        doc, targets, placement, job["region"], log) if targets else ([], [])
+                        doc, targets, placement, job["region"], log,
+                        only_needed_worksets=rebuild_links) if targets else ([], [])
                     if doc.IsWorkshared:
                         revit_utils.sync_and_relinquish(doc, config.SYNC_COMMENT)
                     else:
@@ -125,7 +136,9 @@ def run(app, job_path, log):
                     m["error"] = None
             except Exception as ex:
                 m["status"] = manifest.FAILED
-                m["error"] = "Relink failed: {0}: {1}".format(type(ex).__name__, ex)
+                action = "Link setup" if rebuild_links else "Relink"
+                m["error"] = "{0} failed: {1}: {2}".format(
+                    action, type(ex).__name__, ex)
                 log.error("{0}: {1}".format(m["new_name"], m["error"]))
             manifest.save(job, job_path)
 

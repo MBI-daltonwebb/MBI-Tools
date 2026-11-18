@@ -26,11 +26,14 @@ output.print_md("## Current state")
 output.print_table(manifest.summary_rows(job),
                    columns=["Current name", "Model", "Cloud name", "Status", "Note"])
 
+rebuild_links = job.get("link_mode") == manifest.LINK_MODE_REBUILD_SAME_BUILDING
 flagged = [m for m in job["models"] if m.get("needs_attention")]
 if flagged:
     names = "\n".join(m["new_name"] for m in flagged)
     if forms.alert("These models uploaded but need fixing in Forma first:\n\n{0}\n\nHave you fixed "
-                   "them? Yes = relink them now. No = leave them out.".format(names), yes=True, no=True):
+                   "them? Yes = {1} now. No = leave them out.".format(
+                       names, "continue link setup" if rebuild_links else "relink"),
+                   yes=True, no=True):
         for m in flagged:
             m["needs_attention"] = False
             m["status"] = manifest.UPLOADED
@@ -39,13 +42,18 @@ if flagged:
 
 if all(m["status"] == manifest.RELINKED for m in job["models"]):
     forms.alert("Everything in this job is already done.", exitscript=True)
-if job.get("link_placement") not in (linker.ORIGIN, linker.SHARED) \
-        and linkplan.deployment_missing_links(job["models"]):
+pending_links = linkplan.deployment_missing_links(
+    job["models"], {} if rebuild_links else None)
+if job.get("link_placement") not in (linker.ORIGIN, linker.SHARED) and pending_links:
     placement = forms.CommandSwitchWindow.show(
         [linker.ORIGIN, linker.SHARED],
-        message="This job needs links that are missing from the source models. How should new "
-                "links be placed?\n\nOrigin to origin: models from the same template.\n"
-                "Shared coordinates: only if the models already share coordinates.")
+        message=("This job rebuilds links between models in the same building. How should "
+                 "they be placed?\n\nOrigin to origin: models from the same template.\n"
+                 "Shared coordinates: only if the models already share coordinates."
+                 if rebuild_links else
+                 "This job needs links that are missing from the source models. How should new "
+                 "links be placed?\n\nOrigin to origin: models from the same template.\n"
+                 "Shared coordinates: only if the models already share coordinates."))
     if not placement:
         script.exit()
     job["link_placement"] = placement
@@ -71,7 +79,12 @@ output.print_table(manifest.summary_rows(job),
 if log.errors:
     forms.alert("Finished with {0} error(s). See log:\n{1}".format(log.errors, log_path))
 elif all(m["status"] == manifest.RELINKED for m in job["models"]):
-    forms.alert("All models are in Forma; existing links are relinked and missing links are added.")
+    if job.get("link_mode") == manifest.LINK_MODE_REBUILD_SAME_BUILDING:
+        forms.alert("All models are in Forma; source links were removed and same-building links "
+                    "were added.")
+    else:
+        forms.alert("All models are in Forma; existing links are relinked and missing links "
+                    "are added.")
 else:
     forms.alert("The deployment is incomplete. Review the result table, fix the listed issue, then "
                 "use Resume Job.")

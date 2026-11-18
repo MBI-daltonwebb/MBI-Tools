@@ -177,6 +177,27 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(thin["records"]["T2"][0]["values"]["ColorRGB"], "255,0,0")
         self.assertIn("colorrgb 255,0,0", thin["search"])
 
+    def test_fill_pattern_geometry_is_preserved_and_old_runs_stay_readable(self):
+        src = r"C:\a\T1.rte"
+        row = ["T1", src, "Hatch", "Drafting", "False", "2",
+               "angle_deg=45; segments=[1,-1]"]
+        run = make_run(self.tmp, "run1", [("T1", src, "Local")],
+                       {"fill_patterns": [row]})
+        data = dashboard.build_data([dashboard.load_run(run)])
+        category = next(c for c in data["categories"] if c["id"] == "fill_patterns")
+        values = category["items"][0]["records"]["T1"][0]["values"]
+        self.assertEqual(values["PatternGridCount"], "2")
+        self.assertEqual(values["PatternGridGeometry"], "angle_deg=45; segments=[1,-1]")
+
+        csvio.write_csv(os.path.join(run, "fill_patterns.csv"),
+                        ["Document", "SourceFile", "FillPatternName", "Target", "IsSolidFill"],
+                        [row[:5]])
+        old_data = dashboard.build_data([dashboard.load_run(run)])
+        old_category = next(c for c in old_data["categories"] if c["id"] == "fill_patterns")
+        old_values = old_category["items"][0]["records"]["T1"][0]["values"]
+        self.assertEqual(old_values["PatternGridCount"], "")
+        self.assertEqual(old_values["PatternGridGeometry"], "")
+
     def test_names_differing_only_by_case_stay_apart(self):
         run = make_run(self.tmp, "run1", [("T1", "a", "Local"), ("T2", "b", "Local")], {
             "line_styles": [self.ls("T1", "a", "Dash dot", "0,0,0"),

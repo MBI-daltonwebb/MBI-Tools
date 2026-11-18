@@ -96,6 +96,9 @@ again later, or email it: it has everything inside it.
   run it came from.
 - **Export findings** (top right): shows a report on the baseline and the ticked models,
   to download or copy. See [Export findings](#export-findings) below.
+- **Export results** (top right): choose one inventory to download every record and exported
+  setting for the ticked models as a CSV. This includes matching records and records beyond
+  the on-screen 250-row limit; search and *Differences only* do not filter the file.
 
 **The middle panels**
 - **Inventory size**: how many records each list has. Click a bar to open that list.
@@ -164,7 +167,7 @@ types of the same family:
 
 | Check | Flags |
 |---|---|
-| Same settings, different name | In one model, records of the same kind that draw the same: e.g. `A-Detail-Fine = <Thin Lines>` (both black, weight 1, solid). Compared: line styles (colour, weight, pattern), line patterns (segments), text and dimension types and materials (every exported setting), view filters (categories and rules), project parameters (same shared GUID). Not checked: fill patterns, view templates, object styles, families, schedules, because the audit doesn't export enough of their settings to tell. Revit's own `<...>` line styles are listed for context but never on their own. One row per set of names, with the models that have that set. |
+| Same settings, different name | In one model, records of the same kind that draw the same: e.g. `A-Detail-Fine = <Thin Lines>` (both black, weight 1, solid). Compared: line styles (colour, weight, pattern), line patterns (segments), fill patterns (target, solid-fill flag, grid count and geometry: angles, origins, offsets, shifts, solid-line flags and segments), text and dimension types and materials (every exported setting), view filters (categories and rules), project parameters (same shared GUID). Not checked: view templates, object styles, families, schedules, because the audit doesn't export enough of their settings to tell. Revit's own `<...>` line styles are listed for context but never on their own. One row per set of names, with the models that have that set. |
 | Same name, different capitals or spaces | `A-Dash Dot` next to `A-Dash dot`. The spelling in fewer models is listed. |
 | Copy | `Copy of ...`, `... Copy` |
 | Numbered duplicate | Another record's name plus a number: `Diagonal up 2` when `Diagonal up` exists |
@@ -184,6 +187,14 @@ types of the same family:
 
 There's a sample in `examples/model_audit_4_buildings/` (`findings_vs_template.md` and
 `findings_no_baseline.md`).
+
+### Export results
+
+Click **Export results**, choose one inventory (for example, *Line Styles*), then click
+**Download .csv**. The file contains every record in that inventory for the models currently
+selected, including all exported settings and duplicate counts. It is not limited to records
+that differ, the current search, or the first 250 rows shown in the dashboard. Choose a single
+inventory per file to keep exports manageable.
 
 ---
 

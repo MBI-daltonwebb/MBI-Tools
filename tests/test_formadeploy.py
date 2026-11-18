@@ -218,6 +218,14 @@ class ManifestTests(unittest.TestCase):
         self.assertTrue(any("upgraded from Revit 2024 to 2025" in w for w in warnings))
         self.assertTrue(any("OTHERJOB" in w for w in warnings))
 
+    def test_build_models_can_discard_source_link_mapping(self):
+        models, blocking, warnings = manifest.build_models(
+            self.audited, "123456", "SANDBOX", "2025", remove_existing_links=True)
+        self.assertEqual(blocking, [])
+        self.assertTrue(all(not model["links"] for model in models))
+        self.assertEqual([model["source_link_count"] for model in models], [2, 1])
+        self.assertFalse(any("left as is" in warning for warning in warnings))
+
     def test_builds_from_template_style_filenames(self):
         audited = [
             {"path": r"C:\src\MBI Project Template-2023-A.rvt", "version": "2023",
@@ -334,6 +342,7 @@ class ManifestTests(unittest.TestCase):
             # Accented label: IronPython's json crashed on these with ensure_ascii=True.
             job = manifest.new_job(tmp, {"": manifest.folder_entry("pid", "urn:x", u"Élévations")},
                                    "123456", "SANDBOX", "2025", hub_id="b.hub")
+            self.assertEqual(job["link_mode"], manifest.LINK_MODE_REBUILD_SAME_BUILDING)
             job["models"], _, _ = manifest.build_models(self.audited, "123456", "SANDBOX", "2025")
             manifest.save(job, path)
             manifest.save(job, path)  # overwrite works
@@ -472,6 +481,7 @@ class BuildingTests(unittest.TestCase):
             job = manifest.load(path)
             self.assertEqual(job["folders"][""]["folder_urn"], "urn:x")
             self.assertEqual(job["models"][0]["disc"], "ARCH")
+            self.assertNotIn("link_mode", job)
         finally:
             shutil.rmtree(tmp)
 
@@ -553,6 +563,15 @@ class LinkPlanTests(unittest.TestCase):
         self.assertEqual(linkplan.deployment_missing_links(models),
                          {"B/ARCH": ["B/MECH"], "B/MECH": ["B/ARCH"]})
 
+    def test_rebuild_mode_ignores_source_links_and_plans_every_same_building_link(self):
+        models = [
+            {"key": "A/ARCH", "bldg": "A", "links": [{"key": "A/MECH"}]},
+            {"key": "A/MECH", "bldg": "A", "links": [{"key": "A/ARCH"}]},
+            {"key": "B/ARCH", "bldg": "B", "links": []},
+        ]
+        self.assertEqual(linkplan.deployment_missing_links(models, {}),
+                         {"A/ARCH": ["A/MECH"], "A/MECH": ["A/ARCH"]})
+
     def test_deployment_plan_accepts_links_discovered_in_cloud_model(self):
         models = [
             {"key": "ARCH", "bldg": "", "links": []},
@@ -560,6 +579,16 @@ class LinkPlanTests(unittest.TestCase):
         ]
         self.assertEqual(linkplan.deployment_missing_links(models, {"ARCH": ["MECH"]}),
                          {"MECH": ["ARCH"]})
+
+    def test_deployment_link_worksets_follow_included_same_building_models(self):
+        models = [
+            {"key": "A/ARCH", "bldg": "A", "disc": "ARCH"},
+            {"key": "A/MP", "bldg": "A", "disc": "MP"},
+            {"key": "A/GEN", "bldg": "A", "disc": "GEN"},
+            {"key": "B/MECH", "bldg": "B", "disc": "MECH"},
+        ]
+        self.assertEqual(linkplan.deployment_link_worksets(models, models[0]),
+                         ["Link_General", "Link_Mechanical"])
 
     def test_match_by_path_then_unique_name(self):
         self.assertEqual(linkplan.match_model(self.models, r"c:\j\PN1_X_2025_MECH.rvt"), "m")
@@ -599,11 +628,12 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(items[0]["path"], r"C:\Out\PN123456_SANDBOX_2025_ARCH.rvt")
         self.assertEqual(items[0]["worksets"], [
             "Shared Levels and Grids", "ARCH", "Link_Electrical", "Link_Fire",
-            "Link_Interiors", "Link_Mechanical", "Link_Plumbing", "Link_Structural",
-            "Link_Telecom"])
+            "Link_General", "Link_Interiors", "Link_Mechanical", "Link_Plumbing",
+            "Link_Structural", "Link_Telecom"])
         self.assertEqual(items[1]["worksets"], [
             "Shared Levels and Grids", "MECH", "Link_Architecture", "Link_Electrical",
-            "Link_Fire", "Link_Interiors", "Link_Plumbing", "Link_Structural", "Link_Telecom"])
+            "Link_Fire", "Link_General", "Link_Interiors", "Link_Plumbing",
+            "Link_Structural", "Link_Telecom"])
 
     def test_site_template_gets_site_and_link_site_worksets(self):
         items, blocking = linkplan.plan_templates(
@@ -613,12 +643,12 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(items[1]["name"], "PN123456_SANDBOX_2025_SITE")
         self.assertEqual(items[0]["worksets"], [
             "Shared Levels and Grids", "ARCH", "Link_Electrical", "Link_Fire",
-            "Link_Interiors", "Link_Mechanical", "Link_Plumbing", "Link_Structural",
-            "Link_Telecom", "LINK_SITE"])
+            "Link_General", "Link_Interiors", "Link_Mechanical", "Link_Plumbing",
+            "Link_Structural", "Link_Telecom", "LINK_SITE"])
         self.assertEqual(items[1]["worksets"], [
             "Shared Levels and Grids", "SITE", "Link_Architecture", "Link_Electrical",
-            "Link_Fire", "Link_Interiors", "Link_Mechanical", "Link_Plumbing",
-            "Link_Structural", "Link_Telecom"])
+            "Link_Fire", "Link_General", "Link_Interiors", "Link_Mechanical",
+            "Link_Plumbing", "Link_Structural", "Link_Telecom"])
 
     def test_mp_combined_and_separate_template_plans(self):
         combined, blocking = linkplan.plan_templates(
@@ -628,7 +658,10 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(combined[1]["name"], "PN123456_SANDBOX_2025_MP")
         self.assertEqual(combined[1]["worksets"], [
             "Shared Levels and Grids", "MP", "Link_Architecture", "Link_Electrical",
-            "Link_Fire", "Link_Interiors", "Link_Structural", "Link_Telecom"])
+            "Link_Fire", "Link_General", "Link_Interiors", "Link_Structural",
+            "Link_Telecom"])
+        self.assertEqual(combined[0]["worksets"].count("Link_Mechanical"), 1)
+        self.assertEqual(linkplan.link_workset("MP"), "Link_Mechanical")
 
         separate, blocking = linkplan.plan_templates(
             [(r"C:\T\Arch.rte", "ARCH"), (r"C:\T\MechPlum.rte", "MECH"),
@@ -664,19 +697,20 @@ class TemplateTests(unittest.TestCase):
             "123456", "SANDBOX", "2025", r"C:\Out")
         self.assertTrue(any("overlapping discipline" in message for message in blocking))
 
-    def test_gen_template_gets_gen_link_workset(self):
+    def test_gen_template_gets_general_link_workset(self):
         items, blocking = linkplan.plan_templates(
             [(r"C:\T\Arch.rte", "ARCH"), (r"C:\T\General.rte", "GEN")],
             "123456", "SANDBOX", "2025", r"C:\Out")
         self.assertEqual(blocking, [])
         self.assertEqual(items[0]["worksets"], [
             "Shared Levels and Grids", "ARCH", "Link_Electrical", "Link_Fire",
-            "Link_Interiors", "Link_Mechanical", "Link_Plumbing", "Link_Structural",
-            "Link_Telecom", "LINK_GEN"])
+            "Link_General", "Link_Interiors", "Link_Mechanical", "Link_Plumbing",
+            "Link_Structural", "Link_Telecom"])
         self.assertEqual(items[1]["worksets"], [
             "Shared Levels and Grids", "GEN", "Link_Architecture", "Link_Electrical",
             "Link_Fire", "Link_Interiors", "Link_Mechanical", "Link_Plumbing",
             "Link_Structural", "Link_Telecom"])
+        self.assertEqual(linkplan.link_workset("GEN"), "Link_General")
 
     def test_plan_templates_blocks_duplicates_and_existing(self):
         items, blocking = linkplan.plan_templates(

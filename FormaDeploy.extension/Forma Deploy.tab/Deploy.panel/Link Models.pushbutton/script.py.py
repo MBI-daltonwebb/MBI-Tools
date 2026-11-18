@@ -44,7 +44,7 @@ if source == JOB:
             # cloud links by model GUID and names by the new cloud name.
             models.append({"id": m["key"], "label": m["new_name"], "cloud": m["cloud"],
                            "disc": m.get("disc")})
-            # Links the model had locally; Deploy repointed them to the cloud.
+            # New Deploy jobs rebuild links in the cloud; legacy jobs may still record source links.
             existing[m["key"]] = [l["key"] for l in m.get("links", []) if l.get("key")]
     if skipped:
         output.print_md("**Not uploaded, left out:** " + ", ".join(skipped))

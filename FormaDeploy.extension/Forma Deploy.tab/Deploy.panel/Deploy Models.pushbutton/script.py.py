@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Upload local models to Forma, repoint their links, and add missing model links.
+"""Upload local models to Forma, replace their links, and add same-building model links.
 Supports multi-building projects: each building gets a code and its own Forma folder."""
 __title__ = "Deploy\nModels"
 __author__ = "Digital Delivery"
@@ -75,7 +75,7 @@ if not picked:
 left_out = [p for p in paths if rel_label(p) not in picked]
 paths = [p for p in paths if rel_label(p) in picked]
 for p in left_out:
-    output.print_md("- **Not deployed (unticked):** `{0}`; links to it stay as they are".format(
+    output.print_md("- **Not deployed (unticked):** `{0}`; links to it will be removed".format(
         rel_label(p)))
 
 audited = []
@@ -99,13 +99,13 @@ while True:
     if picked is None:
         script.exit()
     picked = list(picked)
-    declined.update(p for p in found if p not in picked)  # left as is; don't ask again
+    declined.update(p for p in found if p not in picked)  # don't ask again
     with forms.ProgressBar(title="Reading linked models ({value} of {max_value})") as pb:
         for i, p in enumerate(picked, 1):
             audited.append(audit.audit_model(p))
             pb.update_progress(i, len(picked))
 for p in missing_links:
-    output.print_md("- **Linked model not found:** `{0}` (left as is)".format(p))
+    output.print_md("- **Linked model not found:** `{0}` (its link will be removed)".format(p))
 
 # Combined templates can be deployed as one model or split into discipline models.
 for a in audited:
@@ -240,19 +240,23 @@ if len(project_ids) > 1:
 
 # 5. Preview ------------------------------------------------------------------
 models, blocking, warnings = manifest.build_models(audited, pn, name, year, app_version=app.VersionNumber,
-                                                   buildings=[c for c in codes if c], letters=letters)
-missing_links = linkplan.deployment_missing_links(models)
+                                                   buildings=[c for c in codes if c], letters=letters,
+                                                   remove_existing_links=True)
+missing_links = linkplan.deployment_missing_links(models, {})
 missing_link_count = sum(len(keys) for keys in missing_links.values())
 
 output.print_md("## Forma deployment preview")
+output.print_md("**Link policy:** All existing Revit links are removed before the cloud save. "
+                "Deploy then links only the selected models in the same building; cross-building, "
+                "unticked, and outside-job links are not preserved.")
 for code in codes:
     output.print_md("**Folder{0}:** `{1}`".format(" for " + code if code else "", folders[code]["label"]))
 output.print_md("**Region:** {0}".format(config.REGION))
 output.print_table([[m["old_name"], m["bldg"] or "-", m["disc"], m["new_name"],
-                     str(len(m["links"])), str(len(missing_links.get(m["key"], [])))]
+                     str(m["source_link_count"]), str(len(missing_links.get(m["key"], [])))]
                     for m in models],
                    columns=["Current name", "Building", "Discipline", "New cloud name",
-                            "Existing links", "Missing links to add"])
+                            "Source links removed", "Same-building links to add"])
 for w in warnings:
     output.print_md("- **Warning:** " + w)
 if blocking:
@@ -273,8 +277,8 @@ if missing_link_count:
 
 summary = "\n".join("{0}: {1} model(s)".format(c or "All", len([m for m in models if m["bldg"] == c]))
                     for c in codes)
-link_summary = "repoint existing links and add {0} missing link(s)".format(missing_link_count) \
-    if missing_link_count else "repoint existing links"
+link_summary = "remove existing links and add {0} same-building link(s)".format(
+    missing_link_count)
 if not forms.alert("Upload {0} models to Forma, then {1}?\n\n{2}\n\nThis can take a while; "
                    "don't use Revit until it finishes.".format(len(models), link_summary, summary),
                    yes=True, no=True):
@@ -302,7 +306,8 @@ if log.errors:
     forms.alert("Finished with {0} error(s). See the output window and log:\n{1}\n\nFix the "
                 "cause, then use Resume Job.".format(log.errors, log_path))
 elif all(m["status"] == manifest.RELINKED for m in job["models"]):
-    forms.alert("All models are in Forma; existing links are relinked and missing links are added.")
+    forms.alert("All models are in Forma; source links were removed and same-building links "
+                "were added.")
 else:
     forms.alert("Deployment is incomplete. Review the result table, fix the listed issue, then use "
                 "Resume Job.")

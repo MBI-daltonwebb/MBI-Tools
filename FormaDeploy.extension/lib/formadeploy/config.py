@@ -33,8 +33,8 @@ DISCIPLINE_ALIASES = {
     "ELEC": "ELECT",
     "ELECTRICAL": "ELECT",
     "FP": "FIRE",
-    "INT": "INTR",  # old code, so existing ..._INT models still match
-    "INTERIORS": "INTR",
+    "INTR": "INT",  # old code, so existing ..._INT models still match
+    "INTERIORS": "INT",
     "MECHANICAL": "MECH",
     "PLUM": "PLUM",
     "PLUMB": "PLUM",
@@ -47,7 +47,7 @@ DISCIPLINE_ALIASES = {
     # Only read when the letter sits right after the year, never in template names.
     "A": "ARCH",
     "E": "ELECT",
-    "I": "INTR",
+    "I": "INT",
     "M": "MECH",
     "P": "PLUM",
     "S": "STRU",
@@ -65,6 +65,7 @@ PREFERRED_LINK_WORKSETS = (
     ("ARCH", "Link_Architecture"),
     ("ELECT", "Link_Electrical"),
     ("FIRE", "Link_Fire"),
+    ("GEN", "Link_General"),
     ("INTR", "Link_Interiors"),
     ("MECH", "Link_Mechanical"),
     ("PLUM", "Link_Plumbing"),
@@ -72,6 +73,7 @@ PREFERRED_LINK_WORKSETS = (
     ("TELE", "Link_Telecom"),
 )
 PREFERRED_LINK_WORKSET_BY_DISC = dict(PREFERRED_LINK_WORKSETS)
+LINK_WORKSET_ALIASES = {"MP": "Link_Mechanical"}
 
 # --- Upload behaviour ------------------------------------------------------
 # Turn on cloud worksharing for models that aren't workshared yet.

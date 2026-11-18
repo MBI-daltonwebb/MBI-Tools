@@ -1,9 +1,9 @@
 # Revit → Forma Cloud Model Deployment — Plan
 
 ## Purpose
-Bridge the gap between the ERP (Clarity) project setup and Revit: take a set of
-local, already-linked Revit models, deploy them as Revit cloud models (worksharing in the cloud) into an
-existing Forma/ACC folder with new names, and relink them in place.
+Bridge the gap between the ERP (Clarity) project setup and Revit: deploy a set
+of local Revit models into an existing Forma/ACC folder with new names, then
+link the selected cloud models within each building.
 
 ## Scope decisions
 - **Folders are NOT created here.** ERP automation owns folder structure. These
@@ -35,12 +35,15 @@ Parse rule (project name may contain underscores, so the middle is greedy):
 2. **Manifest (auto)** — old name → key → new name → ACC folder. The DDL reviews only flagged rows.
 3. **Resolve folder** — hub (config) + project + folder path → folder URN using the Autodesk (APS) Data Management API.
    Fallback: paste the folder's ACC URL (`folderUrn=` param).
-4. **Upload** — open each model detached, `SaveAsCloudModel(hub, project, folderUrn, newName)`,
-   `EnableCloudWorksharing()`, record the cloud GUIDs from `GetCloudModelPath()`.
-   Upload ALL models before any relinking.
-5. **Relink in place** — in each cloud host, for each `RevitLinkType`: parse the key → look up
-   the cloud model → `LoadFrom(cloudPath, worksetConfig)`. Keeps placement, overrides,
-   and attachment/overlay type. Sync with central.
+4. **Upload** — for a source with Revit links, make a temporary copy and mark those references
+   unloaded before opening it. Open detached with user worksets closed, remove its top-level
+   Revit links, then `SaveAsCloudModel(hub, project, folderUrn, newName)`,
+   `EnableCloudWorksharing()`, and record cloud GUIDs from `GetCloudModelPath()`. The source is
+   never modified.
+   Upload ALL models before creating links.
+5. **Link in place** — in each cloud host, add Overlay links to every selected model in the
+   same building that is not already linked. Cross-building, unticked, and outside-job links
+   are not preserved. Sync with central.
 6. **Verify** — link health report: no remaining local/UNC paths, no "Not Found" links.
 
 ## Decisions, tasks and test results

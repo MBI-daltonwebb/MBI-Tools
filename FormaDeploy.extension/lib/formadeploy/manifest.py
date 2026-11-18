@@ -2,7 +2,7 @@
 """The job file: the one record of a deployment. Pure Python; unit-tested.
 
 The job is written after every model, so a crashed or cancelled run can be
-resumed: uploaded models are not uploaded twice, and relinking picks up
+resumed: uploaded models are not uploaded twice, and link rebuilding picks up
 where it stopped.
 
 Each model has a key: its discipline, or building/discipline on
@@ -19,8 +19,10 @@ from . import config, naming
 
 JOB_VERSION = 2
 
+LINK_MODE_REBUILD_SAME_BUILDING = "rebuild_same_building"
+
 PENDING = "pending"      # not uploaded yet
-UPLOADED = "uploaded"    # in the cloud, links not repointed yet
+UPLOADED = "uploaded"    # in the cloud, links not rebuilt yet
 RELINKED = "relinked"    # done
 FAILED = "failed"        # see "error"; has "cloud" if the upload worked
 
@@ -39,6 +41,7 @@ def new_job(source_folder, folders, new_pn, new_name, new_year, hub_id=None, reg
         "folders": folders,
         "source_folder": source_folder,
         "new": {"pn": new_pn, "name": new_name, "year": str(new_year)},
+        "link_mode": LINK_MODE_REBUILD_SAME_BUILDING,
         "models": [],
     }
 
@@ -68,7 +71,7 @@ def _norm(path):
 
 
 def build_models(audited, new_pn, new_name, new_year, app_version=None, buildings=None,
-                 letters=False):
+                 letters=False, remove_existing_links=False):
     """Turn audit results into job entries.
 
     audited: [{"path", "version", "workshared", "links": [path, ...],
@@ -127,8 +130,13 @@ def build_models(audited, new_pn, new_name, new_year, app_version=None, building
             blocking.append("{0}: deployment discipline choice contains duplicates.".format(fname))
             continue
         if len(deploy_discs) > 1:
-            warnings.append("{0}: split into {1}; links to this source may be ambiguous and "
-                            "remain unchanged.".format(fname, ", ".join(deploy_discs)))
+            if remove_existing_links:
+                warnings.append("{0}: split into {1}; existing links will be removed, then "
+                                "same-building links will be rebuilt.".format(
+                                    fname, ", ".join(deploy_discs)))
+            else:
+                warnings.append("{0}: split into {1}; links to this source may be ambiguous and "
+                                "remain unchanged.".format(fname, ", ".join(deploy_discs)))
 
         for output_disc in deploy_discs:
             try:
@@ -152,7 +160,9 @@ def build_models(audited, new_pn, new_name, new_year, app_version=None, building
                 "new_name": new_model_name,
                 "source_version": a.get("version"),
                 "workshared": bool(a.get("workshared")),
-                "links": [{"path": p} for p in a.get("links", [])],
+                "source_link_count": len(a.get("links", [])),
+                "links": [] if remove_existing_links else
+                         [{"path": p} for p in a.get("links", [])],
                 "status": PENDING,
                 "cloud": None,
                 "error": None,
@@ -182,6 +192,9 @@ def build_models(audited, new_pn, new_name, new_year, app_version=None, building
     for m in models:
         host = m["old_name"]
         for link in m["links"]:
+            if remove_existing_links:
+                link["key"] = None
+                continue
             lname = ntpath.basename(link["path"])
             target = match_link(models, link["path"], host=m)
             link["key"] = target["key"] if target else None

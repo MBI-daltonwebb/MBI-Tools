@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Link health and worksharing checks for an open model."""
-from Autodesk.Revit.DB import FilteredElementCollector, RevitLinkType
+from Autodesk.Revit.DB import (FilteredElementCollector, RevitLinkInstance,
+                               RevitLinkType)
 
 from . import relink, revit_utils
 
@@ -8,11 +9,18 @@ from . import relink, revit_utils
 def link_rows(doc):
     """[[name, location, status, attachment, nested, problem]], problem_count."""
     rows, problems = [], 0
+    cloud_link_ids = set()
+    for instance in FilteredElementCollector(doc).OfClass(RevitLinkInstance):
+        linked_doc = instance.GetLinkDocument()
+        if linked_doc is not None and linked_doc.IsModelInCloud:
+            cloud_link_ids.add(revit_utils.id_value(instance.GetTypeId()))
     for lt in FilteredElementCollector(doc).OfClass(RevitLinkType):
         mp = relink.current_path(doc, lt)
         name = revit_utils.element_name(lt)
         shown = relink.visible_path(mp, name) if mp is not None else name
-        if mp is not None and mp.CloudPath:
+        is_cloud = ((mp is not None and mp.CloudPath) or
+                    revit_utils.id_value(lt.Id) in cloud_link_ids)
+        if is_cloud:
             where = "Cloud"
         elif shown.startswith("\\\\"):
             where = "Network"

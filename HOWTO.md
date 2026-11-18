@@ -61,8 +61,9 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 2. **Create Models**: pick the templates folder, tick the disciplines this project needs,
    enter the project number and name. New workshared models are saved to a folder you pick
    and linked to each other.
-3. **Deploy Models** on that folder: they're uploaded to Forma with their final names and
-   the links are repointed to the cloud copies.
+3. **Deploy Models** on that folder: they're uploaded to Forma with their final names. The
+   source links are removed from the detached upload copies, then the selected cloud models
+   are linked within each building.
 4. **Link Health** on one or two of the cloud models to confirm.
 
 ### B. Existing local project to Forma
@@ -110,7 +111,7 @@ requires the workset containing each link type to be open. The final sync relinq
    Links to a source split into two outputs may be ambiguous and are called out in the preview;
    verify those links before relying on them.
 3. **Linked models outside the folder** (only if there are any): tick the ones to deploy too.
-   Unticked ones keep their old link.
+   Unticked ones will not be linked in the cloud copy.
 4. **Project number** (6 digits, or enter `######` if there is no project number).
 5. **Name ending:** full code (`..._2025_ARCH`) or one letter (`..._2025_A`).
 6. **Multi-building?** Yes or No (see [Multi-building](#multi-building)).
@@ -118,15 +119,20 @@ requires the workset containing each link type to be open. The final sync relinq
    paste the whole address bar. (Or **Project ID + folder path** if the APS app is set up.)
 8. **Check the preview** in the output window: current name → new cloud name, building,
    links, warnings. Anything marked **Blocked** must be fixed first; nothing has been uploaded.
-9. **Confirm.** Don't use Revit until it finishes. Every model is uploaded first, then each
-   cloud model is opened, its existing links are repointed, and missing links are added.
+9. **Confirm.** Don't use Revit until it finishes. Every model is uploaded first. Before saving
+   each detached source as a cloud model, Deploy removes all existing Revit links without opening
+   their models. It then adds links between the selected models in the same building.
 10. **Result table** at the end. On errors, fix the cause and use **Resume Job**.
 
-Deploy adds missing links between the deployed models in each building; you do **not** need to
-preload every local model into every other one. The preview shows the missing-link count. When
-there is more than one model in a building, choose how new links are placed: **Origin to origin**
-or **Shared coordinates**. New links are Overlay and go on the preferred `Link_...` workset;
-Deploy creates missing worksets. Existing links are repointed without changing their workset.
+Deploy rebuilds links between all selected models in each building; you do **not** need to
+preload local models into templates. The preview shows how many source links will be removed
+and how many same-building links will be added. Cross-building links and links to unticked,
+missing, or outside-job models are not preserved. When there is more than one model in a building,
+choose how new links are placed: **Origin to origin** or **Shared coordinates**. New links are
+Overlay and go on the preferred `Link_...` workset; Deploy creates missing worksets.
+Cloud copies retain only the standard `Link_...` worksets needed for other selected models in
+that building; the source files and templates keep their existing worksets. A combined MP link
+uses `Link_Mechanical`.
 
 The timestamped deployment job `.json` and log `.txt` are saved in Downloads, not in the source
 models folder. The job file stores the log path so **Resume Job** and job-file **Link Models**
@@ -142,8 +148,9 @@ Continues a Deploy run that stopped or had errors.
    you can browse to an older job in another folder.
 2. Read the current state in the output window.
 3. If some models are flagged **needs attention** and you've fixed them, say Yes to retry them.
-4. It uploads what isn't uploaded yet, then repoints existing links and adds missing same-building
-   links. Completed models are skipped.
+4. It uploads what isn't uploaded yet, then adds any missing same-building links. Completed
+   models are skipped. Older job files created before this link behavior retain their original
+   relink behavior.
 
 Deploy writes the job file only after you confirm the preview. If it stopped at the preview,
 run Deploy Models again. Each confirmed run gets new files and no longer blocks another run
@@ -165,9 +172,9 @@ the starting point; they're never deployed or linked themselves.
    (origin to origin, or shared coordinates), confirm.
 6. Each model gets `Shared Levels and Grids`, its own discipline (e.g. `MECH`, the default
    workset), and the preferred link worksets for the other disciplines:
-   `Link_Architecture`, `Link_Electrical`, `Link_Fire`, `Link_Interiors`, `Link_Mechanical`,
-   `Link_Plumbing`, `Link_Structural`, and `Link_Telecom`. The workset for the model's own
-   discipline is omitted. Links go on the matching workset.
+   `Link_Architecture`, `Link_Electrical`, `Link_Fire`, `Link_General`, `Link_Interiors`,
+   `Link_Mechanical`, `Link_Plumbing`, `Link_Structural`, and `Link_Telecom`. The workset for
+   the model's own discipline is omitted. Links go on the matching workset.
 7. Next: **Deploy Models** on that output folder.
 
 ### Link Models
@@ -254,6 +261,8 @@ The **Baseline** can be **None** to just compare the models with each other. **E
 (what's in every model, some, one; across disciplines and buildings; against the baseline),
 clean-up candidates from the names, and the details. It's made for review or for Copilot;
 see [Model Audit's how-to](ModelAudit.extension/HOWTO.md#export-findings).
+**Export results** downloads every record and exported setting for one chosen inventory as CSV,
+including matching records and records beyond the dashboard's display limit.
 
 ---
 
@@ -263,8 +272,10 @@ see [Model Audit's how-to](ModelAudit.extension/HOWTO.md#export-findings).
 Creates the preferred link worksets in the **open workshared model**, omitting the workset for
 the host model's own discipline, then moves linked-model instances onto the matching workset:
 `ARCH` → `Link_Architecture`, `ELECT` → `Link_Electrical`, `FIRE` → `Link_Fire`,
-`INTR` → `Link_Interiors`, `MECH` → `Link_Mechanical`, `PLUM` → `Link_Plumbing`,
-`STRU` → `Link_Structural`, and `TELE` → `Link_Telecom`. The model's discipline is read from
+`GEN` → `Link_General`, `INTR` → `Link_Interiors`, `MECH` → `Link_Mechanical`,
+`PLUM` → `Link_Plumbing`, `STRU` → `Link_Structural`, and `TELE` → `Link_Telecom`.
+Combined MP links use `Link_Mechanical`.
+The model's discipline is read from
 its name; `STRUC` is recognized as structural. Links of the host's own discipline are left
 alone. For the host model, a final one-letter code such as `_G` is recognized even if the
 title has no year before it. If the host discipline can't be inferred from its title or path,

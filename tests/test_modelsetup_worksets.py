@@ -19,7 +19,7 @@ class WorksetPlanTests(unittest.TestCase):
         ], "MECH")
         self.assertEqual(
             [(a["disc"], a["workset"]) for a in assignments],
-            [("ARCH", "Link_Architecture"), ("MP", "LINK_MP"), ("ET", "LINK_ET")])
+            [("ARCH", "Link_Architecture"), ("MP", "Link_Mechanical"), ("ET", "LINK_ET")])
         self.assertEqual(unknown, [])
         self.assertEqual(same, [])
 
@@ -40,8 +40,8 @@ class WorksetPlanTests(unittest.TestCase):
         self.assertEqual([link["id"] for link in same], [1])
         self.assertEqual(unknown, [])
         self.assertEqual(worksetplan.preferred_worksets("STRU"), [
-            "Link_Architecture", "Link_Electrical", "Link_Fire", "Link_Interiors",
-            "Link_Mechanical", "Link_Plumbing", "Link_Telecom"])
+            "Link_Architecture", "Link_Electrical", "Link_Fire", "Link_General",
+            "Link_Interiors", "Link_Mechanical", "Link_Plumbing", "Link_Telecom"])
 
     def test_general_name_is_recognized_as_gen(self):
         for title in ("PN123456_Project_2025_G.rvt", "General Model_G.rvt",
@@ -55,6 +55,9 @@ class WorksetPlanTests(unittest.TestCase):
         ], host_disc)
         self.assertEqual([(a["disc"], a["workset"]) for a in assignments],
                          [("ARCH", "Link_Architecture")])
+        self.assertEqual(worksetplan.plan_instances([
+            {"id": 3, "label": "PN123456_Project_2025_GEN.rvt"},
+        ], "ARCH")[0][0]["workset"], "Link_General")
         self.assertEqual([link["id"] for link in same], [1])
         self.assertEqual(unknown, [])
 
@@ -62,7 +65,8 @@ class WorksetPlanTests(unittest.TestCase):
         names = worksetplan.preferred_worksets("MP")
         self.assertNotIn("Link_Mechanical", names)
         self.assertNotIn("Link_Plumbing", names)
-        self.assertEqual(len(names), 6)
+        self.assertIn("Link_General", names)
+        self.assertEqual(len(names), 7)
 
     def test_struc_alias_is_read_from_old_free_form_model_name(self):
         assignments, unknown, same = worksetplan.plan_instances([

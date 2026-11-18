@@ -1,7 +1,8 @@
 # Forma Deploy (pyRevit)
 
-Uploads a folder of linked local Revit models to Forma as workshared cloud
-models with new names, then repoints every placed link to the cloud copies.
+Uploads local Revit models to Forma as workshared cloud models with new names.
+It removes existing Revit links from the detached upload copies, then links
+the selected cloud models within each building.
 Built for a Digital Delivery Lead to run. See [PLAN.md](PLAN.md) for the design.
 
 **Step-by-step guide for every button (both tabs): [HOWTO.md](HOWTO.md).**
@@ -20,11 +21,11 @@ technical overview: [ModelAudit.extension/README.md](ModelAudit.extension/README
 ## Buttons
 | Button | What it does |
 |---|---|
-| **Deploy Models** | Pick a folder of local models → tick which models to deploy (all ticked; untick disciplines the project doesn't need) → enter the new PN and name (the year is this Revit's version) → pick the Forma folder → preview → upload all → relink all. |
+| **Deploy Models** | Pick a folder of local models → tick which models to deploy (all ticked; untick disciplines the project doesn't need) → enter the new PN and name (the year is this Revit's version) → pick the Forma folder → preview → upload all → rebuild same-building links. |
 | **Resume Job** | Continue a run that stopped or had errors. Skips anything already done. |
 | **Relink Active** | Relink the already-placed links in the open model using a job file. Keeps placement and overrides. |
 | **Link Health** | Checks that cloud worksharing is really set up, and lists links still on local or network paths. |
-| **Create Models** | New project from the team's Revit templates: tick the disciplines → enter PN and name → each template becomes a workshared central `.rvt` with standard worksets → they're linked to each other. Then run Deploy Models on the output folder. |
+| **Create Models** | New project from the team's Revit templates: tick the disciplines → enter PN and name → each template becomes a workshared central `.rvt` with standard worksets and local links. Deploy Models replaces those links with same-building cloud links. |
 | **Upgrade Files** | Upgrades local Revit templates (`.rte`) and models (`.rvt`) to this Revit version. Each file is opened and saved as a new file in an output folder (a Revit year in the name is changed); originals are never changed. Local files only. |
 | **Link Models** | For models that were never linked (e.g. built from the same template): each model gets an Overlay link to every other model it doesn't link yet. Works on cloud models from a job file or on local models in a folder. You pick origin-to-origin or shared coordinates each run. |
 
@@ -34,15 +35,19 @@ Templates (`.rte`) can't be workshared or linked, so they're only a starting poi
   if it can't be, you pick it.
 - Each new model is named `PN######_NAME_YEAR_DISC.rvt` and saved as a workshared central.
 - Worksets: `Shared Levels and Grids`, the model's own discipline (e.g. `MECH`, the default
-  workset), and `LINK_<DISC>` for every other discipline in the set.
-- Each link goes on its `LINK_<DISC>` workset. Workset names are set in `config.py`.
+  workset), and the preferred named link worksets for other disciplines (including
+  `Link_General` for GEN). Combined MP links use `Link_Mechanical`.
+- Each link goes on its preferred named workset, configured in `config.py`.
 - Existing files are never overwritten.
+- Deploy removes unused standard link worksets from cloud copies only; the local source files
+  and templates are unchanged.
 
 ### Link Models
 - **Cloud (job file):** run after Deploy. Uses every uploaded model in the job. Links the
   models already had are skipped.
-- **Local (folder):** the files are opened and saved in place, so do this before Deploy
-  if you want the links carried into the cloud. Deploy then repoints them.
+- **Local (folder):** the files are opened and saved in place. Deploy removes their existing
+  links from its detached upload copies and rebuilds links between selected models in the same
+  building; use this button separately when you want to link the local models.
 - A link counts as "already there" if it points at the model by cloud ID, path or file
   name, so an old local link isn't duplicated (use Relink Active for those).
 - Close the models first. Each host is synced (workshared) or saved, then closed.
@@ -62,15 +67,14 @@ Templates (`.rte`) can't be workshared or linked, so they're only a starting poi
   one of those names. Anything else stays part of the project name.
 - Each model is identified by building + discipline (`LIBRARY/ARCH`), so there's one
   of each discipline per building.
-- A link is repointed when its file path is a model in the job. Failing that,
-  its discipline, building and project number must all match exactly one model.
-  Links to other projects, or matches that could be more than one model, are left alone.
+- Deploy removes all existing links from its detached upload copies, then adds links only between
+  selected models in the same building. Cross-building links and links to unticked or
+  out-of-job models are not preserved. Older job files retain their original relink behavior.
 - **Linked models outside the folder:** after reading the folder, Deploy lists any
   linked `.rvt` that lives elsewhere and that exists on disk. Tick the ones to deploy
-  too; models named in the firm format are pre-ticked. Unticked ones keep their
-  local link. Links whose file can't be found are listed in the output and left as
-  they are. A link that's only an old path to a model already in the folder isn't
-  listed.
+  too; models named in the firm format are pre-ticked. Unticked or missing links are
+  removed from the cloud copy. A link that's only an old path to a model already in
+  the folder isn't listed.
 
 ## Multi-building projects
 1. Deploy Models asks "Is this a multi-building project?"
@@ -87,8 +91,8 @@ Templates (`.rte`) can't be workshared or linked, so they're only a starting poi
 
 The source folder can hold all models directly, or one subfolder per building.
 Subfolders starting with `_` or containing backup/archive are skipped.
-- Upload order doesn't matter: everything is uploaded first, then each cloud
-  model is opened and its links are repointed (`RevitLinkType.LoadFrom`).
+- Upload order doesn't matter: everything is uploaded first; each cloud model is
+  opened and linked to the selected models in its own building.
 - Models from older Revit versions are upgraded when they're opened. Models
   from a newer version block the run.
 
