@@ -44,7 +44,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - 2026-11-18 · Model Audit: collect and compare Fill Pattern grid geometry (D54)
 - 2026-11-18 · Model Audit: export all records for a selected inventory as CSV (D53)
 - 2026-11-18 · Link Models: link cloud models directly from an ACC folder without a Deploy job/log
-- 2026-11-18 · Forma Deploy / Model Setup: named GEN/MP link worksets; trim unused standard link worksets from cloud copies (D51-D52)
+- 2026-11-18 · Forma Deploy / Model Setup: named GEN/MP link worksets; trim unused empty Link-prefixed worksets from cloud copies (D51-D52, D56)
 - 2026-11-18 · Forma Deploy: remove source links before cloud save; rebuild only same-building links (D50)
 - 2026-11-18 · Forma Deploy: save per-project job and log files in Downloads; default job pickers there (D49)
 - 2026-11-18 · Forma Deploy: ask for project name up front and save a unique deployment log in Downloads (D48)

@@ -268,6 +268,7 @@ During Deploy, remove empty standard `Link_...` worksets not needed for other se
 the same building; source models/templates remain unchanged. Create missing link worksets only
 for models actually linked by that host. A combined MP link goes on `Link_Mechanical`. Existing
 nonstandard or populated link worksets are retained.
+Replaced by D56.
 
 **D53 · 2026-11-18 · Model Audit exports all records by selected inventory.**
 The dashboard's Export results asks for one inventory, then downloads every record and exported
@@ -287,6 +288,13 @@ for same-settings findings.
 Export results writes one CSV row per original occurrence, including identical duplicate rows,
 and shows both the occurrence number and total count. Export size estimates count those rows.
 Export findings includes every differing record in its detail tables without a per-inventory cap.
+
+**D56 · 2026-11-19 · Deploy removes all unused empty Link-prefixed worksets from cloud copies.**
+During Deploy, remove unused empty user worksets whose names begin with `Link`, regardless of
+case or separator, including legacy names such as `Link-Electrical`. Keep worksets needed for
+same-building deployed links, and retain populated worksets and worksets not beginning with `Link`.
+Source models and templates remain unchanged. Workset cleanup failures are logged and do not block
+link creation.
 
 ## Repo and workflow
 

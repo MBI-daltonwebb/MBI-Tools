@@ -17,8 +17,9 @@ what was run, what happened, the exact error text, and what to try next.
       remain unchanged
 - [ ] Deploy: same-building links are rebuilt as Overlay on preferred `Link_...` worksets
       (created if missing); placement is honored and Resume Job doesn't duplicate additions
-- [ ] Deploy: cloud copies retain only needed standard Link worksets; source files keep theirs;
-      combined MP links use `Link_Mechanical`; populated or nonstandard Link worksets are retained
+- [ ] Deploy: cloud copies retain only needed Link-prefixed worksets; empty unused legacy names
+      (including hyphenated names) are removed; source files keep theirs; combined MP links use
+      `Link_Mechanical`; populated Link worksets and unrelated worksets are retained
 - [ ] Deploy: cross-building, unticked, missing, and outside-job links are absent from cloud copies
 - [ ] Deploy: older-version workshared model uploads with user worksets closed; no closed-workset
       errors, worksets are preserved, and ownership is relinquished after sync
@@ -79,6 +80,15 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Model from another Revit version is skipped, not upgraded
 - [ ] Check only: report matches what Add does, nothing saved
 - [ ] Last setup is offered on the next run; a saved `.json` opens on another PC (shared parameter file path asked if missing)
+
+### 2026-11-19: Deploy legacy link workset cleanup
+- Result: the attached Revit screenshots show unused legacy `Link-...` worksets alongside the
+  preferred worksets containing the deployed links. Cleanup behavior remains unverified in Revit.
+- Change: Deploy now considers every empty unused user workset whose name begins with `Link`,
+  including legacy separators/casing. Populated worksets and unrelated worksets remain untouched.
+- Next: update the extension and Resume the existing job in a sandbox. Confirm empty legacy
+  `Link-...` worksets are removed, needed worksets and links remain, populated worksets are kept,
+  and the source models are unchanged.
 
 ### 2026-11-18: Link Models from ACC folder
 - Result: the new ACC-folder conversion test passed and the modified Python files parsed. The full

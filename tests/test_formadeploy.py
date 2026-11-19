@@ -606,6 +606,12 @@ class LinkPlanTests(unittest.TestCase):
         self.assertEqual(linkplan.deployment_link_worksets(models, models[0]),
                          ["Link_General", "Link_Mechanical"])
 
+    def test_link_workset_name_recognizes_legacy_prefixes(self):
+        self.assertTrue(linkplan.is_link_workset_name("Link-Electrical"))
+        self.assertTrue(linkplan.is_link_workset_name("link Legacy"))
+        self.assertFalse(linkplan.is_link_workset_name("Shared Levels and Grids"))
+        self.assertFalse(linkplan.is_link_workset_name("Consultant Links"))
+
     def test_match_by_path_then_unique_name(self):
         self.assertEqual(linkplan.match_model(self.models, r"c:\j\PN1_X_2025_MECH.rvt"), "m")
         self.assertEqual(linkplan.match_model(self.models, r"\\old\share\PN1_X_2025_ELECT.rvt"), "e")

@@ -105,15 +105,13 @@ def _workset_ids(doc, targets, log, only_needed=False):
 
 
 def prune_unused_link_worksets(doc, needed_names, log):
-    """Remove empty standard link worksets not needed by this deployment host."""
+    """Remove unused empty link worksets from this deployment host."""
     if not doc.IsWorkshared:
         return []
-    managed = set(config.PREFERRED_LINK_WORKSET_BY_DISC.values())
-    codes = set(config.DISCIPLINES) | set(config.PREFERRED_LINK_WORKSET_BY_DISC)
-    managed.update(config.LINK_WORKSET_PREFIX + code for code in codes)
     needed = set(needed_names)
     worksets = list(FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset))
-    unused = [ws for ws in worksets if ws.Name in managed and ws.Name not in needed]
+    unused = [ws for ws in worksets
+              if linkplan.is_link_workset_name(ws.Name) and ws.Name not in needed]
     empty, occupied = [], []
     for workset in unused:
         elements = FilteredElementCollector(doc).WherePasses(

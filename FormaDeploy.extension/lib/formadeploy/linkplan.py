@@ -17,6 +17,11 @@ def link_workset(disc):
             disc, config.LINK_WORKSET_PREFIX + disc))
 
 
+def is_link_workset_name(name):
+    """Whether a workset name identifies it as link-related."""
+    return name.lower().startswith("link")
+
+
 def models_from_acc_folder(found):
     """ACC folder entries -> cloud models for Link Models."""
     models = []
