@@ -20,7 +20,7 @@ NAME_TEMPLATE_BUILDING = "PN{pn}_{name}_{bldg}_{year}_{disc}"
 BUILDING_MAX_LENGTH = 20
 
 # Discipline codes. The last one of these in a file name is the matching key.
-DISCIPLINES = ("ARCH", "ELECT", "INTR", "MECH", "PLUM", "STRU", "FIRE", "TELE", "SITE",
+DISCIPLINES = ("ARCH", "ELECT", "INT", "MECH", "PLUM", "STRU", "FIRE", "TELE", "SITE",
                "GEN", "MP", "ET")
 
 # Combined models satisfy both component disciplines for matching and duplicate
@@ -33,7 +33,7 @@ DISCIPLINE_ALIASES = {
     "ELEC": "ELECT",
     "ELECTRICAL": "ELECT",
     "FP": "FIRE",
-    "INTR": "INT",  # old code, so existing ..._INT models still match
+    "INTR": "INT",
     "INTERIORS": "INT",
     "MECHANICAL": "MECH",
     "PLUM": "PLUM",
@@ -66,7 +66,7 @@ PREFERRED_LINK_WORKSETS = (
     ("ELECT", "Link_Electrical"),
     ("FIRE", "Link_Fire"),
     ("GEN", "Link_General"),
-    ("INTR", "Link_Interiors"),
+    ("INT", "Link_Interiors"),
     ("MECH", "Link_Mechanical"),
     ("PLUM", "Link_Plumbing"),
     ("STRU", "Link_Structural"),

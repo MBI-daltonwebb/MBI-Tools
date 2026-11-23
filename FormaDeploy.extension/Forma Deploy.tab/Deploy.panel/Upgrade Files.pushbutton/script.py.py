@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Upgrade local Revit templates (.rte) and models (.rvt) to this Revit version.
+"""Upgrade local Revit templates (.rte/.rft), models (.rvt) and families (.rfa) to this Revit version.
 Each file is opened and saved as a new file in an output folder; originals are never changed."""
 __title__ = "Upgrade\nFiles"
 __author__ = "Digital Delivery"
@@ -22,16 +22,29 @@ def stop(msg):
 
 
 # 1. Files ----------------------------------------------------------------------
-src = forms.pick_folder(title="Folder with the Revit templates/models to upgrade")
+src = forms.pick_folder(title="Folder with Revit files to upgrade")
 if not src:
     script.exit()
-kinds = ui.pick_checked(["Templates (.rte)", "Models (.rvt)"], True, "Which file types?",
-                        "Continue")
+kinds = ui.pick_checked(["Project Templates (.rte)", "Models (.rvt)", "Families (.rfa)",
+                         "Family Templates (.rft)"], True, "Which file types?", "Continue")
 if not kinds:
     script.exit()
-exts = [e for k, e in (("Templates", ".rte"), ("Models", ".rvt"))
+exts = [e for k, e in (("Project Templates", ".rte"), ("Models", ".rvt"),
+                       ("Families", ".rfa"), ("Family Templates", ".rft"))
         if any(x.startswith(k) for x in kinds)]
 subs = forms.alert("Include subfolders?", yes=True, no=True)
+preserve_subfolders = forms.alert(
+    "Recreate the selected folder's path under the output folder?\n\n"
+    "Yes lets you select a higher source structure root, such as Imperial. "
+    "No puts all upgraded files directly in the output folder.", yes=True, no=True)
+structure_root = src
+if preserve_subfolders:
+    structure_root = forms.pick_folder(
+        title="Select the source structure root (the folder containing the batch folder)")
+    if not structure_root:
+        script.exit()
+    if not upgrade.is_within(src, structure_root):
+        stop("The source structure root must contain the selected batch folder.")
 files = upgrade.find_files(src, exts, subfolders=bool(subs))
 if not files:
     stop("No {0} files found.".format(" or ".join(exts)))
@@ -70,20 +83,62 @@ if not out:
 run_audit = forms.alert("Audit each file while opening it?\n\nSlower, but fixes some problems "
                         "in old files. Recommended for templates.", yes=True, no=True)
 
-items = upgrade.plan(files, src, out, year, infos)
+items = upgrade.plan(files, src, out, year, infos,
+                     preserve_subfolders=preserve_subfolders,
+                     structure_root=structure_root)
 todo = [it for it in items if it["action"] == upgrade.UPGRADE]
+mirrored_folders = []
+if preserve_subfolders:
+    try:
+        mirrored_folders = upgrade.output_folders(src, structure_root, out,
+                                                   subfolders=bool(subs))
+    except Exception as ex:
+        stop("Couldn't plan the mirrored folder structure: {0}: {1}".format(
+            type(ex).__name__, ex))
 
 output.print_md("## Upgrade preview: Revit {0}".format(year))
 output.print_md("**From:** `{0}`  \n**To:** `{1}`".format(src, out))
+output.print_md("**Output folders:** {0}".format(
+    "mirrored from `{0}`".format(structure_root) if preserve_subfolders
+    else "all files in the output folder"))
 output.print_table([[rel(it["source"]), it["version"] or "?", os.path.relpath(it["path"], out),
                      it["action"], it["note"]] for it in items],
                    columns=["File", "Version", "New file", "Action", "Note"])
 if not todo:
     stop("Nothing to upgrade. See the notes in the output window.")
-if not forms.alert("Upgrade {0} file(s) to Revit {1}?\n\nOriginals aren't changed. This can take "
-                   "a while; don't use Revit until it finishes.".format(len(todo), year),
-                   yes=True, no=True):
+
+preview_lines = [
+    u"Batch: {0}".format(src),
+    u"Output: {0}".format(out),
+    u"Files to upgrade: {0}".format(len(todo)),
+]
+if preserve_subfolders:
+    preview_lines.append(u"Structure root: {0}".format(structure_root))
+    preview_lines.append(u"Folders to create ({0}, including empty):".format(
+        len(mirrored_folders)))
+    for folder in mirrored_folders[:8]:
+        preview_lines.append(u"  {0}".format(os.path.relpath(folder, out)))
+    if len(mirrored_folders) > 8:
+        preview_lines.append(u"  ... and {0} more".format(len(mirrored_folders) - 8))
+else:
+    preview_lines.append(u"Folder layout: all upgraded files directly in output")
+preview_lines.append(u"Output file examples:")
+for item in todo[:12]:
+    preview_lines.append(u"  {0}".format(os.path.relpath(item["path"], out)))
+if len(todo) > 12:
+    preview_lines.append(u"  ... and {0} more (full preview in the pyRevit output panel)".format(
+        len(todo) - 12))
+preview_lines.append(u"\nContinue? Originals won't be changed.")
+if not forms.alert(u"\n".join(preview_lines), title="Upgrade Preview", yes=True, no=True):
     script.exit()
+
+# Create the selected batch folder tree, including empty folders.
+if preserve_subfolders:
+    try:
+        upgrade.create_output_folders(src, structure_root, out, subfolders=bool(subs))
+    except Exception as ex:
+        stop("Couldn't create the mirrored folder structure: {0}: {1}".format(
+            type(ex).__name__, ex))
 
 # 3. Upgrade ---------------------------------------------------------------------
 log = Log(os.path.join(out, LOG_NAME), echo=output.print_md)

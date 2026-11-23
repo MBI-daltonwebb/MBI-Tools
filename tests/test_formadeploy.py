@@ -76,7 +76,7 @@ class NamingTests(unittest.TestCase):
             self.assertEqual(naming.parse("PN123456_SANDBOX_2025_" + d).disc, d)
 
     def test_one_letter_codes(self):
-        for letter, disc in (("A", "ARCH"), ("E", "ELECT"), ("I", "INTR"), ("M", "MECH"),
+        for letter, disc in (("A", "ARCH"), ("E", "ELECT"), ("I", "INT"), ("M", "MECH"),
                              ("P", "PLUM"), ("S", "STRU"), ("F", "FIRE"), ("T", "TELE"),
                              ("G", "GEN")):
             p = naming.parse("PN123456_SANDBOX_2024_{0}.rvt".format(letter))
@@ -139,8 +139,9 @@ class NamingTests(unittest.TestCase):
     def test_template_names_ignore_letters(self):
         self.assertIsNone(naming.discipline_in("Office Template Rev A.rte"))
 
-    def test_old_int_code_reads_as_intr(self):
-        self.assertEqual(naming.parse("PN123456_SANDBOX_2024_INT").disc, "INTR")
+    def test_interior_codes_read_as_int(self):
+        self.assertEqual(naming.parse("PN123456_SANDBOX_2024_INT").disc, "INT")
+        self.assertEqual(naming.parse("PN123456_SANDBOX_2024_INTR").disc, "INT")
 
     def test_name_with_underscores_and_discipline_word(self):
         p = naming.parse("PN123456_MECH_PLANT_ROOM_2024_ELECT.rvt")
@@ -784,6 +785,8 @@ class UpgradeTests(unittest.TestCase):
         n = upgrade.new_file_name
         self.assertEqual(n("Firm Mechanical 2025.rte", "2026", "2025"), "Firm Mechanical 2026.rte")
         self.assertEqual(n("PN123456_X_2024_ARCH.rvt", "2026", "2024"), "PN123456_X_2026_ARCH.rvt")
+        self.assertEqual(n("Valve 2024.rfa", "2026", "2024"), "Valve 2026.rfa")
+        self.assertEqual(n("Door 2024.rft", "2026", "2024"), "Door 2026.rft")
         self.assertEqual(n("Default.rte", "2026", "2024"), "Default.rte")
         # version unknown or not in the name: the last older year is replaced
         self.assertEqual(n("Std 2019 issue R2023.rte", "2026"), "Std 2019 issue R2026.rte")
@@ -793,19 +796,26 @@ class UpgradeTests(unittest.TestCase):
         self.assertEqual(n("Job 120245.rvt", "2026"), "Job 120245.rvt")
 
     def test_plan(self):
-        files = [r"C:\T\Arch 2024.rte", r"C:\T\Sub\Mech 2024.rvt", r"C:\T\New 2026.rte",
+        files = [r"C:\T\Arch 2024.rte", r"C:\T\Sub\Mech 2024.rvt",
+                 r"C:\T\Families\Valve 2024.rfa", r"C:\T\Family Templates\Door 2024.rft",
+                 r"C:\T\New 2026.rte",
                  r"C:\T\Future.rte", r"C:\T\Bad.rte", r"C:\T\Has.rte"]
         infos = {files[0]: {"version": "2024"},
                  files[1]: {"version": "2024", "workshared": True},
-                 files[2]: {"version": "2026"}, files[3]: {"version": "2027"},
-                 files[4]: {"error": "corrupt"}, files[5]: {"version": "2023"}}
+                 files[2]: {"version": "2024"}, files[3]: {"version": "2024"},
+                 files[4]: {"version": "2026"}, files[5]: {"version": "2027"},
+                 files[6]: {"error": "corrupt"}, files[7]: {"version": "2023"}}
         items = upgrade.plan(files, r"C:\T", r"C:\Out", "2026", infos,
                              exists=lambda p: p.endswith("Has.rte"))
         acts = [(i["action"], i["path"]) for i in items]
         self.assertEqual(acts[0], ("upgrade", r"C:\Out\Arch 2026.rte"))
         self.assertEqual(acts[1], ("upgrade", os.path.join(r"C:\Out", "Sub", "Mech 2026.rvt")))
         self.assertIn("central", items[1]["note"])
-        self.assertEqual([a for a, _ in acts[2:]], ["skip"] * 4)
+        self.assertEqual(acts[2], ("upgrade", os.path.join(r"C:\Out", "Families",
+                                                           "Valve 2026.rfa")))
+        self.assertEqual(acts[3], ("upgrade", os.path.join(r"C:\Out", "Family Templates",
+                                                           "Door 2026.rft")))
+        self.assertEqual([a for a, _ in acts[4:]], ["skip"] * 4)
 
     def test_plan_never_replaces_original_or_duplicates(self):
         files = [r"C:\T\Plain.rte", r"C:\T\A 2024.rte", r"C:\T\A 2025.rte"]
@@ -814,17 +824,59 @@ class UpgradeTests(unittest.TestCase):
         items = upgrade.plan(files, r"C:\T", r"C:\T", "2026", infos, exists=lambda p: False)
         self.assertEqual([i["action"] for i in items], ["skip", "upgrade", "skip"])
 
+    def test_plan_can_flatten_subfolders(self):
+        source = r"C:\T\_MBI\Annotations\Arrow 2024.rfa"
+        items = upgrade.plan([source], r"C:\T", r"C:\Out", "2026",
+                             {source: {"version": "2024"}}, exists=lambda p: False,
+                             preserve_subfolders=False)
+        self.assertEqual(items[0]["path"], r"C:\Out\Arrow 2026.rfa")
+
+    def test_plan_preserves_batch_path_from_separate_structure_root(self):
+        source_root = r"C:\T\_MBI\Annotations\Architectural"
+        source = os.path.join(source_root, "Door 2024.rfa")
+        items = upgrade.plan([source], source_root, r"C:\Out", "2026",
+                             {source: {"version": "2024"}}, exists=lambda p: False,
+                             structure_root=r"C:\T")
+        self.assertEqual(items[0]["path"], os.path.join(
+            r"C:\Out", "_MBI", "Annotations", "Architectural", "Door 2026.rfa"))
+
+    def test_output_folders_includes_batch_path_and_empty_descendants(self):
+        source_root = tempfile.mkdtemp()
+        out_root = tempfile.mkdtemp()
+        try:
+            batch = os.path.join(source_root, "_MBI", "Annotations", "Architectural")
+            empty = os.path.join(batch, "Empty", "Nested")
+            os.makedirs(empty)
+            folders = upgrade.create_output_folders(batch, source_root, out_root, subfolders=True)
+            expected = [
+                os.path.join(out_root, "_MBI", "Annotations", "Architectural"),
+                os.path.join(out_root, "_MBI", "Annotations", "Architectural", "Empty"),
+                os.path.join(out_root, "_MBI", "Annotations", "Architectural", "Empty",
+                             "Nested")]
+            self.assertEqual(folders, expected)
+            self.assertTrue(all(os.path.isdir(folder) for folder in expected))
+        finally:
+            shutil.rmtree(source_root)
+            shutil.rmtree(out_root)
+
+    def test_structure_root_must_contain_batch_folder(self):
+        self.assertFalse(upgrade.is_within(r"C:\T\_MBI", r"C:\Other"))
+
     def test_find_files(self):
         d = tempfile.mkdtemp()
         try:
-            for rel in ("a.rte", "a.0001.rte", "m.rvt", "x.rfa", os.path.join("s", "deep", "b.rte"),
-                        os.path.join("_old", "c.rte"), os.path.join("Backup", "d.rte")):
+            for rel in ("a.rte", "a.0001.rte", "m.rvt", "x.rfa", "d.rft", "d.0001.rft",
+                        os.path.join("s", "deep", "b.rte"),
+                        os.path.join("_MBI", "Annotations", "c.rfa"),
+                        os.path.join(".hidden", "hidden.rfa"),
+                        os.path.join("Backup", "d.rte")):
                 path = os.path.join(d, rel)
                 if not os.path.isdir(os.path.dirname(path)):
                     os.makedirs(os.path.dirname(path))
                 open(path, "w").close()
             names = [os.path.basename(p) for p in upgrade.find_files(d)]
-            self.assertEqual(sorted(names), ["a.rte", "b.rte", "m.rvt"])
+            self.assertEqual(sorted(names), ["a.rte", "b.rte", "c.rfa", "d.rft",
+                                             "m.rvt", "x.rfa"])
             self.assertEqual([os.path.basename(p) for p in upgrade.find_files(d, (".rte",), False)],
                              ["a.rte"])
         finally:

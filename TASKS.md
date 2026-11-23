@@ -40,6 +40,12 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - Archive back to local for closeout
 
 ## Done
+- 2026-11-23 · Upgrade Files: add Revit family templates (`.rft`) as a selectable input type
+- 2026-11-23 · Upgrade Files: process one family folder at a time while recreating its path from a selected structure root
+- 2026-11-23 · Upgrade Files: optionally mirror source subfolders, including `_MBI`, into the output
+- 2026-11-20 · Upgrade Files: upgrade standalone `.rfa` families alongside templates and models
+- 2026-11-20 · Naming standard: Interior discipline is now `INT`; legacy `INTR` and `_I` read as `INT` (D57)
+- 2026-11-20 · All pyRevit pushbuttons: add concise hover tooltips (`bundle.yaml`)
 - 2026-11-18 · Model Audit: include every finding and every source record occurrence in exports (D55)
 - 2026-11-18 · Model Audit: collect and compare Fill Pattern grid geometry (D54)
 - 2026-11-18 · Model Audit: export all records for a selected inventory as CSV (D53)

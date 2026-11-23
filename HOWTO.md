@@ -200,26 +200,38 @@ use this button for local model sets or when you want to link models separately.
 Close the models first. Existing links are never duplicated.
 
 ### Upgrade Files
-Upgrades local Revit files, both templates (`.rte`) and regular models (`.rvt`), to the
-Revit version you run it in. Local files only: nothing goes to the cloud. Each file is opened
-and saved as a **new file** in an output folder; the originals are never changed.
+Upgrades local Revit project templates (`.rte`), models (`.rvt`), families (`.rfa`), and family
+templates (`.rft`) to the Revit version you run it in. Local files only: nothing goes to the
+cloud. Each file is opened and saved as a **new file** in an output folder; the originals are
+never changed.
 
 **Run it in the Revit version you want** (e.g. Revit 2026 to make 2026 files).
-1. Pick the folder, tick the file types (templates, models or both), and say whether to
-   include subfolders (all levels; `_` and backup/archive folders are skipped).
-2. Tick the files. Files older than this Revit are pre-ticked; the list shows each version.
-3. Pick the output folder. Subfolders are recreated there.
-4. **Audit while opening?** Slower, but repairs some problems in old files. Yes is
+1. Pick the batch folder to upgrade, tick the file types (templates, models, and/or families),
+   and choose whether to scan its subfolders. Backup/archive folders are skipped; folders such
+   as `_MBI` are included.
+2. Choose whether to recreate the selected batch folder's source path under the output folder.
+   If Yes, pick a structure root that contains the batch folder. For example, select
+   `...\Imperial\_MBI\Annotations\Architectural` as the batch folder and `...\Imperial` as the
+   structure root; upgraded files go under `output\_MBI\Annotations\Architectural`. Empty folders
+   in the selected batch tree are recreated too. Choose No to put all upgraded files directly in
+   the output folder.
+3. Tick the files. Files older than this Revit are pre-ticked; the list shows each version.
+4. Pick the output folder (for example, the new `...\Imperial` folder). Review the upgrade
+   confirmation popup for the destination folder layout and sample output paths. Full preview is
+   also shown in the pyRevit output panel. Confirming creates the needed folders, including empty
+   subfolders, before files are upgraded.
+5. **Audit while opening?** Slower, but repairs some problems in old files. Yes is
    recommended for templates.
-5. Check the preview: file → new file name. A Revit year in the name is changed
+6. Check the preview: file → new file name. A Revit year in the name is changed
    (`Firm Mechanical 2025.rte` → `Firm Mechanical 2026.rte`). Skipped files say why: already
    this version, newer, unreadable, or the new file already exists (nothing is overwritten).
-6. Confirm. The result table and `_upgrade_log.txt` (in the output folder) list each file.
+7. Confirm. The result table and `_upgrade_log.txt` (in the output folder) list each file.
 
 Workshared models are opened detached (the original central isn't touched) with all user
 worksets closed, then saved as a new workshared central. The worksets are preserved in the
 output, but linked models on closed worksets aren't loaded or upgraded with the host. Families
-loaded in the files are upgraded along with them.
+loaded in the files are upgraded along with them. standalone `.rfa` files are opened and saved as new `.rfa` files. `.rft` family-template
+upgrade behavior must be confirmed in Revit before relying on it.
 
 ### Relink Active
 Repoints the links in the **open** model to their cloud models from a job file, keeping
@@ -278,7 +290,7 @@ including matching records and records beyond the dashboard's display limit.
 Creates the preferred link worksets in the **open workshared model**, omitting the workset for
 the host model's own discipline, then moves linked-model instances onto the matching workset:
 `ARCH` → `Link_Architecture`, `ELECT` → `Link_Electrical`, `FIRE` → `Link_Fire`,
-`GEN` → `Link_General`, `INTR` → `Link_Interiors`, `MECH` → `Link_Mechanical`,
+`GEN` → `Link_General`, `INT` → `Link_Interiors`, `MECH` → `Link_Mechanical`,
 `PLUM` → `Link_Plumbing`, `STRU` → `Link_Structural`, and `TELE` → `Link_Telecom`.
 Combined MP links use `Link_Mechanical`.
 The model's discipline is read from
@@ -363,7 +375,7 @@ Use six digits for a known project number, or the literal `######` when unavaila
 names may contain spaces; underscores still separate the name, building, year, and discipline.
 
 - **YEAR** is the Revit version you run the tool in.
-- **DISC**: `ARCH ELECT INTR MECH PLUM STRU FIRE TELE SITE GEN MP ET`, or the one-letter version
+- **DISC**: `ARCH ELECT INT MECH PLUM STRU FIRE TELE SITE GEN MP ET`, or the one-letter version
   `A E I M P S F T G` if you choose it. `SITE` and `MP` stay spelled out: `S` means `STRU`,
   while `MP` represents both `MECH` and `PLUM`; `ET` also stays spelled out and represents
   `ELECT` and `TELE`.

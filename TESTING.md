@@ -42,6 +42,7 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Create Models: enabling worksharing after the first save, then saving as central, works
 - [ ] Create Models / Link Models: preferred link worksets are created except the host's discipline, and links use the matching preferred workset
 - [ ] Button icons show on the light and dark ribbon (`icon.png` / `icon.dark.png`)
+- [ ] After reloading pyRevit, all 12 buttons show their descriptions when hovered
 - [ ] Link Models (cloud): links are added as Overlay and placed origin-to-origin; sync works
 - [ ] Link Models (shared coordinates): what happens when the models don't share coordinates
 - [ ] Link Models (local folder): saving/relinquishing a workshared central file opened directly works
@@ -54,6 +55,16 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Linked models outside the folder: the list appears; ticked ones join the same-building
       link rebuild; unticked links are removed from cloud copies
 - [ ] Upgrade Files: an older `.rte` opens and saves as a `.rte` in this version (still a template)
+- [ ] Upgrade Files: older `.rfa` files open and save as `.rfa` files in this version; originals
+      remain unchanged and output subfolders are preserved
+- [ ] Upgrade Files: older `.rft` family templates open and save as `.rft` files in this version;
+      original templates remain unchanged
+- [ ] Upgrade Files: choosing folder mirroring recreates `_MBI\Annotations` under the output root;
+      choosing No flattens outputs; missing folders are created
+- [ ] Upgrade Files: batch folder `...\Imperial\_MBI\Annotations\Architectural` plus structure
+      root `...\Imperial` creates `...\output\_MBI\Annotations\Architectural`, including empty
+      subfolders; only the selected batch folder is processed; confirmation popup shows output
+      folders and sample file paths
 - [ ] Upgrade Files: a workshared `.rvt` opens with all user worksets closed; linked models are not upgraded; output is a new central with worksets preserved, no ownership checked out, and original central's date unchanged
 - [ ] Upgrade Files: "Audit while opening" works and no dialog stalls the batch
 - [ ] Upgrade Files: the icon shows on the light and dark ribbon
@@ -81,6 +92,13 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Check only: report matches what Add does, nothing saved
 - [ ] Last setup is offered on the next run; a saved `.json` opens on another PC (shared parameter file path asked if missing)
 
+### 2026-11-20: Interior discipline naming
+- Result: the full unit suite now passes: 148 tests.
+- Change: `INT` is the canonical Interior discipline code. `INTR` and `_I`/`I` now read as `INT`;
+  the preferred workset remains `Link_Interiors`.
+- Next: verify at work that existing `_INTR` and `_INT` model names behave as intended and that
+  new names use `_INT`.
+
 ### 2026-11-19: Deploy legacy link workset cleanup
 - Result: the attached Revit screenshots show unused legacy `Link-...` worksets alongside the
   preferred worksets containing the deployed links. Cleanup behavior remains unverified in Revit.
@@ -92,7 +110,7 @@ what was run, what happened, the exact error text, and what to try next.
 
 ### 2026-11-18: Link Models from ACC folder
 - Result: the new ACC-folder conversion test passed and the modified Python files parsed. The full
-  147-test suite still has two pre-existing INTR naming failures; ACC listing and Revit behavior
+  suite previously had two `INTR`/`INT` naming failures; ACC listing and Revit behavior
   remain unverified.
 - Change: Link Models can list cloud models directly from an ACC folder, include subfolders, and
   create a standalone Downloads log without a Deploy job file.

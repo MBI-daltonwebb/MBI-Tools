@@ -41,7 +41,7 @@ if not host_disc:
         "ELECT": "Electrical",
         "FIRE": "Fire",
         "GEN": "General",
-        "INTR": "Interiors",
+        "INT": "Interiors",
         "MECH": "Mechanical",
         "MP": "Mechanical / Plumbing (MP)",
         "PLUM": "Plumbing",

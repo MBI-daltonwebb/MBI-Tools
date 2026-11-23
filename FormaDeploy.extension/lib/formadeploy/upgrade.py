@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Plan an upgrade of standard templates/models to this Revit version. Pure; unit-tested.
+"""Plan an upgrade of templates, models and families to this Revit version. Pure; unit-tested.
 
 Revit only upgrades a file by opening it in the newer version and saving it,
 so each file is opened and saved as a new file in an output folder. Sources
@@ -10,24 +10,27 @@ import ntpath
 import os
 import re
 
-EXTENSIONS = (".rte", ".rvt")
+EXTENSIONS = (".rte", ".rvt", ".rfa", ".rft")
 
 UPGRADE = "upgrade"
 SKIP = "skip"
 
 _YEAR = re.compile(r"(?<![0-9])(20\d{2})(?![0-9])")
-_BACKUP = re.compile(r"\.\d{4}\.(rvt|rte|rfa)$", re.IGNORECASE)
+_BACKUP = re.compile(r"\.\d{4}\.(rvt|rte|rfa|rft)$", re.IGNORECASE)
 _SKIP_DIR_WORDS = ("backup", "archive", "revit_temp", "superseded")
 
 
 def _skip_dir(name):
     low = name.lower()
-    return name.startswith(("_", ".")) or any(w in low for w in _SKIP_DIR_WORDS)
+    return name.startswith(".") or any(w in low for w in _SKIP_DIR_WORDS)
 
 
 def find_files(folder, extensions=EXTENSIONS, subfolders=True):
-    """Templates/models in folder (and every subfolder level), sorted. Skips Revit
-    backups (name.0001.rte) and folders starting with _ or named backup/archive."""
+    """Revit files in folder (and every subfolder level), sorted.
+
+    Skips Revit backups (name.0001.rte), hidden folders, and folders named for
+    backups or archives. Underscore folders such as _MBI are included.
+    """
     exts = tuple(e.lower() for e in extensions)
     out = []
     for root, dirs, files in os.walk(folder):
@@ -72,24 +75,70 @@ def _norm(path):
     return ntpath.normcase(ntpath.normpath(path or ""))
 
 
-def _out_dir(source, src_root, out_root):
-    """Same subfolder under out_root as source has under src_root."""
+def _relative_to(path, root):
     try:
-        rel = os.path.relpath(os.path.dirname(source), src_root)
-    except ValueError:  # different drive
-        rel = "."
-    if rel == "." or rel.startswith(".."):
+        rel = os.path.relpath(path, root)
+    except ValueError:
+        return None
+    if rel == os.curdir:
+        return ""
+    if rel == os.pardir or rel.startswith(os.pardir + os.sep) or os.path.isabs(rel):
+        return None
+    return rel
+
+
+def is_within(path, root):
+    """Whether path is root or one of its descendants."""
+    return _relative_to(os.path.abspath(path), os.path.abspath(root)) is not None
+
+
+def output_folders(folder, structure_root, out_root, subfolders=True):
+    """Output directories mirroring folder (and optionally its descendants)."""
+    if not is_within(folder, structure_root):
+        raise ValueError("The structure root must contain the selected batch folder.")
+    source_dirs = [folder]
+    if subfolders:
+        for root, dirs, unused_files in os.walk(folder):
+            dirs[:] = sorted(d for d in dirs if not _skip_dir(d))
+            source_dirs.extend(os.path.join(root, d) for d in dirs)
+    out_dirs = []
+    for source_dir in source_dirs:
+        rel = _relative_to(source_dir, structure_root)
+        if rel is None:
+            raise ValueError("A source folder is outside the selected structure root.")
+        out_dirs.append(os.path.join(out_root, rel) if rel else out_root)
+    return sorted(set(out_dirs))
+
+
+def create_output_folders(folder, structure_root, out_root, subfolders=True):
+    """Create the selected batch folder tree under out_root and return its folders."""
+    out_dirs = output_folders(folder, structure_root, out_root, subfolders)
+    for path in out_dirs:
+        if not os.path.isdir(path):
+            os.makedirs(path)
+    return out_dirs
+
+
+def _out_dir(source, src_root, out_root, preserve_subfolders=True, structure_root=None):
+    """Output folder for source, optionally preserving its path from structure_root."""
+    if not preserve_subfolders:
         return out_root
-    return os.path.join(out_root, rel)
+    root = structure_root or src_root
+    rel = _relative_to(os.path.dirname(source), root)
+    if rel is None:
+        raise ValueError("The structure root must contain every source file.")
+    return os.path.join(out_root, rel) if rel else out_root
 
 
-def plan(files, src_root, out_root, target_year, infos, exists=os.path.exists):
+def plan(files, src_root, out_root, target_year, infos, exists=os.path.exists,
+         preserve_subfolders=True, structure_root=None):
     """One item per file: {"source", "version", "workshared", "name", "path",
     "action" (upgrade/skip), "note"}.
 
     infos: {path: {"version": "2024", "workshared": bool}}, or {"error": text}
     when the file couldn't be read. Never overwrites: a file whose output
-    already exists (or that two sources would both write) is skipped.
+    already exists (or that two sources would both write) is skipped. When
+    preserve_subfolders is false, all outputs go directly in out_root.
     """
     target = _version_int(target_year)
     items, taken = [], set()
@@ -97,7 +146,8 @@ def plan(files, src_root, out_root, target_year, infos, exists=os.path.exists):
         info = infos.get(src) or {}
         ver = info.get("version")
         name = new_file_name(os.path.basename(src), target_year, ver)
-        path = os.path.join(_out_dir(src, src_root, out_root), name)
+        path = os.path.join(_out_dir(src, src_root, out_root, preserve_subfolders,
+                                     structure_root), name)
         item = {"source": src, "version": ver, "workshared": bool(info.get("workshared")),
                 "name": name, "path": path, "action": UPGRADE, "note": ""}
         src_ver = _version_int(ver)

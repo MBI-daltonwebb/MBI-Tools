@@ -84,7 +84,8 @@ the data:create scope. Picking existing folders still works. Other folders are n
 anyway to copy each folder link, so they create the building folders there. Revisit once a more
 automated setup (e.g. the Clarity trigger) exists.
 
-**D26 · 2026-11-13 · One-letter discipline codes are read in old names.** A=ARCH, E=ELECT, I=INTR,
+**D26 · 2026-11-13 · One-letter discipline codes are read in old names.** Replaced by D57.
+A=ARCH, E=ELECT, I=INTR,
 M=MECH, P=PLUM, S=STRU, F=FIRE, T=TELE, only right after the year (`..._2024_A`). Deploy and Create
 Models ask whether new names end in the full code or the letter; the style most old models use is
 listed first. Worksets keep full codes (MECH, LINK_ARCH). Template names ignore single letters
@@ -95,6 +96,25 @@ listed first. Worksets keep full codes (MECH, LINK_ARCH). Template names ignore 
 output folder (subfolders recreated, compacted); originals are never saved and nothing is
 overwritten. A Revit year in the file name becomes the new year. Workshared models open detached
 and are saved as a new central. Why: standard templates need moving to each new Revit release.
+
+**D58 · 2026-11-20 · Upgrade Files also handles standalone families.** Supersedes D31's file-type
+scope: `.rte`, `.rvt`, and `.rfa` are supported locally, using the same output-folder, subfolder
+preservation, no-overwrite, and original-preserving behavior. Families are opened and saved as
+new `.rfa` files in the running Revit version.
+
+**D59 · 2026-11-23 · Upgrade Files makes source-folder mirroring optional.** When scanning
+subfolders, users choose whether to recreate paths relative to the selected source root under the
+output root or place all outputs directly in the output root. Underscore folders (for example
+`_MBI`) are scanned and can be mirrored; backup/archive folders remain excluded.
+
+**D60 · 2026-11-23 · Upgrade Files separates the batch folder from the structure root.**
+Supersedes D59's mirroring-root behavior. Users can select one batch folder to upgrade, then
+select a containing source structure root to preserve its path under the output root. The selected
+batch folder tree, including empty subfolders, is recreated; other sibling batches are untouched.
+
+**D61 · 2026-11-23 · Upgrade Files includes Revit family templates.** `.rft` files can be
+selected separately from `.rfa` families, and the planned output retains the `.rft` extension.
+Opening and saving family templates through the Revit API must be verified in Revit.
 
 ## Model Audit
 
@@ -295,6 +315,11 @@ case or separator, including legacy names such as `Link-Electrical`. Keep workse
 same-building deployed links, and retain populated worksets and worksets not beginning with `Link`.
 Source models and templates remain unchanged. Workset cleanup failures are logged and do not block
 link creation.
+
+**D57 · 2026-11-20 · Interior discipline code is INT.** Replaces D26 for the interior
+mapping. `INT` is the canonical discipline in firm file names and workset matching. `_I` reads
+as `INT`; legacy `INTR` and `INTERIORS` names also read as `INT`. The `Link_Interiors` workset
+name remains unchanged because it describes the discipline rather than its file-name code.
 
 ## Repo and workflow
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Upgrade one local Revit file (.rte template or .rvt model) to this Revit version.
+"""Upgrade one local Revit file (.rte/.rft template, .rvt model, or .rfa family).
 
 Opening a file in a newer Revit upgrades it in memory; saving it as a new file
 makes the upgrade permanent. The source file is never saved. Local files only.
