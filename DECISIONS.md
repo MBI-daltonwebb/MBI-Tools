@@ -116,6 +116,8 @@ batch folder tree, including empty subfolders, is recreated; other sibling batch
 selected separately from `.rfa` families, and the planned output retains the `.rft` extension.
 Opening and saving family templates through the Revit API must be verified in Revit.
 
+**D62 · 2026-11-25 · Upgrade Files always preserves subfolder structure relative to the scan root.** Supersedes D59's "place all outputs directly in the output root" option. When subfolders are scanned, files in subfolders are always placed in matching subfolders under the output root (relative to the selected batch folder). The "No" answer to the folder-mirroring question now means "keep the internal subfolder structure but don't add the structure-root path above the batch folder." Why: placing files from multiple subfolders flat in one output folder is confusing and causes name collisions; users who pick "include subfolders" expect subfolder structure in the output.
+
 ## Model Audit
 
 **D27 · 2026-11-13 · Model Audit is its own extension and reuses Forma Deploy's lib.**

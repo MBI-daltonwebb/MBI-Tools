@@ -824,12 +824,12 @@ class UpgradeTests(unittest.TestCase):
         items = upgrade.plan(files, r"C:\T", r"C:\T", "2026", infos, exists=lambda p: False)
         self.assertEqual([i["action"] for i in items], ["skip", "upgrade", "skip"])
 
-    def test_plan_can_flatten_subfolders(self):
+    def test_plan_preserves_subfolder_structure_relative_to_src_root(self):
         source = r"C:\T\_MBI\Annotations\Arrow 2024.rfa"
         items = upgrade.plan([source], r"C:\T", r"C:\Out", "2026",
                              {source: {"version": "2024"}}, exists=lambda p: False,
                              preserve_subfolders=False)
-        self.assertEqual(items[0]["path"], r"C:\Out\Arrow 2026.rfa")
+        self.assertEqual(items[0]["path"], r"C:\Out\_MBI\Annotations\Arrow 2026.rfa")
 
     def test_plan_preserves_batch_path_from_separate_structure_root(self):
         source_root = r"C:\T\_MBI\Annotations\Architectural"

@@ -35,8 +35,9 @@ exts = [e for k, e in (("Project Templates", ".rte"), ("Models", ".rvt"),
 subs = forms.alert("Include subfolders?", yes=True, no=True)
 preserve_subfolders = forms.alert(
     "Recreate the selected folder's path under the output folder?\n\n"
-    "Yes lets you select a higher source structure root, such as Imperial. "
-    "No puts all upgraded files directly in the output folder.", yes=True, no=True)
+    "Yes lets you select a higher source structure root, such as Imperial, so the "
+    "batch folder path is preserved under the output root. "
+    "No keeps only the subfolder structure inside the selected folder.", yes=True, no=True)
 structure_root = src
 if preserve_subfolders:
     structure_root = forms.pick_folder(
@@ -88,7 +89,7 @@ items = upgrade.plan(files, src, out, year, infos,
                      structure_root=structure_root)
 todo = [it for it in items if it["action"] == upgrade.UPGRADE]
 mirrored_folders = []
-if preserve_subfolders:
+if preserve_subfolders or subs:
     try:
         mirrored_folders = upgrade.output_folders(src, structure_root, out,
                                                    subfolders=bool(subs))
@@ -100,7 +101,8 @@ output.print_md("## Upgrade preview: Revit {0}".format(year))
 output.print_md("**From:** `{0}`  \n**To:** `{1}`".format(src, out))
 output.print_md("**Output folders:** {0}".format(
     "mirrored from `{0}`".format(structure_root) if preserve_subfolders
-    else "all files in the output folder"))
+    else ("subfolder structure of `{0}` preserved".format(src) if subs
+          else "all files flat in the output folder")))
 output.print_table([[rel(it["source"]), it["version"] or "?", os.path.relpath(it["path"], out),
                      it["action"], it["note"]] for it in items],
                    columns=["File", "Version", "New file", "Action", "Note"])
@@ -112,8 +114,9 @@ preview_lines = [
     u"Output: {0}".format(out),
     u"Files to upgrade: {0}".format(len(todo)),
 ]
-if preserve_subfolders:
-    preview_lines.append(u"Structure root: {0}".format(structure_root))
+if preserve_subfolders or subs:
+    if preserve_subfolders:
+        preview_lines.append(u"Structure root: {0}".format(structure_root))
     preview_lines.append(u"Folders to create ({0}, including empty):".format(
         len(mirrored_folders)))
     for folder in mirrored_folders[:8]:
@@ -133,7 +136,7 @@ if not forms.alert(u"\n".join(preview_lines), title="Upgrade Preview", yes=True,
     script.exit()
 
 # Create the selected batch folder tree, including empty folders.
-if preserve_subfolders:
+if preserve_subfolders or subs:
     try:
         upgrade.create_output_folders(src, structure_root, out, subfolders=bool(subs))
     except Exception as ex:

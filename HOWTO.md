@@ -213,8 +213,8 @@ never changed.
    If Yes, pick a structure root that contains the batch folder. For example, select
    `...\Imperial\_MBI\Annotations\Architectural` as the batch folder and `...\Imperial` as the
    structure root; upgraded files go under `output\_MBI\Annotations\Architectural`. Empty folders
-   in the selected batch tree are recreated too. Choose No to put all upgraded files directly in
-   the output folder.
+   in the selected batch tree are recreated too. Choose No to place files directly under the
+   output folder, keeping only the subfolder structure inside the selected batch folder.
 3. Tick the files. Files older than this Revit are pre-ticked; the list shows each version.
 4. Pick the output folder (for example, the new `...\Imperial` folder). Review the upgrade
    confirmation popup for the destination folder layout and sample output paths. Full preview is

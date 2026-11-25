@@ -60,7 +60,8 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Upgrade Files: older `.rft` family templates open and save as `.rft` files in this version;
       original templates remain unchanged
 - [ ] Upgrade Files: choosing folder mirroring recreates `_MBI\Annotations` under the output root;
-      choosing No flattens outputs; missing folders are created
+      choosing No preserves only the internal subfolder structure under the batch folder (no flat
+      output); missing folders are created in both cases
 - [ ] Upgrade Files: batch folder `...\Imperial\_MBI\Annotations\Architectural` plus structure
       root `...\Imperial` creates `...\output\_MBI\Annotations\Architectural`, including empty
       subfolders; only the selected batch folder is processed; confirmation popup shows output

@@ -120,10 +120,13 @@ def create_output_folders(folder, structure_root, out_root, subfolders=True):
 
 
 def _out_dir(source, src_root, out_root, preserve_subfolders=True, structure_root=None):
-    """Output folder for source, optionally preserving its path from structure_root."""
-    if not preserve_subfolders:
-        return out_root
-    root = structure_root or src_root
+    """Output folder for source, preserving its relative path.
+
+    With preserve_subfolders=True, mirrors from structure_root (or src_root).
+    With preserve_subfolders=False, mirrors only the subfolder path relative to
+    src_root so that subfolders of the scan root are recreated in out_root.
+    """
+    root = (structure_root or src_root) if preserve_subfolders else src_root
     rel = _relative_to(os.path.dirname(source), root)
     if rel is None:
         raise ValueError("The structure root must contain every source file.")
