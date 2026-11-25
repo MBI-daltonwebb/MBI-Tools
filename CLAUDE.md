@@ -29,6 +29,8 @@ tested at work in Revit.
 - `ProjectStartup/` — planning: landing page (Power Apps) + Azure Functions provisioners that set up
   file server, Teams, Forma/ACC, ProjectWise and design template files from ERP + Salesforce.
   Has its own CLAUDE.md, PLAN.md, TASKS.md, DECISIONS.md (PS1…).
+- `COBie/` — planning: COBie deployment (BIMLink, COBie Extension, Model Setup), incl. the VA profile.
+  Has its own CLAUDE.md, PLAN.md, TASKS.md.
 
 ## Rules
 - pyRevit code (`*.extension/`) must run in IronPython 2.7 AND CPython 3: no f-strings, use `.format()`,
