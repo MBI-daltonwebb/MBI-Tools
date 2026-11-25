@@ -152,6 +152,7 @@ with revit_utils.SuppressWarnings(app):
             if pb.cancelled:
                 rows.append([it["name"], "not started", "cancelled"])
                 continue
+            pb.title = u"({value} of {max_value})  " + it["name"]
             pb.update_progress(i, len(todo))
             log.info(u"Upgrading {0} of {1}: {2}".format(i, len(todo), rel(it["source"])))
             try:
