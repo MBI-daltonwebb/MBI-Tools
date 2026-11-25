@@ -97,6 +97,7 @@ if preserve_subfolders or subs:
         stop("Couldn't plan the mirrored folder structure: {0}: {1}".format(
             type(ex).__name__, ex))
 
+output.show()
 output.print_md("## Upgrade preview: Revit {0}".format(year))
 output.print_md("**From:** `{0}`  \n**To:** `{1}`".format(src, out))
 output.print_md("**Output folders:** {0}".format(
@@ -154,6 +155,7 @@ with revit_utils.SuppressWarnings(app):
                 continue
             pb.title = u"({value} of {max_value})  " + it["name"]
             pb.update_progress(i, len(todo))
+            output.update_progress(i, len(todo))
             log.info(u"Upgrading {0} of {1}: {2}".format(i, len(todo), rel(it["source"])))
             try:
                 upgrader.upgrade_file(app, it, run_audit=bool(run_audit))
