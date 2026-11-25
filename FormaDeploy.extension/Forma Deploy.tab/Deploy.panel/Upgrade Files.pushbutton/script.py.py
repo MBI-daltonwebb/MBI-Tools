@@ -152,6 +152,7 @@ with revit_utils.SuppressWarnings(app):
             if pb.cancelled:
                 rows.append([it["name"], "not started", "cancelled"])
                 continue
+            pb.update_progress(i, len(todo))
             log.info(u"Upgrading {0} of {1}: {2}".format(i, len(todo), rel(it["source"])))
             try:
                 upgrader.upgrade_file(app, it, run_audit=bool(run_audit))
@@ -160,7 +161,6 @@ with revit_utils.SuppressWarnings(app):
             except Exception as ex:
                 log.error(u"  {0}: {1}".format(type(ex).__name__, ex))
                 rows.append([it["name"], "failed", u"{0}: {1}".format(type(ex).__name__, ex)])
-            pb.update_progress(i, len(todo))
 
 output.print_md("## Result")
 output.print_table(rows, columns=["File", "Status", "Note"])
