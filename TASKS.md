@@ -12,6 +12,13 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [work] Shared Parameters: on a copy of a model, make a setup and add it to the open model; then "Check only" on a folder; work through its TESTING.md checks
 
 ## Next
+- [x] 2026-11-30 · SP File Editor: `spwrite.py` — serialize back to Revit .txt (UTF-16 LE + BOM); 20 passing tests
+- [x] 2026-11-30 · SP File Editor: `spcompare.py` — diff two parsed files by GUID, fall back to name
+- [x] 2026-11-30 · SP File Editor: `window.xaml` — four-tab WPF layout (Library, Validate, Compare, Model)
+- [x] 2026-11-30 · SP File Editor: Library, Validate, Compare, Model tabs + property editor in `script.py.py`
+- [x] 2026-11-30 · SP File Editor: `spaudit.py` (Revit API) — compare library vs. open model shared parameters
+- [x] 2026-11-30 · SP File Editor: button in `Model Setup.tab/Parameters.panel/SP File Editor.pushbutton/` (D63)
+- [ ] [work] SP File Editor: test in Revit — open the firm shared parameter file, validate, compare two files, run Model audit tab
 - [ ] [you] Shared Parameters: keep one firm setup `.json` next to the shared parameter file? (Where?)
 - [ ] [home] Shared Parameters: "values can vary by group instance" option, if it's needed
 - [ ] [home] Shared Parameters: add them to families (.rfa) too, if needed

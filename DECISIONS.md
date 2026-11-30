@@ -323,6 +323,19 @@ mapping. `INT` is the canonical discipline in firm file names and workset matchi
 as `INT`; legacy `INTR` and `INTERIORS` names also read as `INT`. The `Link_Interiors` workset
 name remains unchanged because it describes the discipline rather than its file-name code.
 
+## Shared Parameter Manager
+
+**D63 · 2026-11-30 · SP File Editor button lives in `Model Setup.tab/Parameters.panel/` for now.**
+Provisional — final tab/extension home is TBD. Placed next to Shared Parameters and Parameter Groups
+so users find it in context. If it grows into its own extension, that's a future decision.
+
+**D64 · 2026-11-30 · SP Audit (compare library vs. open model) is a tab inside the SP File Editor window.**
+The Model tab is enabled when a Revit document is open and greyed otherwise. It is not a separate button.
+The editor is primarily a file tool; the Model tab adds value without requiring a separate workflow.
+Full CRUD (create, rename, delete groups and parameters) is in scope — this is a replacement for
+Revit's native shared parameter editor. Renaming keeps the GUID, so model bindings survive; changing
+a GUID shows an explicit warning. Nothing is written to any Revit model from this window.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**

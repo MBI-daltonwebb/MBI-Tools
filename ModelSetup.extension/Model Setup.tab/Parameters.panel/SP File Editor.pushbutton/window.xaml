@@ -1,0 +1,314 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Shared Parameter File Editor"
+        Width="1000" Height="680"
+        MinWidth="800" MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        x:Name="RootWindow">
+
+  <Window.Resources>
+    <Style x:Key="HeaderText" TargetType="TextBlock">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,0,0,4"/>
+    </Style>
+    <Style x:Key="ToolbarButton" TargetType="Button">
+      <Setter Property="Padding" Value="10,4"/>
+      <Setter Property="Margin" Value="2,0"/>
+      <Setter Property="MinWidth" Value="60"/>
+    </Style>
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource ToolbarButton}">
+      <Setter Property="Foreground" Value="DarkRed"/>
+    </Style>
+  </Window.Resources>
+
+  <DockPanel>
+
+    <!-- Top toolbar -->
+    <ToolBar DockPanel.Dock="Top" Padding="4,2">
+      <Button x:Name="BtnNew"    Content="New"     Style="{StaticResource ToolbarButton}"/>
+      <Button x:Name="BtnOpen"   Content="Open"    Style="{StaticResource ToolbarButton}"/>
+      <Button x:Name="BtnSave"   Content="Save"    Style="{StaticResource ToolbarButton}"/>
+      <Button x:Name="BtnSaveAs" Content="Save As" Style="{StaticResource ToolbarButton}"/>
+      <Separator/>
+      <Button x:Name="BtnExport" Content="Export CSV" Style="{StaticResource ToolbarButton}"/>
+      <Separator/>
+      <TextBlock x:Name="TxtFilePath" VerticalAlignment="Center"
+                 Foreground="Gray" FontStyle="Italic" Margin="6,0"
+                 Text="No file open"/>
+      <TextBlock x:Name="TxtDirty" VerticalAlignment="Center"
+                 Foreground="DarkOrange" FontWeight="Bold" Text=" *" Visibility="Collapsed"/>
+    </ToolBar>
+
+    <!-- Status bar -->
+    <StatusBar DockPanel.Dock="Bottom">
+      <TextBlock x:Name="TxtStatus" Text="Ready"/>
+    </StatusBar>
+
+    <!-- Main tabs -->
+    <TabControl x:Name="Tabs" Margin="4">
+
+      <!-- ===== TAB 1: LIBRARY ===== -->
+      <TabItem Header="Library">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="200" MinWidth="120"/>
+            <ColumnDefinition Width="4"/>
+            <ColumnDefinition Width="*" MinWidth="200"/>
+            <ColumnDefinition Width="4"/>
+            <ColumnDefinition Width="260" MinWidth="180"/>
+          </Grid.ColumnDefinitions>
+
+          <!-- Group tree -->
+          <DockPanel Grid.Column="0" Margin="4">
+            <TextBlock DockPanel.Dock="Top" Text="Groups" Style="{StaticResource HeaderText}"/>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,4,0,0">
+              <Button x:Name="BtnAddGroup"    Content="+ Group" Padding="6,3" Margin="0,0,4,0"/>
+              <Button x:Name="BtnDeleteGroup" Content="Delete"  Padding="6,3"
+                      Style="{StaticResource DangerButton}"/>
+            </StackPanel>
+            <ListBox x:Name="GroupList" SelectionMode="Single"
+                     DisplayMemberPath="Label"/>
+          </DockPanel>
+
+          <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch"/>
+
+          <!-- Parameter grid -->
+          <DockPanel Grid.Column="2" Margin="4">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+              <TextBlock Text="Parameters" Style="{StaticResource HeaderText}"
+                         DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              <TextBox x:Name="TxtSearch" DockPanel.Dock="Right"
+                       Width="180" VerticalAlignment="Center"
+                       Tag="Search name or description…"/>
+            </DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,4,0,0">
+              <Button x:Name="BtnAddParam"    Content="+ Parameter" Padding="6,3" Margin="0,0,4,0"/>
+              <Button x:Name="BtnDeleteParam" Content="Delete"      Padding="6,3"
+                      Style="{StaticResource DangerButton}"/>
+            </StackPanel>
+            <DataGrid x:Name="ParamGrid"
+                      AutoGenerateColumns="False"
+                      SelectionMode="Extended"
+                      CanUserAddRows="False"
+                      CanUserDeleteRows="False"
+                      GridLinesVisibility="Horizontal"
+                      HeadersVisibility="Column"
+                      RowHeaderWidth="0">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Name"        Binding="{Binding name}"        Width="180"/>
+                <DataGridTextColumn Header="Data Type"   Binding="{Binding TypeLabel}"   Width="90"/>
+                <DataGridTextColumn Header="Group"       Binding="{Binding group}"        Width="100"/>
+                <DataGridCheckBoxColumn Header="Visible" Binding="{Binding visible}"      Width="60"/>
+                <DataGridTextColumn Header="Description" Binding="{Binding description}"  Width="*"/>
+              </DataGrid.Columns>
+            </DataGrid>
+          </DockPanel>
+
+          <GridSplitter Grid.Column="3" Width="4" HorizontalAlignment="Stretch"/>
+
+          <!-- Property editor -->
+          <ScrollViewer Grid.Column="4" Margin="4" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="PropPanel" IsEnabled="False">
+              <TextBlock Text="Properties" Style="{StaticResource HeaderText}"/>
+              <TextBlock x:Name="TxtMultiSelect"
+                         Text="Multiple parameters selected.&#x0a;Select one to edit properties."
+                         Foreground="Gray" FontStyle="Italic" TextWrapping="Wrap"
+                         Visibility="Collapsed" Margin="0,8,0,0"/>
+
+              <TextBlock Text="Name" Margin="0,8,0,2"/>
+              <TextBox x:Name="PropName"/>
+
+              <TextBlock Text="GUID" Margin="0,8,0,2"/>
+              <DockPanel>
+                <Button x:Name="BtnNewGuid" DockPanel.Dock="Right"
+                        Content="New" Padding="6,3" Margin="4,0,0,0"
+                        ToolTip="Replace with a new random GUID (warning: breaks model bindings)"/>
+                <TextBox x:Name="PropGuid" IsReadOnly="True" Foreground="Gray"
+                         FontFamily="Consolas" FontSize="11"/>
+              </DockPanel>
+              <TextBlock x:Name="TxtGuidWarning"
+                         Text="Changing the GUID breaks existing model bindings."
+                         Foreground="DarkRed" TextWrapping="Wrap"
+                         Visibility="Collapsed" Margin="0,2,0,0" FontSize="11"/>
+
+              <TextBlock Text="Data Type" Margin="0,8,0,2"/>
+              <TextBox x:Name="PropDatatype"/>
+
+              <TextBlock Text="Group" Margin="0,8,0,2"/>
+              <ComboBox x:Name="PropGroup" IsEditable="True"/>
+
+              <TextBlock Text="Description" Margin="0,8,0,2"/>
+              <TextBox x:Name="PropDescription" TextWrapping="Wrap" AcceptsReturn="True"
+                       Height="60" VerticalScrollBarVisibility="Auto"/>
+
+              <CheckBox x:Name="PropVisible" Content="Visible" Margin="0,10,0,0"/>
+
+              <Button x:Name="BtnApplyProps" Content="Apply" Margin="0,12,0,0"
+                      Padding="10,4" HorizontalAlignment="Right"/>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </TabItem>
+
+      <!-- ===== TAB 2: VALIDATE ===== -->
+      <TabItem Header="Validate">
+        <DockPanel Margin="8">
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock Text="Validation Results" Style="{StaticResource HeaderText}"
+                       DockPanel.Dock="Left" VerticalAlignment="Center"/>
+            <Button x:Name="BtnRevalidate" Content="Run Again" DockPanel.Dock="Right"
+                    Padding="10,4"/>
+          </DockPanel>
+          <TextBlock x:Name="TxtValidateEmpty" DockPanel.Dock="Top"
+                     Text="No file open. Open a shared parameter file first."
+                     Foreground="Gray" FontStyle="Italic" Margin="0,20,0,0"
+                     HorizontalAlignment="Center"/>
+          <DataGrid x:Name="ValidateGrid"
+                    AutoGenerateColumns="False"
+                    CanUserAddRows="False"
+                    CanUserDeleteRows="False"
+                    IsReadOnly="True"
+                    GridLinesVisibility="Horizontal"
+                    HeadersVisibility="Column"
+                    RowHeaderWidth="0">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Severity" Binding="{Binding severity}" Width="80"/>
+              <DataGridTextColumn Header="Check"    Binding="{Binding check}"    Width="150"/>
+              <DataGridTextColumn Header="Detail"   Binding="{Binding detail}"   Width="*"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
+      <!-- ===== TAB 3: COMPARE ===== -->
+      <TabItem Header="Compare">
+        <DockPanel Margin="8">
+          <!-- File pickers -->
+          <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="16"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="File A (baseline)"
+                       Style="{StaticResource HeaderText}"/>
+            <TextBlock Grid.Row="0" Grid.Column="2" Text="File B (compare to)"
+                       Style="{StaticResource HeaderText}"/>
+
+            <DockPanel Grid.Row="1" Grid.Column="0">
+              <Button x:Name="BtnPickA" DockPanel.Dock="Right"
+                      Content="Browse" Padding="8,3" Margin="4,0,0,0"/>
+              <TextBox x:Name="TxtFileA" IsReadOnly="True" Foreground="Gray"/>
+            </DockPanel>
+
+            <DockPanel Grid.Row="1" Grid.Column="2">
+              <Button x:Name="BtnPickB" DockPanel.Dock="Right"
+                      Content="Browse" Padding="8,3" Margin="4,0,0,0"/>
+              <Button x:Name="BtnUseOpen" DockPanel.Dock="Right"
+                      Content="Use Open File" Padding="8,3" Margin="4,0,0,0"/>
+              <TextBox x:Name="TxtFileB" IsReadOnly="True" Foreground="Gray"/>
+            </DockPanel>
+
+            <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
+                        Orientation="Horizontal" Margin="0,8,0,0">
+              <Button x:Name="BtnRunCompare" Content="Compare" Padding="12,4"/>
+              <Button x:Name="BtnExportCompare" Content="Export CSV"
+                      Padding="10,4" Margin="8,0,0,0"/>
+              <TextBlock x:Name="TxtCompareSummary" VerticalAlignment="Center"
+                         Margin="12,0,0,0" Foreground="Gray" FontStyle="Italic"/>
+            </StackPanel>
+          </Grid>
+
+          <DataGrid x:Name="CompareGrid"
+                    AutoGenerateColumns="False"
+                    CanUserAddRows="False"
+                    CanUserDeleteRows="False"
+                    IsReadOnly="True"
+                    GridLinesVisibility="Horizontal"
+                    HeadersVisibility="Column"
+                    RowHeaderWidth="0">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Status"  Binding="{Binding status}"  Width="100"/>
+              <DataGridTextColumn Header="Name"    Binding="{Binding name}"    Width="180"/>
+              <DataGridTextColumn Header="GUID"    Binding="{Binding guid}"    Width="260"
+                                  ElementStyle="{StaticResource {x:Type TextBlock}}"/>
+              <DataGridTextColumn Header="Field"   Binding="{Binding field}"   Width="90"/>
+              <DataGridTextColumn Header="Old"     Binding="{Binding old}"     Width="120"/>
+              <DataGridTextColumn Header="New"     Binding="{Binding new}"     Width="120"/>
+            </DataGrid.Columns>
+            <DataGrid.RowStyle>
+              <Style TargetType="DataGridRow">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding status}" Value="Added">
+                    <Setter Property="Foreground" Value="DarkGreen"/>
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding status}" Value="Removed">
+                    <Setter Property="Foreground" Value="DarkRed"/>
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding status}" Value="GUID mismatch">
+                    <Setter Property="Foreground" Value="DarkOrange"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </DataGrid.RowStyle>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
+      <!-- ===== TAB 4: MODEL ===== -->
+      <TabItem x:Name="TabModel" Header="Model">
+        <DockPanel Margin="8">
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock x:Name="TxtModelTitle" DockPanel.Dock="Left"
+                       Style="{StaticResource HeaderText}" VerticalAlignment="Center"
+                       Text="Open Model vs Library"/>
+            <Button x:Name="BtnRefreshModel" DockPanel.Dock="Right"
+                    Content="Refresh" Padding="10,4"/>
+          </DockPanel>
+          <TextBlock x:Name="TxtModelEmpty" DockPanel.Dock="Top"
+                     Text="Open a shared parameter file and have a project model open in Revit."
+                     Foreground="Gray" FontStyle="Italic" Margin="0,20,0,0"
+                     HorizontalAlignment="Center"/>
+          <DataGrid x:Name="ModelGrid"
+                    AutoGenerateColumns="False"
+                    CanUserAddRows="False"
+                    CanUserDeleteRows="False"
+                    IsReadOnly="True"
+                    GridLinesVisibility="Horizontal"
+                    HeadersVisibility="Column"
+                    RowHeaderWidth="0">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Status"       Binding="{Binding status}"       Width="160"/>
+              <DataGridTextColumn Header="Name"         Binding="{Binding name}"         Width="180"/>
+              <DataGridTextColumn Header="GUID"         Binding="{Binding guid}"         Width="260"/>
+              <DataGridTextColumn Header="Library Type" Binding="{Binding library_type}" Width="100"/>
+              <DataGridTextColumn Header="Bound"        Binding="{Binding bound}"        Width="60"/>
+            </DataGrid.Columns>
+            <DataGrid.RowStyle>
+              <Style TargetType="DataGridRow">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding status}" Value="missing from model">
+                    <Setter Property="Foreground" Value="DarkOrange"/>
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding status}" Value="not in library">
+                    <Setter Property="Foreground" Value="Gray"/>
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding status}" Value="name match, GUID differs">
+                    <Setter Property="Foreground" Value="DarkRed"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </DataGrid.RowStyle>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
+    </TabControl>
+  </DockPanel>
+</Window>
