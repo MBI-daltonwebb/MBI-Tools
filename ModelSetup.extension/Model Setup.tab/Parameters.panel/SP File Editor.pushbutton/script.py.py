@@ -155,6 +155,10 @@ class ParamRow(object):
         return bool(self._p.get(u"visible", True))
 
     @property
+    def usermodifiable(self):
+        return self._p.get(u"usermodifiable", u"1") != u"0"
+
+    @property
     def hidewhennovalue(self):
         return self._p.get(u"hidewhennovalue") == u"1"
 
@@ -652,12 +656,16 @@ class SPEditorWindow(forms.WPFWindow):
         self.PropPanel.IsEnabled = False
         self.PropName.IsReadOnly = False
         self.PropDatatype.IsEnabled = True
+        self.PropDatacategory.IsReadOnly = False
         self.PropDescription.IsReadOnly = False
+        self.PropUserModifiable.IsEnabled = True
         self.PropVisible.IsEnabled = True
         self.PropName.Text = u""
         self.PropGuid.Text = u""
         self.PropDatatype.Text = u""
+        self.PropDatacategory.Text = u""
         self.PropDescription.Text = u""
+        self.PropUserModifiable.IsChecked = True
         self.PropVisible.IsChecked = True
         self.PropHideWhenNoValue.IsChecked = False
         self.PropHideWhenNoValue.IsEnabled = True
@@ -705,7 +713,12 @@ class SPEditorWindow(forms.WPFWindow):
         locked = self._type_locked(param)
         self.PropDatatype.IsEnabled = not locked
         self.TxtTypeLocked.Visibility = _visible() if locked else _collapsed()
+        is_family_type = spfile.is_family_type(param.get(u"datatype"))
+        self.PropDatacategory.Text = param.get(u"datacategory") or u""
+        self.PropDatacategory.IsReadOnly = not is_family_type
         self.PropDescription.Text = param.get(u"description") or u""
+        self.PropUserModifiable.IsEnabled = True
+        self.PropUserModifiable.IsChecked = param.get(u"usermodifiable", u"1") != u"0"
         self.PropVisible.IsEnabled = True
         self.PropVisible.IsChecked = bool(param.get(u"visible", True))
         self.PropHideWhenNoValue.IsEnabled = True
@@ -720,10 +733,13 @@ class SPEditorWindow(forms.WPFWindow):
         self.PropPanel.IsEnabled = True
         self.TxtMultiSelect.Visibility = _visible()
         self.TxtMultiSelect.Text = (
-            u"{0} parameters selected.\nGroup, Visible, and Hide When No Value apply to all.".format(len(selected)))
+            u"{0} parameters selected.\n"
+            u"Group, User Modifiable, Visible, and Hide When No Value apply to all.".format(len(selected)))
         self.PropName.IsReadOnly = True
         self.PropDatatype.IsEnabled = False
         self.TxtTypeLocked.Visibility = _collapsed()
+        self.PropDatacategory.Text = u""
+        self.PropDatacategory.IsReadOnly = True
         self.PropDescription.IsReadOnly = True
         self.PropName.Text = u""
         self.PropGuid.Text = u""
@@ -733,7 +749,10 @@ class SPEditorWindow(forms.WPFWindow):
         groups = set(r.raw.get(u"group") or u"" for r in selected)
         self._populate_group_combo()
         self.PropGroup.Text = list(groups)[0] if len(groups) == 1 else u""
-        # Common visible if unanimous, else indeterminate
+        # Common value if unanimous, else indeterminate (None)
+        umods = set(r.raw.get(u"usermodifiable", u"1") != u"0" for r in selected)
+        self.PropUserModifiable.IsEnabled = True
+        self.PropUserModifiable.IsChecked = list(umods)[0] if len(umods) == 1 else None
         visibles = set(bool(r.raw.get(u"visible", True)) for r in selected)
         self.PropVisible.IsEnabled = True
         self.PropVisible.IsChecked = list(visibles)[0] if len(visibles) == 1 else None
@@ -761,10 +780,12 @@ class SPEditorWindow(forms.WPFWindow):
         # data type to TEXT and erase the description).
         # clean(): a tab or line break would split the row in the saved file.
         new_group = spwrite.clean(self.PropGroup.Text)
+        new_usermod = self.PropUserModifiable.IsChecked  # may be None (indeterminate)
         new_visible = self.PropVisible.IsChecked  # may be None (indeterminate)
         new_hwnv = self.PropHideWhenNoValue.IsChecked  # may be None (indeterminate)
         new_name = spwrite.clean(self.PropName.Text)
         new_datatype = spwrite.clean(self.PropDatatype.Text)
+        new_datacategory = spwrite.clean(self.PropDatacategory.Text)
         new_description = spwrite.clean(self.PropDescription.Text)
         if len(selected) == 1:
             if not new_name:
@@ -808,7 +829,10 @@ class SPEditorWindow(forms.WPFWindow):
             if new_description != spwrite.clean(p.get(u"description")):
                 p[u"description"] = new_description
             p[u"datatype"] = new_datatype
+            if spfile.is_family_type(new_datatype):
+                p[u"datacategory"] = new_datacategory
             p[u"group"] = new_group
+            p[u"usermodifiable"] = u"1" if new_usermod else u"0"
             if new_visible is not None:
                 p[u"visible"] = bool(new_visible)
             if new_hwnv is not None:
@@ -830,6 +854,8 @@ class SPEditorWindow(forms.WPFWindow):
                 before = dict(p)
                 if new_group:
                     p[u"group"] = new_group
+                if new_usermod is not None:
+                    p[u"usermodifiable"] = u"1" if new_usermod else u"0"
                 if new_visible is not None:
                     p[u"visible"] = bool(new_visible)
                 if new_hwnv is not None:
