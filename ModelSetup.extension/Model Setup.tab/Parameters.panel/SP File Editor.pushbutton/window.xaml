@@ -102,8 +102,9 @@
                 <DataGridTextColumn Header="Name"        Binding="{Binding name}"        Width="180"/>
                 <DataGridTextColumn Header="Data Type"   Binding="{Binding TypeLabel}"   Width="90"/>
                 <DataGridTextColumn Header="Group"       Binding="{Binding group}"        Width="140"/>
-                <DataGridCheckBoxColumn Header="Visible" Binding="{Binding visible}"      Width="60"/>
-                <DataGridTextColumn Header="Description" Binding="{Binding description}"  Width="260"/>
+                <DataGridCheckBoxColumn Header="Visible"        Binding="{Binding visible}"          Width="60"/>
+                <DataGridCheckBoxColumn Header="Hide No Value"  Binding="{Binding hidewhennovalue}"  Width="90"/>
+                <DataGridTextColumn     Header="Description"    Binding="{Binding description}"      Width="260"/>
               </DataGrid.Columns>
             </DataGrid>
           </DockPanel>

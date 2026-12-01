@@ -155,6 +155,10 @@ class ParamRow(object):
         return bool(self._p.get(u"visible", True))
 
     @property
+    def hidewhennovalue(self):
+        return self._p.get(u"hidewhennovalue") == u"1"
+
+    @property
     def description(self):
         return self._p.get(u"description") or u""
 
