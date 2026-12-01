@@ -666,15 +666,11 @@ class SPEditorWindow(forms.WPFWindow):
 
     def _populate_type_combo(self):
         """Data types already in the file first, then the other standard names."""
-        self.PropDatatype.Items.Clear()
-        # Family Type isn't offered: it needs a category this editor can't set
-        # (Apply would refuse it). Existing ones keep theirs; their type is locked.
+        # Family Type isn't offered: it needs a category this editor can't set.
         in_file = [dt for dt in self._file_types() if not spfile.is_family_type(dt)]
-        for dt in in_file:
-            self.PropDatatype.Items.Add(dt)
-        for dt in spfile.KNOWN_DATATYPES:
-            if dt not in in_file and not spfile.is_family_type(dt):
-                self.PropDatatype.Items.Add(dt)
+        extras = [dt for dt in spfile.KNOWN_DATATYPES
+                  if dt not in in_file and not spfile.is_family_type(dt)]
+        self.PropDatatype.ItemsSource = in_file + extras
 
     def _type_locked(self, param):
         """True if the parameter was in the file when it was opened with this
@@ -686,10 +682,8 @@ class SPEditorWindow(forms.WPFWindow):
 
     def _populate_group_combo(self):
         """Rebuild the Group combo items, then return the sorted name list."""
-        self.PropGroup.Items.Clear()
         names = sorted(set(self._data[u"groups"].values()))
-        for gname in names:
-            self.PropGroup.Items.Add(gname)
+        self.PropGroup.ItemsSource = names
         return names
 
     def _fill_props(self, param):
