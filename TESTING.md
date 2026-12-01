@@ -90,6 +90,26 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Forma job file / linked models: each cloud model opens (not detached), syncs, relinquishes (check Forma version history and that nothing stays borrowed)
 - [ ] Shared Parameters linked-model selection: a model Revit has loaded as a link is reported as skipped, with no transaction or close attempt
 - [ ] Model from another Revit version is skipped, not upgraded
+- [ ] Cloud model whose name has no Revit year (Shared Parameters and Parameter Groups): Add asks skip / open anyway; Skip reports "its name doesn't give its Revit version"; Open anyway adds and syncs; Check only opens it without asking
+- [ ] Batch Add on a workshared local central: the end popup doesn't count "saved and relinquished" as a problem
+- [ ] Parameter checklist: hidden (VISIBLE = 0) parameters show [hidden]; descriptions show after a dash, cut at 60 characters
+- [ ] SP File Editor loads (IronPython, WPF window); icon on the light and dark ribbon
+- [ ] SP File Editor save: open a COPY of the firm file, save with no edits, then Compare the copy with the original: no differences; Revit (Manage > Shared Parameters) opens the saved copy and lists every group and parameter
+- [ ] SP File Editor save: a locked parameter (USERMODIFIABLE 0) and a Family Type parameter (DATACATEGORY set) keep those columns after a save (check in Notepad)
+- [ ] SP File Editor save: the first save writes `_backups\<file>.txt.<date>_<time>.bak` next to the file with the original contents; a second save in the same window doesn't make another; no `.saving` file is left behind
+- [ ] SP File Editor save: works on the real network folder (S: drive / OneDrive) where the file lives: the one-step replace or its fallback succeeds; the file's permissions are unchanged afterwards
+- [ ] SP File Editor save: a parameter with no group is refused with a list and the file is unchanged; deleting a group that has parameters is refused
+- [ ] SP File Editor save: change the file in Notepad while the editor has it open, then Save: the "changed since you opened it" warning appears; No leaves the Notepad change in place
+- [ ] SP File Editor: Compare with Backup after a save lists only the edits made
+- [ ] SP File Editor: Data Type is greyed (with the grey note) for a parameter from the file; a new parameter shows the list (file types first); New GUID unlocks it; FAMILYTYPE isn't offered
+- [ ] SP File Editor: the parameter list can't be edited in place (no typing in cells, Visible ticks don't change)
+- [ ] SP File Editor: a name with `[` or `:` is refused; a name already used asks first; + Parameter with (All groups) selected asks to pick a group
+- [ ] SP File Editor: clicking rows on Validate / Model doesn't reload the table
+- [ ] SP File Editor: Rename (button and double-click) renames the group, keeps its parameters and stays selected; a name another group has is refused; after Save, Notepad shows the same group ID with the new name; Revit's own editor shows the renamed group
+- [ ] SP File Editor: Enter in Description doesn't add a line break; closing with unsaved changes asks Yes / No / Cancel and Cancel keeps the window open
+- [ ] SP File Editor: Apply with a NEW group name keeps the parameter's data type and description (bug fixed in the second review)
+- [ ] SP File Editor: a parameter with a blank data type (edit a copy in Notepad) can be given one and the file saved; a group with a blank name shows as "(no name, ID n)" and can be renamed
+- [ ] SP File Editor: a new parameter's Data Type locks after Save; FAMILYTYPE isn't in the list even when the file has Family Type parameters; Apply with nothing changed leaves the unsaved mark off; double-clicking the group list's scrollbar or empty space doesn't open Rename; Export CSV to a name ending .txt is refused
 - [ ] Check only: report matches what Add does, nothing saved
 - [ ] Last setup is offered on the next run; a saved `.json` opens on another PC (shared parameter file path asked if missing)
 

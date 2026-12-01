@@ -4,10 +4,13 @@
 Each model is opened (cloud and workshared models NOT detached: the change has
 to reach the central), changed, then synced with central (and everything
 relinquished) or saved, and closed. A model that's already open in Revit is
-changed but left open and unsaved, so its owner saves or syncs it.
+changed, then saved or synced (with any other pending changes in it) and left
+open (D35).
 
 Models from another Revit version are skipped: opening them here would
-upgrade them, and saving would make that permanent.
+upgrade them, and saving would make that permanent. A cloud model's version
+comes from its name; when the name doesn't say, it's skipped unless the
+caller says to open it anyway.
 """
 import traceback
 
@@ -21,9 +24,35 @@ from modelaudit.csvio import to_text
 # Report columns
 HEADERS = ["Model", "Added", "Categories added", "Already there", "Skipped", "Failed", "Saved"]
 
+# "Saved" column values that mean the model went fine. Anything else is a problem.
+SAVED = u"saved"
+SYNCED = u"synced"
+SAVED_RELINQUISHED = u"saved and relinquished"
+CHECK_ONLY = u"check only"
+NO_CHANGES = u"no changes"
+SAVED_OK = (SAVED, SYNCED, SAVED_RELINQUISHED, CHECK_ONLY, NO_CHANGES)
 
-def _version_problem(app, target):
-    """Why the target can't be changed in this Revit version, or None."""
+
+def save_status(workshared, local_central):
+    """Read workshared before saving: save_and_close closes the doc."""
+    return SAVED_RELINQUISHED if local_central else SYNCED if workshared else SAVED
+
+
+def name_year(target):
+    """Revit year in a cloud model's name, or None if the name doesn't follow
+    the firm format."""
+    parsed = naming.parse(target["label"])
+    return parsed.year if parsed is not None else None
+
+
+def unknown_versions(targets):
+    """Cloud targets whose Revit version can't be read from their name."""
+    return [t for t in targets if t["kind"] != "local" and name_year(t) is None]
+
+
+def _version_problem(app, target, open_unknown=False):
+    """Why the target can't be changed in this Revit version, or None.
+    open_unknown: open a cloud model whose name doesn't give its version."""
     here = str(app.VersionNumber)
     if target["kind"] == "local":
         try:
@@ -34,9 +63,14 @@ def _version_problem(app, target):
         if raw and here not in raw:
             return u"saved in Revit {0}; this is Revit {1}. Upgrade it first.".format(raw, here)
         return None
-    parsed = naming.parse(target["label"])
-    if parsed is not None and parsed.year != here:
-        return u"its name says Revit {0}; this is Revit {1}.".format(parsed.year, here)
+    year = name_year(target)
+    if year is None:
+        if open_unknown:
+            return None
+        return (u"its name doesn't give its Revit version, so it wasn't opened (an older "
+                u"model would be upgraded when synced).")
+    if year != here:
+        return u"its name says Revit {0}; this is Revit {1}.".format(year, here)
     return None
 
 
@@ -92,15 +126,18 @@ def _row(label, actions, saved):
 
 
 def run(app, targets, setup, sp_path, check_only, log, comment,
-        progress=None, cancelled=None):
+        progress=None, cancelled=None, open_unknown=False):
     """Returns report rows (HEADERS). Details go to log, one line per parameter.
-    The shared parameter file stays set in Revit for the whole run."""
+    The shared parameter file stays set in Revit for the whole run.
+    open_unknown: open cloud models whose name doesn't give their Revit version
+    (see unknown_versions); they're skipped otherwise."""
     with params.SharedParameterFile(app, sp_path) as definitions:
         return _run(app, targets, setup, definitions, check_only, log, comment,
-                    progress, cancelled)
+                    progress, cancelled, open_unknown)
 
 
-def _run(app, targets, setup, definitions, check_only, log, comment, progress, cancelled):
+def _run(app, targets, setup, definitions, check_only, log, comment, progress, cancelled,
+         open_unknown):
     rows = []
     label = setup.get("category_names", {}).get
     with revit_utils.SuppressWarnings(app):
@@ -114,7 +151,7 @@ def _run(app, targets, setup, definitions, check_only, log, comment, progress, c
             doc = opener.find_open(app, target)
             opened_here = doc is None
             if opened_here:
-                problem = _version_problem(app, target)
+                problem = _version_problem(app, target, open_unknown)
                 if problem:
                     log.warn(u"  skipped: " + problem)
                     rows.append([target["label"], u"-", u"-", u"-", u"-", u"-",
@@ -163,9 +200,9 @@ def _run(app, targets, setup, definitions, check_only, log, comment, progress, c
 
             changed = any(a.get("result") in (u"added", u"categories added") for a in actions)
             if check_only:
-                saved = u"check only"
+                saved = CHECK_ONLY
             elif not changed:
-                saved = u"no changes"
+                saved = NO_CHANGES
             else:
                 workshared = doc.IsWorkshared
                 local_central = revit_utils.is_local_central(doc) if workshared else False
@@ -173,9 +210,7 @@ def _run(app, targets, setup, definitions, check_only, log, comment, progress, c
                     problem = revit_utils.save_and_close(doc, comment)
                 else:
                     problem = revit_utils.save_and_relinquish(doc, comment)
-                status = (u"saved and relinquished" if local_central else
-                          u"synced" if workshared else u"saved")
-                saved = problem or status
+                saved = problem or save_status(workshared, local_central)
                 if problem:
                     log.error(u"  " + problem)
             if opened_here and (check_only or not changed):

@@ -51,6 +51,32 @@ def datatype_label(datatype):
     return dt.upper()
 
 
+# Data type names older shared parameter files use. Newer files use spec IDs
+# like 'autodesk.spec.aec:length-2.0.0' (see datatype_known).
+KNOWN_DATATYPES = (
+    u"TEXT", u"MULTILINETEXT", u"INTEGER", u"NUMBER", u"LENGTH", u"AREA", u"VOLUME",
+    u"ANGLE", u"SLOPE", u"CURRENCY", u"MASS_DENSITY", u"URL", u"MATERIAL", u"IMAGE",
+    u"YESNO", u"FAMILYTYPE",
+)
+_SPEC_ID = re.compile(r"^autodesk\.spec[\w.]*:[\w.]+-\d+(\.\d+)*$", re.IGNORECASE)
+
+
+def datatype_known(datatype, file_types=()):
+    """Whether Revit is likely to read this data type: one already used in the
+    file (file_types), an older-style name, or a spec ID."""
+    dt = (datatype or u"").strip()
+    if not dt:
+        return False
+    return dt in file_types or dt.upper() in KNOWN_DATATYPES or bool(_SPEC_ID.match(dt))
+
+
+def is_family_type(datatype):
+    """Family Type parameters need a DATACATEGORY, which only Revit's own
+    editor can set."""
+    dt = (datatype or u"").strip().lower()
+    return dt == u"familytype" or u"familytype" in dt.replace(u"_", u"")
+
+
 def is_yes_no_datatype(datatype):
     """Whether a shared parameter file data type represents a Yes/No parameter."""
     return datatype_label(datatype) in (u"YESNO", u"YES/NO", u"BOOL", u"BOOLEAN")
@@ -58,53 +84,157 @@ def is_yes_no_datatype(datatype):
 
 def parse(text):
     """Text of a shared parameter file -> {"groups": {id: name}, "params": [...],
-    "problems": [...]}.
+    "problems": [...], "skipped_lines": [line numbers of PARAM rows not read]}.
 
-    Each param: {"guid", "name", "datatype", "group", "description", "visible"}.
-    Rows that can't be read are listed in problems, not raised.
+    Each param: {"guid", "name", "datatype", "group", "description", "visible",
+    "datacategory", "usermodifiable", "hidewhennoeditable"}. The last three are
+    kept as text so spwrite can put them back unchanged: DATACATEGORY is the
+    category of a Family Type parameter; USERMODIFIABLE 0 locks a parameter.
+    Older files without those columns get Revit's defaults ("", "1", "0").
+    Names and descriptions are kept exactly (spaces included).
+
+    Also in the result, so a save can give back what was read:
+      "meta": the *META header and META row cells (e.g. VERSION/MINVERSION, 2/1);
+      "extra_columns": *PARAM columns this module doesn't know, in file order;
+                       each param then has "extra": {column: value}.
+    Rows that can't be read are listed in problems, not raised. A parameter
+    pointing at a group ID that isn't listed gets group "" (so it can't be
+    saved until it's put in a group); groups sharing a name get " (ID n)"
+    added so they stay apart. Both are reported in problems.
     """
-    groups, params, problems = {}, [], []
+    groups, params, problems, skipped = {}, [], [], []
+    group_line = {}
     gcols, pcols = None, None
-    for n, line in enumerate(text.splitlines(), 1):
+    meta = None
+    extra_columns = []
+    # Revit separates rows with CRLF. splitlines() would also split on characters
+    # that can sit inside a description (U+2028, U+0085, form feed...) and cut the
+    # row short. A file with old-style CR-only line breaks has no LF at all:
+    # split that on CR, or it would read as one line and no parameters.
+    rows = text.split(u"\r") if (u"\n" not in text and u"\r" in text) else text.split(u"\n")
+    for n, line in enumerate(rows, 1):
+        line = line.rstrip(u"\r")
         if not line.strip() or line.startswith(u"#"):
             continue
         cells = line.split(u"\t")
         kind = cells[0].strip()
-        if kind == u"*GROUP":
+        if kind == u"*META":
+            meta = {"header": [c.strip() for c in cells[1:]], "values": []}
+        elif kind == u"META":
+            meta = meta or {"header": [], "values": []}
+            meta["values"] = [c.strip() for c in cells[1:]]
+        elif kind == u"*GROUP":
             gcols = dict((c.strip().upper(), i) for i, c in enumerate(cells))
         elif kind == u"*PARAM":
             pcols = dict((c.strip().upper(), i) for i, c in enumerate(cells))
+            extra_columns = [c.strip() for c in cells[1:]
+                             if c.strip() and c.strip().upper() not in KNOWN_PARAM_COLUMNS]
         elif kind == u"GROUP":
             cols = gcols or {u"ID": 1, u"NAME": 2}
             gid, gname = _cell(cells, cols, u"ID"), _cell(cells, cols, u"NAME")
             if gid:
+                if gid in groups:
+                    problems.append(u"Line {0}: group ID {1} is listed twice ('{2}' and "
+                                    u"'{3}'); the second is used.".format(
+                                        n, gid, groups[gid], gname))
                 groups[gid] = gname
+                group_line[gid] = n
         elif kind == u"PARAM":
-            cols = pcols or {u"GUID": 1, u"NAME": 2, u"DATATYPE": 3, u"GROUP": 5}
+            cols = pcols or {u"GUID": 1, u"NAME": 2, u"DATATYPE": 3, u"DATACATEGORY": 4,
+                             u"GROUP": 5}
             guid = norm_guid(_cell(cells, cols, u"GUID"))
-            name = _cell(cells, cols, u"NAME")
-            if not guid or not name:
+            name = _cell(cells, cols, u"NAME", strip=False)
+            if not guid or not name.strip():
                 problems.append(u"Line {0}: no valid GUID or name.".format(n))
+                skipped.append(n)
                 continue
             params.append({
                 "guid": guid,
                 "name": name,
                 "datatype": _cell(cells, cols, u"DATATYPE"),
                 "group": _cell(cells, cols, u"GROUP"),
-                "description": _cell(cells, cols, u"DESCRIPTION"),
+                "description": _cell(cells, cols, u"DESCRIPTION", strip=False),
                 "visible": _cell(cells, cols, u"VISIBLE") != u"0",
+                "datacategory": _cell(cells, cols, u"DATACATEGORY"),
+                "usermodifiable": _cell(cells, cols, u"USERMODIFIABLE") or u"1",
+                "hidewhennoeditable": _cell(cells, cols, u"HIDEWHENNOEDITABLE") or u"0",
+                "extra": dict((c, _cell(cells, pcols, c.upper(), strip=False))
+                              for c in extra_columns),
+                "_line": n,
             })
+    for gid in sorted(groups, key=_id_key):
+        if not groups[gid].strip():
+            # A blank name can't be selected (so not renamed or deleted) and
+            # blocks saving; give it one the user can see and change.
+            groups[gid] = u"(no name, ID {0})".format(gid)
+            problems.append(u"Line {0}: group ID {1} has no name; it's shown and saved as "
+                            u"'{2}'. Rename it.".format(group_line.get(gid, u"?"), gid,
+                                                        groups[gid]))
+    _unique_group_names(groups, group_line, problems)
     for p in params:
-        p["group"] = groups.get(p["group"], p["group"])
+        gid = p["group"]
+        if gid in groups:
+            p["group"] = groups[gid]
+        else:
+            problems.append(u"Line {0}: '{1}' points to group ID {2}, which isn't in the "
+                            u"group list. Put it in a group before saving.".format(
+                                p["_line"], p["name"], gid or u"(blank)"))
+            p["group"] = u""
+        del p["_line"]
     problems.extend(_duplicates(params))
-    return {"groups": groups, "params": params, "problems": problems}
+    # Safety net: every PARAM row in the text must be read or listed as skipped.
+    # If a row hides inside another (e.g. a stray CR), or a future reader change
+    # loses rows, saving would drop them without a word.
+    unread = len(_PARAM_ROW.findall(text)) - len(params) - len(skipped)
+    if unread > 0:
+        problems.append(u"{0} parameter row(s) in the file couldn't be told apart from "
+                        u"other rows (e.g. a line break inside a description). Saving "
+                        u"would leave them out.".format(unread))
+    if extra_columns:
+        problems.append(u"Columns this editor doesn't know: {0}. They're kept as they are "
+                        u"when saving.".format(u", ".join(extra_columns)))
+    return {"groups": groups, "params": params, "problems": problems,
+            "skipped_lines": skipped, "unread_rows": max(unread, 0), "meta": meta,
+            "extra_columns": extra_columns}
 
 
-def _cell(cells, cols, key):
-    i = cols.get(key)
+# A PARAM row starts a line (after CR, LF or the start of the text).
+_PARAM_ROW = re.compile(u"(?:^|[\r\n])[ ]*PARAM\t")
+
+
+# *PARAM columns read into named fields. Any other column is kept in "extra".
+KNOWN_PARAM_COLUMNS = (u"GUID", u"NAME", u"DATATYPE", u"DATACATEGORY", u"GROUP", u"VISIBLE",
+                       u"DESCRIPTION", u"USERMODIFIABLE", u"HIDEWHENNOEDITABLE")
+
+
+def _unique_group_names(groups, group_line, problems):
+    """Groups that share a name get ' (ID n)' added, so the editor (which knows
+    groups by name) doesn't merge their parameters into one group."""
+    by_name = {}
+    for gid in sorted(groups, key=_id_key):
+        by_name.setdefault(groups[gid].lower(), []).append(gid)
+    for name, gids in sorted(by_name.items()):
+        if len(gids) < 2:
+            continue
+        first = groups[gids[0]]
+        for gid in gids[1:]:
+            new = u"{0} (ID {1})".format(groups[gid], gid)
+            problems.append(u"Line {0}: group '{1}' (ID {2}) has the same name as ID {3}; "
+                            u"it's shown and saved as '{4}' so the two stay apart.".format(
+                                group_line.get(gid, u"?"), groups[gid], gid, gids[0], new))
+            groups[gid] = new
+        groups[gids[0]] = first
+
+
+def _id_key(gid):
+    return (0, int(gid), gid) if gid.isdigit() else (1, 0, gid)
+
+
+def _cell(cells, cols, key, strip=True):
+    i = cols.get(key) if cols else None
     if i is None or i >= len(cells):
         return u""
-    return cells[i].strip()
+    return cells[i].strip() if strip else cells[i]
 
 
 def _duplicates(params):
@@ -129,9 +259,23 @@ def read(path):
         return parse(decode(f.read()))
 
 
+# Longest description shown in the checklist; longer ones are cut with "...".
+LABEL_DESCRIPTION_CHARS = 60
+
+
 def label(param):
-    """Checklist text: 'Identity: Room_Code (TEXT)'."""
+    """Checklist text: 'Identity: Room_Code (TEXT) [hidden] - Code from the brief'.
+    [hidden] when the file says VISIBLE = 0 (users won't see it in Revit); the
+    description is on one line and cut short."""
     dt = datatype_label(param.get("datatype"))
     head = u"{0}: {1}".format(param["group"], param["name"]) if param.get("group") \
         else param["name"]
-    return u"{0} ({1})".format(head, dt) if dt else head
+    text = u"{0} ({1})".format(head, dt) if dt else head
+    if param.get("visible") is False:
+        text += u" [hidden]"
+    desc = u" ".join((param.get("description") or u"").split())
+    if len(desc) > LABEL_DESCRIPTION_CHARS:
+        desc = desc[:LABEL_DESCRIPTION_CHARS - 3].rstrip() + u"..."
+    if desc:
+        text += u" - " + desc
+    return text

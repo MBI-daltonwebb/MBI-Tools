@@ -11,6 +11,7 @@ from pyrevit import HOST_APP, forms, script
 
 from modelsetup import shared  # noqa: F401
 from modelsetup import config, grouprunner, params
+from modelsetup import ui as ms_ui
 from modelaudit import picker
 from modelaudit.ui import open_file, unique_labels
 from formadeploy import ui as fd_ui
@@ -91,6 +92,7 @@ if not check_only and not forms.alert(
             len(selected), target_label, len(targets)),
         title="Move Parameter Groups", yes=True, no=True):
     script.exit()
+open_unknown = ms_ui.ask_open_unknown(app, targets, check_only)
 
 say(u"## Shared parameter groups: {0} -> {1}".format(
     u"check only" if check_only else u"move", target_label))
@@ -104,7 +106,7 @@ with forms.ProgressBar(title="Shared parameter groups...", cancellable=True) as 
     rows = grouprunner.run(
         app, targets, selected, target_id, target_label, check_only, log,
         "Model Setup: shared parameter groups changed",
-        progress=progress, cancelled=lambda: pb.cancelled)
+        progress=progress, cancelled=lambda: pb.cancelled, open_unknown=open_unknown)
 
 say(u"## Summary")
 output.print_table(rows, columns=grouprunner.HEADERS)

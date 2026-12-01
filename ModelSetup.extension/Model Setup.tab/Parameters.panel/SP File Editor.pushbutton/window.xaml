@@ -63,6 +63,8 @@
             <TextBlock DockPanel.Dock="Top" Text="Groups" Style="{StaticResource HeaderText}"/>
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,4,0,0">
               <Button x:Name="BtnAddGroup"    Content="+ Group" Padding="6,3" Margin="0,0,4,0"/>
+              <Button x:Name="BtnRenameGroup" Content="Rename"  Padding="6,3" Margin="0,0,4,0"
+                      ToolTip="Rename the selected group (or double-click it). Its parameters stay in it."/>
               <Button x:Name="BtnDeleteGroup" Content="Delete"  Padding="6,3"
                       Style="{StaticResource DangerButton}"/>
             </StackPanel>
@@ -88,6 +90,7 @@
             </StackPanel>
             <DataGrid x:Name="ParamGrid"
                       AutoGenerateColumns="False"
+                      IsReadOnly="True"
                       SelectionMode="Extended"
                       CanUserAddRows="False"
                       CanUserDeleteRows="False"
@@ -132,13 +135,17 @@
                          Visibility="Collapsed" Margin="0,2,0,0" FontSize="11"/>
 
               <TextBlock Text="Data Type" Margin="0,8,0,2"/>
-              <TextBox x:Name="PropDatatype"/>
+              <ComboBox x:Name="PropDatatype" IsEditable="True"/>
+              <TextBlock x:Name="TxtTypeLocked"
+                         Text="Locked: this parameter was in the file when it was opened, so models may use it. A different type needs a new parameter."
+                         Foreground="Gray" TextWrapping="Wrap"
+                         Visibility="Collapsed" Margin="0,2,0,0" FontSize="11"/>
 
               <TextBlock Text="Group" Margin="0,8,0,2"/>
               <ComboBox x:Name="PropGroup" IsEditable="True"/>
 
               <TextBlock Text="Description" Margin="0,8,0,2"/>
-              <TextBox x:Name="PropDescription" TextWrapping="Wrap" AcceptsReturn="True"
+              <TextBox x:Name="PropDescription" TextWrapping="Wrap" AcceptsReturn="False"
                        Height="60" VerticalScrollBarVisibility="Auto"/>
 
               <CheckBox x:Name="PropVisible" Content="Visible" Margin="0,10,0,0"/>
@@ -172,7 +179,7 @@
                     HeadersVisibility="Column"
                     RowHeaderWidth="0">
             <DataGrid.Columns>
-              <DataGridTextColumn Header="Severity" Binding="{Binding severity}" Width="80"/>
+              <DataGridTextColumn Header="Severity" Binding="{Binding severity}" Width="100"/>
               <DataGridTextColumn Header="Check"    Binding="{Binding check}"    Width="150"/>
               <DataGridTextColumn Header="Detail"   Binding="{Binding detail}"   Width="*"/>
             </DataGrid.Columns>
@@ -211,13 +218,17 @@
               <Button x:Name="BtnPickB" DockPanel.Dock="Right"
                       Content="Browse" Padding="8,3" Margin="4,0,0,0"/>
               <Button x:Name="BtnUseOpen" DockPanel.Dock="Right"
-                      Content="Use Open File" Padding="8,3" Margin="4,0,0,0"/>
+                      Content="Use Open File" Padding="8,3" Margin="4,0,0,0"
+                      ToolTip="The file in the editor, including unsaved edits"/>
               <TextBox x:Name="TxtFileB" IsReadOnly="True" Foreground="Gray"/>
             </DockPanel>
 
             <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
                         Orientation="Horizontal" Margin="0,8,0,0">
               <Button x:Name="BtnRunCompare" Content="Compare" Padding="12,4"/>
+              <Button x:Name="BtnUseBackup" Content="Compare with Backup"
+                      Padding="10,4" Margin="8,0,0,0"
+                      ToolTip="Newest backup of the open file (A) against the editor (B): everything changed since"/>
               <Button x:Name="BtnExportCompare" Content="Export CSV"
                       Padding="10,4" Margin="8,0,0,0"/>
               <TextBlock x:Name="TxtCompareSummary" VerticalAlignment="Center"

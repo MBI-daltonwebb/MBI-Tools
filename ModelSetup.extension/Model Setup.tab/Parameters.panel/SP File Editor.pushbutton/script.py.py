@@ -48,8 +48,18 @@ def _save_txt(title="Save shared parameter file"):
     return forms.save_file(file_ext="txt", default_name="SharedParameters")
 
 
-def _save_csv(title="Export as CSV"):
-    return forms.save_file(file_ext="csv", default_name="SharedParameters")
+def _save_csv(title="Export as CSV", protect=None):
+    """Where to export a CSV, or None. Only a .csv name is accepted, so a typed
+    name can never overwrite a shared parameter file (protect: the open file)."""
+    path = forms.save_file(file_ext="csv", default_name="SharedParameters")
+    if not path:
+        return None
+    if not path.lower().endswith(u".csv") or (
+            protect and os.path.normcase(os.path.abspath(path)) ==
+            os.path.normcase(os.path.abspath(protect))):
+        _alert(u"Export only to a .csv file. Nothing was written to:\n{0}".format(path))
+        return None
+    return path
 
 
 def _alert(msg, title="SP File Editor"):
@@ -59,6 +69,23 @@ def _alert(msg, title="SP File Editor"):
 def _confirm(msg, title="SP File Editor"):
     r = MessageBox.Show(msg, title, MessageBoxButton.YesNo)
     return r == MessageBoxResult.Yes
+
+
+def _ask_yes_no_cancel(msg, title="SP File Editor"):
+    """'yes', 'no' or 'cancel'."""
+    r = MessageBox.Show(msg, title, MessageBoxButton.YesNoCancel)
+    if r == MessageBoxResult.Yes:
+        return "yes"
+    if r == MessageBoxResult.No:
+        return "no"
+    return "cancel"
+
+
+def _short_list(items, most=15):
+    text = u"\n".join(u"- " + i for i in items[:most])
+    if len(items) > most:
+        text += u"\n... and {0} more".format(len(items) - most)
+    return text
 
 
 def _datatype_label(dt):
@@ -155,6 +182,17 @@ class SPEditorWindow(forms.WPFWindow):
         self._dirty = False    # unsaved changes
         self._data = None      # {"groups": {}, "params": []}
         self._search = u""
+        self._backed_up = set()  # files copied to _backups in this window (first save only)
+        self._skipped_ok = False  # user agreed to drop unreadable rows on save
+        # Data type of every parameter as the file was opened, by GUID. Models may
+        # already use these, so their data type is locked (D65).
+        self._opened_types = {}
+        # GUIDs taken out on purpose (Delete, or replaced by New GUID). Any other
+        # GUID from the opened file missing at save time means something went
+        # wrong, and the save is refused.
+        self._removed_guids = set()
+        self._disk_hash = None   # file contents when opened/saved: was it changed since?
+        self._compare_b_open = False  # Compare's File B is the editor's data (unsaved edits)
 
         self._setup_events()
         self._refresh_all()
@@ -172,6 +210,8 @@ class SPEditorWindow(forms.WPFWindow):
         self.BtnExport.Click += self._on_export_csv
 
         self.BtnAddGroup.Click    += self._on_add_group
+        self.BtnRenameGroup.Click += self._on_rename_group
+        self.GroupList.MouseDoubleClick += self._on_group_double_click
         self.BtnDeleteGroup.Click += self._on_delete_group
         self.GroupList.SelectionChanged += self._on_group_changed
 
@@ -193,12 +233,15 @@ class SPEditorWindow(forms.WPFWindow):
         self.BtnPickA.Click      += self._on_pick_a
         self.BtnPickB.Click      += self._on_pick_b
         self.BtnUseOpen.Click    += self._on_use_open_as_b
+        self.BtnUseBackup.Click  += self._on_use_backup
         self.BtnRunCompare.Click += self._on_run_compare
         self.BtnExportCompare.Click += self._on_export_compare
 
         self.BtnRefreshModel.Click += self._on_refresh_model
 
         self.Tabs.SelectionChanged += self._on_tab_changed
+
+        self.Closing += self._on_closing
 
     # -----------------------------------------------------------------------
     # File state
@@ -222,11 +265,17 @@ class SPEditorWindow(forms.WPFWindow):
 
     def _load_file(self, path):
         try:
+            disk_hash = spwrite.file_hash(path)
             data = spfile.read(path)
         except Exception as ex:
             _alert(u"Couldn't read the file:\n{0}".format(ex))
             return
         self._data = data
+        self._skipped_ok = False
+        self._removed_guids = set()
+        self._disk_hash = disk_hash
+        self._opened_types = dict((p[u"guid"], p.get(u"datatype") or u"")
+                                  for p in data[u"params"])
         self._set_path(path)
         self._set_dirty(False)
         self._refresh_all()
@@ -239,13 +288,97 @@ class SPEditorWindow(forms.WPFWindow):
                              len(data[u"problems"])))
 
     def _save_to(self, path):
+        """Write the file. Returns True if it was saved.
+
+        Refused (nothing written) if Revit couldn't load the result. The first
+        save over an existing file in this window copies it to <file>.bak."""
+        found = spwrite.problems(self._data)
+        if found:
+            _alert(u"Not saved: Revit couldn't load the file as it is. Fix these first "
+                   u"(the Validate tab lists them too):\n\n{0}".format(_short_list(found)))
+            return False
+        # Parameters from the opened file that are gone, but weren't deleted or
+        # given a new GUID here: something lost them. Never save that.
+        now = set(p.get(u"guid") for p in self._data[u"params"])
+        vanished = [g for g in self._opened_types
+                    if g not in now and g not in self._removed_guids]
+        if vanished:
+            _alert(u"Not saved: {0} parameter(s) from the file are missing although they "
+                   u"weren't deleted (GUIDs {1}). This shouldn't happen: close the editor "
+                   u"without saving and report it.".format(
+                       len(vanished), u", ".join(sorted(vanished)[:5])))
+            return False
+        skipped = self._data.get(u"skipped_lines") or []
+        unread = self._data.get(u"unread_rows") or 0
+        if (skipped or unread) and not self._skipped_ok:
+            parts = []
+            if skipped:
+                parts.append(u"{0} row(s) couldn't be read (lines {1})".format(
+                    len(skipped), u", ".join(u"{0}".format(n) for n in skipped[:20])))
+            if unread:
+                parts.append(u"{0} parameter row(s) couldn't be told apart from other rows"
+                             .format(unread))
+            if not _confirm(
+                    u"In the original file, {0}. They aren't in the editor, so saving "
+                    u"leaves them out.\n\nSave anyway?".format(u", and ".join(parts))):
+                return False
+            self._skipped_ok = True
+        # Someone else (or Revit's own editor) may have saved the file since it
+        # was opened here. Overwriting would throw their changes away.
+        if self._path and path == self._path and os.path.isfile(path):
+            try:
+                now_hash = spwrite.file_hash(path)
+            except Exception:
+                now_hash = None
+            if now_hash != self._disk_hash:
+                if not _confirm(
+                        u"{0} has been changed since you opened it (by someone else, or in "
+                        u"Revit). Saving now would throw those changes away.\n\n"
+                        u"Safer: click No, use Save As to keep your version under another "
+                        u"name, then Compare the two.\n\nOverwrite anyway?".format(
+                            os.path.basename(path))):
+                    return False
         try:
-            spwrite.write(path, self._data)
-            self._set_path(path)
-            self._set_dirty(False)
-            self._status(u"Saved: {0}".format(path))
+            saved = spwrite.write(path, self._data, backup=path not in self._backed_up)
         except Exception as ex:
-            _alert(u"Save failed:\n{0}".format(ex))
+            _alert(u"{0}".format(ex))
+            return False
+        self._backed_up.add(path)
+        try:
+            self._disk_hash = spwrite.file_hash(path)
+        except Exception:
+            self._disk_hash = None
+        # What's in the file now is what others can add to models from here on:
+        # lock the data types of parameters added and saved in this session too,
+        # and check against this set from now on.
+        self._opened_types = dict((p[u"guid"], p.get(u"datatype") or u"")
+                                  for p in self._data[u"params"])
+        self._removed_guids = set()
+        self._set_path(path)
+        self._set_dirty(False)
+        msg = u"Saved: {0}".format(path)
+        if saved:
+            msg += u"  (the file as it was: _backups\\{0})".format(os.path.basename(saved))
+        self._status(msg)
+        return True
+
+    def _on_closing(self, s, e):
+        if not self._dirty:
+            return
+        answer = _ask_yes_no_cancel(u"Save your changes before closing?")
+        if answer == "cancel":
+            e.Cancel = True
+        elif answer == "yes" and not self._save(None, None):
+            e.Cancel = True
+
+    def _save(self, s, e):
+        """Save to the open file (or ask where). Returns True if saved."""
+        if self._data is None:
+            return False
+        if not self._path:
+            path = _save_txt()
+            return bool(path) and self._save_to(path)
+        return self._save_to(self._path)
 
     def _ask_discard(self):
         if self._dirty:
@@ -260,6 +393,10 @@ class SPEditorWindow(forms.WPFWindow):
         if not self._ask_discard():
             return
         self._data = {u"groups": {}, u"params": []}
+        self._opened_types = {}
+        self._removed_guids = set()
+        self._disk_hash = None
+        self._skipped_ok = False
         self._set_path(None)
         self._set_dirty(False)
         self._refresh_all()
@@ -273,12 +410,7 @@ class SPEditorWindow(forms.WPFWindow):
             self._load_file(path)
 
     def _on_save(self, s, e):
-        if self._data is None:
-            return
-        if not self._path:
-            self._on_save_as(s, e)
-            return
-        self._save_to(self._path)
+        self._save(s, e)
 
     def _on_save_as(self, s, e):
         if self._data is None:
@@ -291,7 +423,7 @@ class SPEditorWindow(forms.WPFWindow):
         if self._data is None:
             _alert(u"Open a shared parameter file first.")
             return
-        path = _save_csv()
+        path = _save_csv(protect=self._path)
         if not path:
             return
         try:
@@ -304,17 +436,21 @@ class SPEditorWindow(forms.WPFWindow):
     # Library tab — groups
     # -----------------------------------------------------------------------
 
-    def _refresh_groups(self):
+    def _refresh_groups(self, select=None):
+        """Rebuild the group list; select the group named select, else (All groups)."""
         self.GroupList.Items.Clear()
         all_item = GroupItem(all_=True)
         self.GroupList.Items.Add(all_item)
+        index = 0
         for gid, gname in sorted(self._data[u"groups"].items(),
                                   key=lambda kv: kv[1].lower()):
             count = sum(1 for p in self._data[u"params"] if p.get(u"group") == gname)
             item = GroupItem(gname)
             item._display = u"{0} ({1})".format(gname, count)
             self.GroupList.Items.Add(item)
-        self.GroupList.SelectedIndex = 0
+            if select is not None and gname == select:
+                index = self.GroupList.Items.Count - 1
+        self.GroupList.SelectedIndex = index
 
     def _selected_group(self):
         item = self.GroupList.SelectedItem
@@ -331,11 +467,11 @@ class SPEditorWindow(forms.WPFWindow):
         name = forms.ask_for_string(prompt=u"Group name:", title=u"Add Group")
         if not name:
             return
-        name = name.strip()
+        name = spwrite.clean(name)
         if not name:
             return
-        existing_names = set(self._data[u"groups"].values())
-        if name in existing_names:
+        existing_names = set(g.lower() for g in self._data[u"groups"].values())
+        if name.lower() in existing_names:
             _alert(u"A group named '{0}' already exists.".format(name))
             return
         ids = [int(k) for k in self._data[u"groups"].keys()
@@ -346,6 +482,39 @@ class SPEditorWindow(forms.WPFWindow):
         self._refresh_groups()
         self._status(u"Group added: {0}".format(name))
 
+    def _on_group_double_click(self, s, e):
+        """Rename only when a group itself was double-clicked (not the scrollbar
+        or the empty space under the list)."""
+        from System.Windows.Controls import ItemsControl
+        try:
+            item = ItemsControl.ContainerFromElement(self.GroupList, e.OriginalSource)
+        except Exception:
+            item = None
+        if item is not None:
+            self._on_rename_group(s, e)
+
+    def _on_rename_group(self, s, e):
+        """Rename the selected group. Same group ID; its parameters stay in it."""
+        if self._data is None:
+            return
+        old = self._selected_group()
+        if not old:
+            if s == self.BtnRenameGroup:  # a double-click on (All groups) does nothing
+                _alert(u"Select a group first (not '(All groups)').")
+            return
+        new = forms.ask_for_string(default=old, prompt=u"New name for '{0}':".format(old),
+                                   title=u"Rename Group")
+        if new is None or spwrite.clean(new) == old:
+            return
+        problem = spwrite.rename_group(self._data, old, new)
+        if problem:
+            _alert(problem)
+            return
+        new = spwrite.clean(new)
+        self._set_dirty()
+        self._refresh_groups(select=new)
+        self._status(u"Group renamed: {0} -> {1}".format(old, new))
+
     def _on_delete_group(self, s, e):
         if self._data is None:
             return
@@ -354,15 +523,17 @@ class SPEditorWindow(forms.WPFWindow):
             _alert(u"Select a group first (not 'All groups').")
             return
         members = [p for p in self._data[u"params"] if p.get(u"group") == gname]
-        msg = u"Delete group '{0}'?".format(gname)
         if members:
-            msg += u"\n\n{0} parameter(s) will lose their group assignment.".format(len(members))
-        if not _confirm(msg):
+            # Revit needs every parameter in a group, so a group with parameters
+            # can't just go: they'd be left with none and the file wouldn't load.
+            _alert(u"'{0}' still has {1} parameter(s). Move them to another group first "
+                   u"(select them, pick the group on the right, Apply), or delete them."
+                   .format(gname, len(members)))
+            return
+        if not _confirm(u"Delete the empty group '{0}'?".format(gname)):
             return
         self._data[u"groups"] = {k: v for k, v in self._data[u"groups"].items()
                                   if v != gname}
-        for p in members:
-            p[u"group"] = u""
         self._set_dirty()
         self._refresh_groups()
         self._refresh_params()
@@ -400,17 +571,37 @@ class SPEditorWindow(forms.WPFWindow):
         self._search = u"" if txt == self.TxtSearch.Tag else txt
         self._refresh_params()
 
+    def _name_ok(self, name, param=None):
+        """Checks a typed name; says why not. param: the one being renamed."""
+        bad = spwrite.bad_name_chars(name)
+        if bad:
+            _alert(u"Revit doesn't allow these in a parameter name: {0}".format(u" ".join(bad)))
+            return False
+        same = [p for p in self._data[u"params"]
+                if p is not param and spwrite.clean(p.get(u"name")).lower() == name.lower()]
+        if same:
+            return _confirm(
+                u"'{0}' is already the name of another parameter (GUID {1}, group {2}).\n\n"
+                u"Two parameters with one name get mixed up in schedules, tags and "
+                u"families. Use the name anyway?".format(
+                    name, same[0].get(u"guid"), same[0].get(u"group") or u"none"))
+        return True
+
     def _on_add_param(self, s, e):
         if self._data is None:
+            return
+        gname = self._selected_group()
+        if not gname:
+            _alert(u"First select the group the new parameter goes in (on the left). "
+                   u"No groups yet? Click + Group.")
             return
         name = forms.ask_for_string(prompt=u"Parameter name:", title=u"Add Parameter")
         if not name:
             return
-        name = name.strip()
-        if not name:
+        name = spwrite.clean(name)
+        if not name or not self._name_ok(name):
             return
         new_guid = str(uuid.uuid4()).lower()
-        gname = self._selected_group() or u""
         self._data[u"params"].append({
             u"guid": new_guid,
             u"name": name,
@@ -420,8 +611,9 @@ class SPEditorWindow(forms.WPFWindow):
             u"visible": True,
         })
         self._set_dirty()
-        self._refresh_all()
-        self._status(u"Parameter added: {0}".format(name))
+        self._refresh_params()
+        self._status(u"Parameter added to {0}: {1} (data type TEXT: click it to change "
+                     u"that before saving).".format(gname, name))
 
     def _on_delete_param(self, s, e):
         selected = list(self.ParamGrid.SelectedItems)
@@ -431,12 +623,17 @@ class SPEditorWindow(forms.WPFWindow):
         if len(selected) > 5:
             names += u", … ({0} total)".format(len(selected))
         if not _confirm(
-                u"Delete {0} parameter(s)?\n\n{1}\n\n"
-                u"This cannot be undone. Parameters already bound in Revit models "
-                u"are unaffected by removing them from the library file.".format(
+                u"Delete {0} parameter(s) from the file?\n\n{1}\n\n"
+                u"Models and families that already have them keep them, but they can't "
+                u"be added from this file any more.\n\n"
+                u"If one is needed again later, bring it back with its SAME GUID (copy "
+                u"its row from a backup in the _backups folder). Re-creating it with a new "
+                u"GUID makes a different parameter that won't match the models.\n\n"
+                u"Until you save, closing without saving undoes this.".format(
                     len(selected), names)):
             return
         to_remove = set(id(r.raw) for r in selected)
+        self._removed_guids.update(r.raw.get(u"guid") for r in selected)
         self._data[u"params"] = [p for p in self._data[u"params"]
                                   if id(p) not in to_remove]
         self._set_dirty()
@@ -450,7 +647,7 @@ class SPEditorWindow(forms.WPFWindow):
     def _clear_props(self):
         self.PropPanel.IsEnabled = False
         self.PropName.IsReadOnly = False
-        self.PropDatatype.IsReadOnly = False
+        self.PropDatatype.IsEnabled = True
         self.PropDescription.IsReadOnly = False
         self.PropVisible.IsEnabled = True
         self.PropName.Text = u""
@@ -461,6 +658,31 @@ class SPEditorWindow(forms.WPFWindow):
         self.PropGroup.Text = u""
         self.TxtMultiSelect.Visibility = _collapsed()
         self.TxtGuidWarning.Visibility = _collapsed()
+        self.TxtTypeLocked.Visibility = _collapsed()
+
+    def _file_types(self):
+        return sorted(set(p.get(u"datatype") for p in self._data[u"params"]
+                          if p.get(u"datatype")))
+
+    def _populate_type_combo(self):
+        """Data types already in the file first, then the other standard names."""
+        self.PropDatatype.Items.Clear()
+        # Family Type isn't offered: it needs a category this editor can't set
+        # (Apply would refuse it). Existing ones keep theirs; their type is locked.
+        in_file = [dt for dt in self._file_types() if not spfile.is_family_type(dt)]
+        for dt in in_file:
+            self.PropDatatype.Items.Add(dt)
+        for dt in spfile.KNOWN_DATATYPES:
+            if dt not in in_file and not spfile.is_family_type(dt):
+                self.PropDatatype.Items.Add(dt)
+
+    def _type_locked(self, param):
+        """True if the parameter was in the file when it was opened with this
+        data type: models and families may use it, and a different type under
+        the same GUID breaks them. A new GUID makes it a new parameter.
+        A blank type isn't locked: Revit can't have used it, and the file can't
+        be saved until it's set."""
+        return bool(self._opened_types.get(param.get(u"guid")))
 
     def _populate_group_combo(self):
         """Rebuild the Group combo items, then return the sorted name list."""
@@ -474,11 +696,15 @@ class SPEditorWindow(forms.WPFWindow):
         self.PropPanel.IsEnabled = True
         self.TxtMultiSelect.Visibility = _collapsed()
         self.PropName.IsReadOnly = False
-        self.PropDatatype.IsReadOnly = False
         self.PropDescription.IsReadOnly = False
         self.PropName.Text = param.get(u"name") or u""
         self.PropGuid.Text = param.get(u"guid") or u""
+        # Fill the list FIRST, then set Text so it isn't wiped by Items.Clear()
+        self._populate_type_combo()
         self.PropDatatype.Text = param.get(u"datatype") or u""
+        locked = self._type_locked(param)
+        self.PropDatatype.IsEnabled = not locked
+        self.TxtTypeLocked.Visibility = _visible() if locked else _collapsed()
         self.PropDescription.Text = param.get(u"description") or u""
         self.PropVisible.IsEnabled = True
         self.PropVisible.IsChecked = bool(param.get(u"visible", True))
@@ -494,7 +720,8 @@ class SPEditorWindow(forms.WPFWindow):
         self.TxtMultiSelect.Text = (
             u"{0} parameters selected.\nGroup and Visible apply to all.".format(len(selected)))
         self.PropName.IsReadOnly = True
-        self.PropDatatype.IsReadOnly = True
+        self.PropDatatype.IsEnabled = False
+        self.TxtTypeLocked.Visibility = _collapsed()
         self.PropDescription.IsReadOnly = True
         self.PropName.Text = u""
         self.PropGuid.Text = u""
@@ -524,32 +751,102 @@ class SPEditorWindow(forms.WPFWindow):
         selected = list(self.ParamGrid.SelectedItems)
         if not selected:
             return
-        new_group = self.PropGroup.Text.strip()
+        # Read EVERY field before anything refreshes: _ensure_group() rebuilds the
+        # group list, which clears this panel (a new group name used to reset the
+        # data type to TEXT and erase the description).
+        # clean(): a tab or line break would split the row in the saved file.
+        new_group = spwrite.clean(self.PropGroup.Text)
         new_visible = self.PropVisible.IsChecked  # may be None (indeterminate)
+        new_name = spwrite.clean(self.PropName.Text)
+        new_datatype = spwrite.clean(self.PropDatatype.Text)
+        new_description = spwrite.clean(self.PropDescription.Text)
         if len(selected) == 1:
+            if not new_name:
+                _alert(u"The name can't be blank.")
+                return
+            if not new_group:
+                _alert(u"Pick a group: Revit needs every parameter in one.")
+                return
+            if not new_datatype:
+                _alert(u"The data type can't be blank.")
+                return
             p = selected[0].raw
-            p[u"name"] = self.PropName.Text.strip()
-            p[u"datatype"] = self.PropDatatype.Text.strip() or u"TEXT"
-            p[u"description"] = self.PropDescription.Text.strip()
+            old_type = p.get(u"datatype") or u""
+            name_changed = new_name != spwrite.clean(p.get(u"name"))
+            if name_changed and not self._name_ok(new_name, p):
+                return
+            if new_datatype != old_type:
+                if self._type_locked(p):
+                    _alert(u"{0} was in the file when you opened it, so models and families "
+                           u"may already use it as {1}. Changing its data type would break "
+                           u"them. Make a new parameter instead.".format(p.get(u"name"),
+                                                                         old_type))
+                    return
+                if spfile.is_family_type(new_datatype):
+                    _alert(u"Family Type parameters need a category, which this editor "
+                           u"can't set. Make them in Revit's own editor "
+                           u"(Manage > Shared Parameters).")
+                    return
+                if not spfile.datatype_known(new_datatype, self._file_types()) and \
+                        not _confirm(u"'{0}' isn't a data type used in this file or a "
+                                     u"standard one. Revit won't read the parameter if it's "
+                                     u"wrong.\n\nUse it anyway?".format(new_datatype)):
+                    return
+            groups_before = dict(self._data[u"groups"])
+            new_group = self._ensure_group(new_group)
+            before = dict(p)
+            # Only change what was edited: the panel shows trimmed text, and the
+            # file's own spaces should survive an Apply of other fields.
+            if name_changed:
+                p[u"name"] = new_name
+            if new_description != spwrite.clean(p.get(u"description")):
+                p[u"description"] = new_description
+            p[u"datatype"] = new_datatype
             p[u"group"] = new_group
             if new_visible is not None:
                 p[u"visible"] = bool(new_visible)
+            if p == before and self._data[u"groups"] == groups_before:
+                self._status(u"Nothing changed: {0}".format(p[u"name"]))
+                return
             self._set_dirty()
             self._refresh_params()
             self._status(u"Parameter updated: {0}".format(p[u"name"]))
         else:
             # Bulk: apply group and/or visible to all selected
+            groups_before = dict(self._data[u"groups"])
+            if new_group:
+                new_group = self._ensure_group(new_group)
             changed = 0
             for row in selected:
                 p = row.raw
+                before = dict(p)
                 if new_group:
                     p[u"group"] = new_group
                 if new_visible is not None:
                     p[u"visible"] = bool(new_visible)
-                changed += 1
+                if p != before:
+                    changed += 1
+            if not changed and self._data[u"groups"] == groups_before:
+                self._status(u"Nothing changed in the {0} selected parameters.".format(
+                    len(selected)))
+                return
             self._set_dirty()
             self._refresh_params()
-            self._status(u"{0} parameter(s) updated.".format(changed))
+            self._status(u"{0} of {1} selected parameter(s) changed.".format(
+                changed, len(selected)))
+
+    def _ensure_group(self, gname):
+        """A group name typed in the Group box becomes a real group (next free ID),
+        so the group list, counts and Delete see it before the file is saved.
+        Returns the group's name as stored: one that differs only in capitals is
+        the same group (the file can't hold both)."""
+        for existing in self._data[u"groups"].values():
+            if existing.lower() == gname.lower():
+                return existing
+        ids = [int(k) for k in self._data[u"groups"].keys() if k.isdigit()] or [0]
+        self._data[u"groups"][str(max(ids) + 1)] = gname
+        self._refresh_groups()
+        return gname
 
     def _on_new_guid(self, s, e):
         selected = list(self.ParamGrid.SelectedItems)
@@ -562,9 +859,13 @@ class SPEditorWindow(forms.WPFWindow):
                         u"parameter that hasn't been used in any model yet."):
             return
         new_g = str(uuid.uuid4()).lower()
+        self._removed_guids.add(row.raw.get(u"guid"))
         row.raw[u"guid"] = new_g
         self.PropGuid.Text = new_g
         self.TxtGuidWarning.Visibility = _visible()
+        # A new GUID is a new parameter to Revit, so its data type can be set.
+        self.PropDatatype.IsEnabled = True
+        self.TxtTypeLocked.Visibility = _collapsed()
         self._set_dirty()
 
     # -----------------------------------------------------------------------
@@ -572,6 +873,10 @@ class SPEditorWindow(forms.WPFWindow):
     # -----------------------------------------------------------------------
 
     def _on_tab_changed(self, s, e):
+        # SelectionChanged bubbles up from the grids, lists and combo boxes inside
+        # the tabs; only react when the tab itself changed.
+        if e is not None and e.OriginalSource != self.Tabs:
+            return
         selected = self.Tabs.SelectedItem
         if selected is not None and selected.Header == u"Validate":
             self._run_validate()
@@ -603,15 +908,33 @@ class SPEditorWindow(forms.WPFWindow):
     def _on_pick_b(self, s, e):
         path = _pick_txt(u"File B — compare to")
         if path:
+            self._compare_b_open = False
             self.TxtFileB.Text = path
 
+    OPEN_LABEL = u"(the file in the editor, with unsaved edits)"
+
     def _on_use_open_as_b(self, s, e):
-        if self._path:
-            self.TxtFileB.Text = self._path
-        elif self._data:
-            _alert(u"The open file hasn't been saved yet. Save it first, then use 'Use Open File'.")
-        else:
+        if not self._data or not (self._data.get(u"params") or self._data.get(u"groups")):
             _alert(u"No file is open.")
+            return
+        self._compare_b_open = True
+        self.TxtFileB.Text = self.OPEN_LABEL
+
+    def _on_use_backup(self, s, e):
+        """A = the newest backup of the open file, B = the editor's data: shows
+        everything changed since the backup (e.g. to check a save)."""
+        if not self._path:
+            _alert(u"Open a file first. Backups are made the first time it's saved.")
+            return
+        latest = spwrite.latest_backup(self._path)
+        if not latest:
+            _alert(u"There's no backup of {0} yet: one is made the first time you save "
+                   u"it in a session (in the _backups folder next to it).".format(
+                       os.path.basename(self._path)))
+            return
+        self.TxtFileA.Text = latest
+        self._on_use_open_as_b(s, e)
+        self._on_run_compare(s, e)
 
     def _on_run_compare(self, s, e):
         path_a = self.TxtFileA.Text.strip()
@@ -619,12 +942,12 @@ class SPEditorWindow(forms.WPFWindow):
         if not path_a or not os.path.isfile(path_a):
             _alert(u"Choose a valid File A first.")
             return
-        if not path_b or not os.path.isfile(path_b):
+        if not self._compare_b_open and (not path_b or not os.path.isfile(path_b)):
             _alert(u"Choose a valid File B first.")
             return
         try:
             data_a = spfile.read(path_a)
-            data_b = spfile.read(path_b)
+            data_b = self._data if self._compare_b_open else spfile.read(path_b)
         except Exception as ex:
             _alert(u"Couldn't read the files:\n{0}".format(ex))
             return
@@ -638,7 +961,7 @@ class SPEditorWindow(forms.WPFWindow):
         if not source:
             _alert(u"Run a comparison first.")
             return
-        path = _save_csv(u"Export comparison")
+        path = _save_csv(u"Export comparison", protect=self._path)
         if not path:
             return
         try:
@@ -686,44 +1009,36 @@ class SPEditorWindow(forms.WPFWindow):
 # ---------------------------------------------------------------------------
 
 def _validate(data):
+    """Rows for the Validate tab. "Blocks saving" are exactly what Save refuses
+    (spwrite.problems); "Warning" saves but should be looked at; "In the file"
+    describes the file as it was opened."""
     rows = []
     params = data.get(u"params", [])
-    by_guid, by_name = {}, {}
+    for prob in spwrite.problems(data):
+        rows.append({u"severity": u"Blocks saving", u"check": u"Fix before saving",
+                     u"detail": prob})
+
+    by_name = {}
     for p in params:
-        g = p.get(u"guid") or u""
-        n = (p.get(u"name") or u"").lower()
-        by_guid.setdefault(g, []).append(p)
-        by_name.setdefault(n, []).append(p)
-
-    for g, ps in sorted(by_guid.items()):
-        if len(ps) > 1:
-            rows.append({u"severity": u"Error",
-                         u"check": u"Duplicate GUID",
-                         u"detail": u"GUID {0} used by: {1}".format(
-                             g, u", ".join(p.get(u"name", u"?") for p in ps))})
-
+        by_name.setdefault(spwrite.clean(p.get(u"name")).lower(), []).append(p)
     for n, ps in sorted(by_name.items()):
         guids = set(p.get(u"guid") for p in ps)
-        if len(guids) > 1:
-            rows.append({u"severity": u"Error",
-                         u"check": u"Duplicate name",
-                         u"detail": u"'{0}' has {1} different GUIDs".format(
-                             ps[0].get(u"name"), len(guids))})
+        if n and len(guids) > 1:
+            rows.append({u"severity": u"Warning", u"check": u"Duplicate name",
+                         u"detail": u"'{0}' is used by {1} parameters with different GUIDs "
+                                    u"({2})".format(spwrite.clean(ps[0].get(u"name")),
+                                                    len(guids), u", ".join(sorted(guids)))})
 
     for p in params:
-        if not (p.get(u"group") or u"").strip():
-            rows.append({u"severity": u"Warning",
-                         u"check": u"No group",
-                         u"detail": u"'{0}' has no group assigned".format(
-                             p.get(u"name", u"?"))})
-        if not (p.get(u"datatype") or u"").strip():
-            rows.append({u"severity": u"Warning",
-                         u"check": u"Blank data type",
-                         u"detail": u"'{0}' has no data type".format(
-                             p.get(u"name", u"?"))})
+        dt = p.get(u"datatype") or u""
+        if dt and not spfile.datatype_known(dt) and \
+                sum(1 for q in params if q.get(u"datatype") == dt) == 1:
+            rows.append({u"severity": u"Warning", u"check": u"Unusual data type",
+                         u"detail": u"'{0}' is the only parameter of type '{1}': check "
+                                    u"Revit can read it".format(p.get(u"name"), dt)})
 
     for prob in data.get(u"problems", []):
-        rows.append({u"severity": u"Error", u"check": u"Parse error", u"detail": prob})
+        rows.append({u"severity": u"In the file", u"check": u"As opened", u"detail": prob})
 
     return rows
 
@@ -746,6 +1061,11 @@ def _compare_rows(result):
                      u"field": c[u"field"],
                      u"old": u"{0}".format(c[u"old"]),
                      u"new": u"{0}".format(c[u"new"])})
+    for d in result.get(u"duplicates", []):
+        rows.append({u"status": u"Duplicate GUID",
+                     u"name": d[u"name"], u"guid": d[u"guid"],
+                     u"field": u"in file " + d[u"side"],
+                     u"old": d[u"first"], u"new": d[u"name"]})
     for m in result[u"name_only"]:
         rows.append({u"status": u"GUID mismatch",
                      u"name": m[u"old"][u"name"],

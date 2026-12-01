@@ -79,7 +79,9 @@ def _row(label, actions, saved):
 
 
 def run(app, targets, selected, target_id, target_label, check_only, log, comment,
-        progress=None, cancelled=None):
+        progress=None, cancelled=None, open_unknown=False):
+    """open_unknown: open cloud models whose name doesn't give their Revit
+    version (runner.unknown_versions); they're skipped otherwise."""
     rows = []
     with revit_utils.SuppressWarnings(app):
         for i, target in enumerate(targets, 1):
@@ -92,7 +94,7 @@ def run(app, targets, selected, target_id, target_label, check_only, log, commen
             doc = opener.find_open(app, target)
             opened_here = doc is None
             if opened_here:
-                problem = parameter_runner._version_problem(app, target)
+                problem = parameter_runner._version_problem(app, target, open_unknown)
                 if problem:
                     log.warn(u"  skipped: " + problem)
                     rows.append(_row(target["label"], [], u"not opened: " + problem))

@@ -18,7 +18,11 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [x] 2026-11-30 · SP File Editor: Library, Validate, Compare, Model tabs + property editor in `script.py.py`
 - [x] 2026-11-30 · SP File Editor: `spaudit.py` (Revit API) — compare library vs. open model shared parameters
 - [x] 2026-11-30 · SP File Editor: button in `Model Setup.tab/Parameters.panel/SP File Editor.pushbutton/` (D63)
-- [ ] [work] SP File Editor: test in Revit — open the firm shared parameter file, validate, compare two files, run Model audit tab
+- [ ] [work] SP File Editor: test in Revit — open the firm shared parameter file, validate, compare two files, run Model audit tab; work through its TESTING.md save checks on a COPY first
+- [x] 2026-11-30 · SP File Editor: saves no longer change untracked columns, write broken rows, or write files Revit can't load; `.bak` before the first overwrite; asks before closing unsaved
+- [x] 2026-11-30 · SP File Editor second review (D65, D66): saves give back exactly what was read; checked temp-file save; dated backups (10); warns if the file changed on disk; data type locked for existing parameters and picked from a list; names Revit refuses blocked; duplicate names asked; read-only list; Compare checks every column, duplicates, unsaved edits, Compare with Backup; Validate shows exactly what blocks saving
+- [x] 2026-11-30 · SP File Editor: Rename group (button or double-click; same group ID, parameters follow)
+- [ ] [home] SP File Editor: group counts not shown, Validate row → select parameter, Model tab never checks data types
 - [ ] [you] Shared Parameters: keep one firm setup `.json` next to the shared parameter file? (Where?)
 - [ ] [home] Shared Parameters: "values can vary by group instance" option, if it's needed
 - [ ] [home] Shared Parameters: add them to families (.rfa) too, if needed

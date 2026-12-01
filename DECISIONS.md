@@ -336,6 +336,25 @@ Full CRUD (create, rename, delete groups and parameters) is in scope — this is
 Revit's native shared parameter editor. Renaming keeps the GUID, so model bindings survive; changing
 a GUID shows an explicit warning. Nothing is written to any Revit model from this window.
 
+**D65 · 2026-11-30 · SP File Editor: a parameter's data type is locked once it's in the file.**
+A parameter that was in the file when it was opened keeps its data type; to change the type,
+make a new parameter (or give that one a new GUID, which makes it a new parameter to Revit).
+New parameters pick a type from the ones in the file plus the standard names; anything else
+asks first. Family Type parameters can't be made here (they need a category only Revit's
+editor sets). Why: models and families already carry the GUID with its type; the same GUID
+with another type in the file breaks loading families and adding the parameter.
+
+**D66 · 2026-11-30 · SP File Editor saves can't damage the file.** A save gives back exactly
+what was read, except for what was edited: columns the window doesn't show, unknown columns,
+the META row, names' and descriptions' own spaces, and characters inside descriptions are all
+kept. A file Revit couldn't load is never written (no name/group/data type, duplicate GUID,
+characters Revit refuses in names, two groups with one name, Family Type with no category).
+Writing goes to `<file>.saving`, is read back and checked, then replaces the file in one step
+(copy and check as a fallback); a failure leaves the file as it was and says so. The first save
+of each session copies the file to `_backups\<file>.<date>.bak` next to it; the newest 10 are
+kept. Saving over a file that changed on disk since it was opened asks first. Why: the firm's
+shared parameter file is used by every project; a damaged file breaks all of them.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**

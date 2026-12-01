@@ -6,7 +6,8 @@ One guide for every button in this repo. Three pyRevit tabs:
   and upgrade local templates/models to a newer Revit version.
 - **Model Audit**: compare the standards in models and templates (read-only).
 - **Model Setup**: put firm standards into models, including shared parameters and linked-model
-  worksets, and move existing shared parameters between Properties groups.
+  worksets, and move existing shared parameters between Properties groups; edit, check and
+  compare the shared parameter file itself (SP File Editor).
 
 > **Status:** these tools are still being tested at work. If something doesn't behave as
 > described here, note it in [TESTING.md](TESTING.md) with the exact error text.
@@ -22,7 +23,8 @@ One guide for every button in this repo. Three pyRevit tabs:
    `ModelSetup.extension`), then
    **Save Settings and Reload**.
 4. You should now see a **Forma Deploy** tab (7 buttons), a **Model Audit** tab (2 buttons)
-   and a **Model Setup** tab (3 buttons).
+   and a **Model Setup** tab (4 buttons: Shared Parameters, Parameter Groups and SP File Editor
+   on the Parameters panel; Linked Model Worksets on the Worksets panel).
 
 Optional, for "Project ID + folder path" and ACC folder options in Link Models / Model Audit:
 an APS app added to the ACC account (**Account Admin → Custom Integrations**) and a file at
@@ -319,6 +321,8 @@ Properties group you choose. Make the setup once, then run it on as many models 
      show under in the Properties palette. Say **Yes** to "Add more..." for another set with
      different settings. At the end you can save the setup as a `.json` file (e.g. next to the
      shared parameter file) so anyone can run it again.
+     In the parameter list, **[hidden]** means the file marks it not visible (users won't see it
+     in Revit), and the start of its description follows the dash.
    - **Last setup**: the last one used on this PC.
    - **Open a saved setup**: a `.json` saved before.
 2. **Which models?** The same choices as Standards Audit: this open model, a local folder
@@ -331,8 +335,12 @@ Properties group you choose. Make the setup once, then run it on as many models 
    changes in the open document; ownership is relinquished.
    **Several models:** choose **Add the parameters** or **Check only** (opens each model,
    reports what would change, saves nothing). When adding, each model is opened, changed,
-   synced with central (everything relinquished) or saved, and closed. A summary table shows
-   what each model got.
+   synced with central (everything relinquished) or saved, and closed. Models already open in
+   Revit are changed and saved or synced too (with any other pending changes) and left open.
+   A summary table shows what each model got.
+   **Cloud models whose name doesn't give the Revit year** (not `..._2023_ARCH`): when adding,
+   you're asked to **skip them** (safe) or **open them anyway** if you know they're this Revit
+   version, because an older model would be upgraded when it syncs. Check only opens them.
    Newly added Yes/No parameters are initialized to **No** on elements (or element types
    for type parameters) in their selected categories. Existing parameters and their values
    are left alone.
@@ -344,7 +352,8 @@ What it never does:
   It's reported and skipped.
 - Remove categories. If the parameter is already there, missing categories are added and
   the ones it has are kept (its group stays as it is).
-- Open a model from another Revit version: it would be upgraded. Those are skipped.
+- Open a model from another Revit version: it would be upgraded. Those are skipped (unless you
+  chose to open cloud models whose name doesn't give the year).
 
 Categories in the setup that a model doesn't have are left out and noted in the report.
 
@@ -361,10 +370,184 @@ already exists.
 4. On Move, the tool changes only the Properties group. It reuses each parameter's existing
    binding, so categories, instance/type and values are retained. Changes are saved or synced
    automatically; workshared changes are relinquished. Repeat the tool for another destination
-   group if needed.
+   group if needed. Cloud models whose name doesn't give the Revit year get the same
+   skip / open anyway choice as **Shared Parameters**.
 
 Selected parameters not bound as project shared parameters in a target model are reported as
 not bound and left unchanged.
+
+### SP File Editor
+A replacement for Revit's own shared parameter editor (Manage > Shared Parameters). It opens a
+shared parameter file (`.txt`) in one window where you can search, edit, check and compare it.
+**It only changes the `.txt` file. Nothing in any Revit model is changed from it.**
+
+**Which parameter button do I want?**
+
+| To... | Use |
+|---|---|
+| Add, rename, regroup, describe or check parameters **in the shared parameter file** | **SP File Editor** |
+| Put parameters from the file **into models** (categories, instance/type, group) | **Shared Parameters** |
+| Move parameters already in models to another **Properties palette group** | **Parameter Groups** |
+
+The usual order: tidy the file in SP File Editor → save → run Shared Parameters with it.
+
+**Before you start**
+- The firm's shared parameter file is used by every project. **Practise on a copy first**,
+  and tell the team before you save changes to the real one.
+- A project model doesn't have to be open. If one is, the **Model** tab can check it against
+  the file.
+- Close Revit's own Shared Parameters dialog first, so the two don't both edit the file.
+
+#### 1. Open a file
+1. **Model Setup** tab → **Parameters** panel → **SP File Editor**.
+2. Click **Open** and pick the `.txt` file. (**New** starts an empty file; **Save As** saves it
+   under a new name.)
+3. The file's path shows at the top. An orange **\*** next to it means there are unsaved
+   changes. The bottom line says how many groups and parameters were read, and warns if any
+   rows couldn't be read. Those rows are listed on the **Validate** tab.
+
+#### 2. Library tab: find and edit parameters
+The window has three parts: **Groups** on the left, **Parameters** in the middle and
+**Properties** on the right. The list in the middle is for finding and selecting; all changes
+are made on the right and confirmed with **Apply**.
+
+- **Find a parameter:** click a group to see only its parameters, or **(All groups)** for
+  every one. Type in the search box to filter by name or description. Click a column header to
+  sort.
+- **Edit one parameter:** click it. Change **Name**, **Data Type**, **Group**, **Description**
+  or **Visible** on the right, then click **Apply**. Nothing changes until you click **Apply**,
+  and nothing reaches the file until you click **Save**. Fields you didn't touch stay exactly
+  as they were.
+  - **Renaming is safe.** The GUID stays the same, so models and families that already have
+    the parameter still match it. They keep showing the old name until the parameter is added
+    again or the family is reloaded.
+  - **Names Revit refuses** (with any of `` \ : { } [ ] | ; < > ? ` ~ ``) are stopped. A name
+    already used by another parameter asks first: two parameters with one name get mixed up
+    in schedules, tags and families.
+  - **Data Type is locked** for every parameter that's in the saved file: the ones there when
+    you opened it, and new ones as soon as you've saved them (a grey note says so under the
+    box). Models and families may already use it with that type, and a different type under
+    the same GUID breaks them. To change the type, make a new parameter. **Set a new
+    parameter's type before you save.** (A parameter whose data type is blank in the file isn't
+    locked: set one, or the file can't be saved.)
+  - **Visible** off = the parameter exists but users won't see it in Revit. It shows as
+    `[hidden]` in the Shared Parameters picker.
+  - **Description** is one line: Enter doesn't add a new line, and tabs become spaces.
+- **Edit several at once:** Ctrl- or Shift-click them. Only **Group** and **Visible** can be
+  changed, and they apply to every selected parameter. Leave Group blank to keep each one's
+  own group.
+- **Move parameters to another group:** select them, pick the group in the **Group** box, then
+  **Apply**.
+- **Add a parameter:**
+  1. Click the group it belongs in (on the left). **+ Parameter** won't start from
+     **(All groups)**.
+  2. Click **+ Parameter** and type its name. It gets a new GUID and the data type TEXT.
+  3. Click it, then pick its **Data Type** from the list. The list has the types already in the
+     file first, then the standard ones. Typing a type that's in neither asks first, because
+     Revit won't read the parameter if the type is wrong.
+  4. Add a description, then **Apply**.
+
+  **Family Type** parameters can't be made here (the type isn't in the list): they need a
+  category, which only Revit's own editor (Manage > Shared Parameters) can set. Existing ones
+  are kept as they are.
+- **Add a group:** click **+ Group** and type the name. Or type a new name in a parameter's
+  **Group** box and click **Apply**: the group is made for you. A name that differs only in
+  capitals from an existing group is that group.
+- **Delete parameters:** select them, then **Delete** under Parameters. Models that already
+  have them keep them; they just can't be added from this file any more. Until you save,
+  closing without saving undoes it. **If a deleted parameter is needed again later, bring it
+  back with its same GUID:** copy its row from a backup in the `_backups` folder. Re-creating
+  it with **+ Parameter** gives it a new GUID, which is a different parameter to Revit.
+- **Rename a group:** select it and click **Rename** under Groups (or double-click its name), type
+  the new name, **OK**. Its parameters stay in it, and its ID in the file doesn't change.
+  Models aren't affected: they don't keep the file's group names. A name another group already
+  has is refused; changing only capitals is fine.
+- **Delete a group:** select it, then **Delete** under Groups. Only an empty group can be
+  deleted, so move or delete its parameters first.
+- **GUID:** shown but not editable. **New** next to it gives the parameter a new random GUID
+  (and unlocks its data type, since to Revit it's now a new parameter). **Only use it for a
+  parameter that's never been added to any model or family.** Models that have the old GUID
+  won't match it.
+
+#### 3. Validate tab: check the file
+The checks run when a file opens and each time you open the tab. **Run Again** re-checks
+after edits.
+
+| Severity | What it means | What to do |
+|---|---|---|
+| **Blocks saving** | Exactly what **Save** refuses: a parameter with no name, no group or no data type; two parameters with one GUID; a name with characters Revit refuses; two groups with one name; a Family Type parameter with no category. | Fix each one (the detail says which parameter), then save. For a duplicate GUID, delete one, or give the never-used one a **New** GUID. |
+| **Warning** | Saves, but look at it: two parameters with one name (different GUIDs), or the only parameter of an unusual data type. | Keep the parameter that's in use; rename or delete the other. Check the type with someone who knows the file. |
+| **In the file** | How the file was **as it was opened**: rows that couldn't be read (e.g. a broken GUID), a parameter pointing at a group that isn't listed (it's left with no group, so it blocks saving until you pick one), two groups with one name (the second is shown as `Name (ID n)` so they stay apart), a group with no name (shown as `(no name, ID n)`: rename it), parameter rows that couldn't be told apart from other rows (e.g. a stray line break inside a description), duplicate GUIDs, columns this editor doesn't know (kept as they are when saving). | Rows that couldn't be read aren't in the editor, and saving leaves them out (you're asked first). If one is needed, fix it in a copy of the file in Notepad. |
+
+"In the file" rows stay on the list until you save and open the file again.
+
+#### 4. Compare tab: what changed between two files
+Use it to check your edits before saving, check a save afterwards, or see what changed
+between last month's file and today's (or the firm file and a project's copy).
+1. **File A (baseline):** **Browse** to the older or reference file.
+2. **File B (compare to):** **Browse** to the other one, or **Use Open File** for the file in
+   the editor, **including edits you haven't saved yet**.
+3. Click **Compare**. The line above the table sums it up, and each row is one difference:
+   - **Added**: in B, not in A.
+   - **Removed**: in A, not in B.
+   - **Changed**: same GUID; **Field** went from **Old** to **New**. Every column is
+     compared: name, data type, group, description, visible, and the ones the Library doesn't
+     show (category, user-modifiable, hide-when-not-editable, and any unknown column).
+   - **GUID mismatch**: the same name with different GUIDs in the two files. Look at these
+     first: usually someone re-created a parameter instead of reusing it.
+   - **Duplicate GUID**: one file uses a GUID twice (only the first is compared).
+4. **Export CSV** saves the table for Excel.
+
+**Compare with Backup** does it in one click: A = the newest backup of the open file, B = the
+editor. After a save, it should list only the changes you meant to make.
+
+#### 5. Model tab: the file against the open model
+Only available when a project model is open in Revit. It runs when you open the tab;
+**Refresh** runs it again (e.g. after editing the file).
+
+| Status | What it means |
+|---|---|
+| **ok** | In the file and in the model, with the same GUID. |
+| **missing from model** | In the file, not in this model. Normal for most parameters; add the ones the model needs with **Shared Parameters**. |
+| **not in library** | A shared parameter in the model that isn't in this file: from another file, a consultant or a family. Add it to the file if it should be a standard. |
+| **name match, GUID differs** | The model has a parameter with this name but a different GUID. Schedules and tags that use the file's version won't see it. Fix it in the model or family, never by changing the file's GUID to match. |
+
+**Bound** = True means it's a project parameter in the model. False means it's only in loaded
+families.
+
+#### 6. Save
+- **Save** writes over the open file; **Save As** asks for a new name. **Export CSV** (top bar)
+  saves the parameter list for Excel and doesn't change the file. It only writes to a `.csv`
+  name, so a typed name can't overwrite a shared parameter file.
+- **A save gives back exactly what was read, plus your edits.** Columns the window doesn't
+  show, unknown columns, the version line at the top, and names' and descriptions' own spaces
+  and characters are kept. The file is written the way Revit writes it.
+- **A file Revit couldn't load is never saved.** You get the list of what to fix (the same
+  as **Blocks saving** on **Validate**), and the file isn't touched.
+- **Someone else changed the file?** If the file on disk changed since you opened it (a
+  colleague saved it, or it was edited in Revit), **Save** warns before overwriting. Click
+  **No**, use **Save As** to keep your version under another name, then **Compare** the two.
+- **How a save works:** your version is written to `<file>.txt.saving` next to the file, read
+  back and checked, and only then put in place of the real file. If anything fails, you're told
+  whether the real file was changed (normally it isn't) and where your checked copy is.
+- **Backups:** the first save in each session copies the file, as it was, to the `_backups`
+  folder next to it, named `<file>.txt.<date>_<time>.bak`. The newest 10 are kept. **To go
+  back to one:** close the editor, copy the backup next to the file, delete (or rename) the
+  current `.txt`, and rename the backup to the file's name (drop the date and `.bak`).
+- If rows of the original file couldn't be read, you're asked once before a save leaves them
+  out.
+- **A last check before every save:** every parameter that was in the file when you opened it
+  must still be there, unless you deleted it or gave it a new GUID. If any are missing, the save
+  is refused. That shouldn't happen: close without saving and report it.
+- **Closing with unsaved changes** asks whether to save. **Yes** saves (the window stays open
+  if the save is refused), **No** discards the changes, and **Cancel** goes back to the window.
+- If Revit has this file set as its shared parameter file, it reads the changes the next time
+  it opens the file (e.g. the next time you run **Shared Parameters**).
+
+#### Known gaps (being worked on)
+- The group list doesn't show how many parameters each group has yet.
+- Clicking a **Validate** row doesn't jump to that parameter yet; search for it on **Library**.
+- The **Model** tab doesn't compare data types yet.
 
 ---
 

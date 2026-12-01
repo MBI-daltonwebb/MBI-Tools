@@ -14,6 +14,7 @@ from pyrevit import HOST_APP, forms, script
 
 from modelsetup import shared  # noqa: F401  (puts formadeploy and modelaudit on the path)
 from modelsetup import config, params, runner, spfile, spplan, spsetup
+from modelsetup import ui as ms_ui
 from modelaudit import picker
 from modelaudit.ui import open_file, unique_labels as unique
 from formadeploy import revit_utils
@@ -316,10 +317,14 @@ if check_only:
 else:
     question = (u"Add the parameters to {0} model(s)?\n\nEach is opened, changed, then synced "
                 u"with central (cloud and workshared models, everything relinquished) or saved, "
-                u"and closed. Models already open in Revit are changed but not saved. Models "
-                u"from another Revit version are skipped.").format(len(targets))
+                u"and closed. Models already open in Revit are changed and saved or synced too "
+                u"(with any other pending changes in them) and left open. Models from another "
+                u"Revit version are skipped.").format(len(targets))
 if not forms.alert(question, yes=True, no=True):
     script.exit()
+
+# Cloud models whose name doesn't give their Revit version: skip or open?
+open_unknown = ms_ui.ask_open_unknown(app, targets, check_only, say)
 
 say(u"## Shared parameters: {0}".format(u"check only" if check_only else u"add"))
 with forms.ProgressBar(title="Shared parameters...", cancellable=True) as pb:
@@ -328,7 +333,8 @@ with forms.ProgressBar(title="Shared parameters...", cancellable=True) as pb:
         pb.update_progress(i - 1, n)
 
     rows = runner.run(app, targets, setup, sp_path, check_only, log, config.SYNC_COMMENT,
-                      progress=progress, cancelled=lambda: pb.cancelled)
+                      progress=progress, cancelled=lambda: pb.cancelled,
+                      open_unknown=open_unknown)
 
 say(u"## Summary")
 output.print_table(rows, columns=runner.HEADERS)
@@ -338,8 +344,6 @@ for r in rows:
             f.write(u" | ".join(u"{0}".format(c) for c in r) + u"\n")
     except Exception:
         pass
-fine = (u"saved", u"synced", u"check only", u"no changes",
-        u"left open, not saved: save or sync it")
-failed_models = [r for r in rows if r[5] != u"-" or r[6] not in fine]
+failed_models = [r for r in rows if r[5] != u"-" or r[6] not in runner.SAVED_OK]
 finish("Shared Parameters",
        u"{0} model(s) done, {1} with problems.".format(len(rows), len(failed_models)))

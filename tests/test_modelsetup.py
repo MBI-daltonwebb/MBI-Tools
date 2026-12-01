@@ -94,6 +94,18 @@ class SpFileTests(unittest.TestCase):
                          u"Identity: A (TEXT)")
         self.assertEqual(spfile.label({"group": u"", "name": u"A", "datatype": u""}), u"A")
 
+    def test_label_shows_hidden_and_description(self):
+        room, flow = spfile.parse(SP_TEXT)["params"]
+        self.assertEqual(spfile.label(room), u"Identity: Room_Code (TEXT) - Code from the brief")
+        self.assertEqual(spfile.label(flow), u"MEP: Flow Größe (AIRFLOW) [hidden]")
+        long_desc = u"Word  " * 30 + u"\tend"
+        text = spfile.label({"group": u"", "name": u"A", "datatype": u"TEXT",
+                             "description": long_desc})
+        desc = text.split(u" - ", 1)[1]
+        self.assertEqual(len(desc), spfile.LABEL_DESCRIPTION_CHARS)
+        self.assertTrue(desc.endswith(u"..."))
+        self.assertNotIn(u"  ", desc)
+
     def test_norm_guid(self):
         self.assertEqual(spfile.norm_guid(u"{%s}" % G1.upper()), G1)
         self.assertEqual(spfile.norm_guid(u"nope"), u"")
