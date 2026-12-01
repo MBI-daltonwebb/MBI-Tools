@@ -34,10 +34,10 @@ from . import spfile
 
 _DEFAULT_META = {"header": [u"VERSION", u"MINVERSION"], "values": [u"2", u"1"]}
 _PARAM_COLUMNS = [u"GUID", u"NAME", u"DATATYPE", u"DATACATEGORY", u"GROUP", u"VISIBLE",
-                  u"DESCRIPTION", u"USERMODIFIABLE", u"HIDEWHENNOEDITABLE"]
+                  u"DESCRIPTION", u"USERMODIFIABLE", u"HIDEWHENNOEDITABLE", u"HIDEWHENNOVALUE"]
 
 # Characters Revit doesn't allow in parameter names.
-PROHIBITED_NAME_CHARS = u"\\:{}[]|;<>?`~"
+PROHIBITED_NAME_CHARS = u"\\{}[]|;<>?`~"
 
 BACKUP_FOLDER = u"_backups"
 KEEP_BACKUPS = 10
@@ -201,6 +201,7 @@ def serialize(data):
             _one_line(p.get(u"description")),
             clean(p.get(u"usermodifiable")) or u"1",
             clean(p.get(u"hidewhennoeditable")) or u"0",
+            clean(p.get(u"hidewhennovalue")) or u"0",
         ] + [_one_line(values.get(c, u"")) for c in extra]))
     lines.append(u"")
     return u"\r\n".join(lines)

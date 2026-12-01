@@ -158,6 +158,7 @@ def parse(text):
                 "datacategory": _cell(cells, cols, u"DATACATEGORY"),
                 "usermodifiable": _cell(cells, cols, u"USERMODIFIABLE") or u"1",
                 "hidewhennoeditable": _cell(cells, cols, u"HIDEWHENNOEDITABLE") or u"0",
+                "hidewhennovalue": _cell(cells, cols, u"HIDEWHENNOVALUE") or u"0",
                 "extra": dict((c, _cell(cells, pcols, c.upper(), strip=False))
                               for c in extra_columns),
                 "_line": n,
@@ -204,7 +205,8 @@ _PARAM_ROW = re.compile(u"(?:^|[\r\n])[ ]*PARAM\t")
 
 # *PARAM columns read into named fields. Any other column is kept in "extra".
 KNOWN_PARAM_COLUMNS = (u"GUID", u"NAME", u"DATATYPE", u"DATACATEGORY", u"GROUP", u"VISIBLE",
-                       u"DESCRIPTION", u"USERMODIFIABLE", u"HIDEWHENNOEDITABLE")
+                       u"DESCRIPTION", u"USERMODIFIABLE", u"HIDEWHENNOEDITABLE",
+                       u"HIDEWHENNOVALUE")
 
 
 def _unique_group_names(groups, group_line, problems):

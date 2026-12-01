@@ -19,10 +19,11 @@ first of them is compared).
 """
 
 _FIELDS = (u"name", u"datatype", u"group", u"description", u"visible",
-           u"datacategory", u"usermodifiable", u"hidewhennoeditable")
+           u"datacategory", u"usermodifiable", u"hidewhennoeditable", u"hidewhennovalue")
 
 # Revit's defaults for files that don't have these columns.
-_DEFAULTS = {u"usermodifiable": u"1", u"hidewhennoeditable": u"0", u"datacategory": u""}
+_DEFAULTS = {u"usermodifiable": u"1", u"hidewhennoeditable": u"0",
+             u"hidewhennovalue": u"0", u"datacategory": u""}
 
 
 def _value(p, field):

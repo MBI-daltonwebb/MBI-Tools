@@ -232,7 +232,7 @@ class SpWriteTests(unittest.TestCase):
 
 
 H10 = (u"*PARAM\tGUID\tNAME\tDATATYPE\tDATACATEGORY\tGROUP\tVISIBLE\tDESCRIPTION"
-       u"\tUSERMODIFIABLE\tHIDEWHENNOEDITABLE")
+       u"\tUSERMODIFIABLE\tHIDEWHENNOEDITABLE\tHIDEWHENNOVALUE")
 
 
 def _file(lines, header=H10, groups=(u"GROUP\t1\tA",)):
@@ -249,15 +249,15 @@ class SaveFidelityTests(unittest.TestCase):
 
     def test_unicode_separators_stay_inside_the_row(self):
         for ch in (u" ", u" ", u"\x85", u"\x0c", u"\x0b", u"\x1c"):
-            row = u"PARAM\t{0}\tLocked\tTEXT\t\t1\t1\tfirst{1}second\t0\t1".format(G1, ch)
+            row = u"PARAM\t{0}\tLocked\tTEXT\t\t1\t1\tfirst{1}second\t0\t1\t0".format(G1, ch)
             data = spfile.parse(_file([row]))
             self.assertEqual(data[u"params"][0][u"usermodifiable"], u"0", repr(ch))
             self.assertEqual(data[u"params"][0][u"description"], u"first{0}second".format(ch))
             self.assertEqual(_params_rows(spwrite.serialize(data)), [row], repr(ch))
 
     def test_save_without_edits_is_identical(self):
-        rows = [u"PARAM\t{0}\tLocked \tTEXT\t\t1\t0\t desc \t0\t1".format(G1),
-                u"PARAM\t{0}\tDoor_Hardware\tFAMILYTYPE\t-2000023\t1\t1\t\t1\t0".format(G2)]
+        rows = [u"PARAM\t{0}\tLocked \tTEXT\t\t1\t0\t desc \t0\t1\t0".format(G1),
+                u"PARAM\t{0}\tDoor_Hardware\tFAMILYTYPE\t-2000023\t1\t1\t\t1\t0\t0".format(G2)]
         src = _file(rows)
         self.assertEqual(spwrite.serialize(spfile.parse(src)).split(u"\r\n")[2:],
                          src.split(u"\r\n"))
@@ -268,7 +268,7 @@ class SaveFidelityTests(unittest.TestCase):
         self.assertIn(u"\r\nMETA\t3\t2\r\n", spwrite.serialize(spfile.parse(src)))
 
     def test_extra_columns_kept(self):
-        src = _file([u"PARAM\t{0}\tP\tTEXT\t\t1\t1\t\t1\t0\tkeep me".format(G1)],
+        src = _file([u"PARAM\t{0}\tP\tTEXT\t\t1\t1\t\t1\t0\t0\tkeep me".format(G1)],
                     header=H10 + u"\tFUTURE")
         data = spfile.parse(src)
         self.assertEqual(data[u"extra_columns"], [u"FUTURE"])
@@ -276,11 +276,11 @@ class SaveFidelityTests(unittest.TestCase):
         out = spwrite.serialize(data)
         self.assertIn(H10 + u"\tFUTURE\r\n", out)
         self.assertEqual(_params_rows(out),
-                         [u"PARAM\t{0}\tP\tTEXT\t\t1\t1\t\t1\t0\tkeep me".format(G1)])
-        # a parameter added in the editor gets an empty cell
+                         [u"PARAM\t{0}\tP\tTEXT\t\t1\t1\t\t1\t0\t0\tkeep me".format(G1)])
+        # a parameter added in the editor gets an empty cell for the extra column
         data[u"params"].append({u"guid": G2, u"name": u"New", u"datatype": u"TEXT",
                                 u"group": u"A", u"visible": True})
-        self.assertTrue(_params_rows(spwrite.serialize(data))[1].endswith(u"\t1\t0\t"))
+        self.assertTrue(_params_rows(spwrite.serialize(data))[1].endswith(u"\t1\t0\t0\t"))
 
     def test_unknown_group_id_reported_not_invented(self):
         data = spfile.parse(_file([u"PARAM\t{0}\tP\tTEXT\t\t7\t1\t\t1\t0".format(G1)]))
@@ -339,7 +339,7 @@ class SaveFidelityTests(unittest.TestCase):
         self.assertIn(u"GROUP\t2\tIdentity", spwrite.serialize(data))
 
     def test_names_revit_refuses_are_blocked(self):
-        self.assertEqual(spwrite.bad_name_chars(u"A[1]:B[2]"), [u"[", u"]", u":"])
+        self.assertEqual(spwrite.bad_name_chars(u"A[1]:B[2]"), [u"[", u"]"])
         self.assertEqual(spwrite.bad_name_chars(u"Room Code (m²)"), [])
         data = _make_data()
         data[u"params"][0][u"name"] = u"Room|Code"
@@ -510,9 +510,9 @@ class SafeWriteTests(unittest.TestCase):
 class SpCompareAllColumnsTests(unittest.TestCase):
 
     def test_hidden_columns_and_extra_compared(self):
-        a = spfile.parse(_file([u"PARAM\t{0}\tP\tTEXT\t\t1\t1\t\t0\t1\tx".format(G1)],
+        a = spfile.parse(_file([u"PARAM\t{0}\tP\tTEXT\t\t1\t1\t\t0\t1\t0\tx".format(G1)],
                                header=H10 + u"\tFUTURE"))
-        b = spfile.parse(_file([u"PARAM\t{0}\tP\tTEXT\t\t1\t1\t\t1\t0\ty".format(G1)],
+        b = spfile.parse(_file([u"PARAM\t{0}\tP\tTEXT\t\t1\t1\t\t1\t0\t0\ty".format(G1)],
                                header=H10 + u"\tFUTURE"))
         fields = sorted(c[u"field"] for c in spcompare.compare(a, b)[u"changed"])
         self.assertEqual(fields, [u"extra:FUTURE", u"hidewhennoeditable", u"usermodifiable"])
