@@ -655,6 +655,8 @@ class SPEditorWindow(forms.WPFWindow):
         self.PropDatatype.Text = u""
         self.PropDescription.Text = u""
         self.PropVisible.IsChecked = True
+        self.PropHideWhenNoValue.IsChecked = False
+        self.PropHideWhenNoValue.IsEnabled = True
         self.PropGroup.Text = u""
         self.TxtMultiSelect.Visibility = _collapsed()
         self.TxtGuidWarning.Visibility = _collapsed()
@@ -702,6 +704,8 @@ class SPEditorWindow(forms.WPFWindow):
         self.PropDescription.Text = param.get(u"description") or u""
         self.PropVisible.IsEnabled = True
         self.PropVisible.IsChecked = bool(param.get(u"visible", True))
+        self.PropHideWhenNoValue.IsEnabled = True
+        self.PropHideWhenNoValue.IsChecked = param.get(u"hidewhennovalue") == u"1"
         # Populate combo FIRST, then set Text so it isn't wiped by Items.Clear()
         self._populate_group_combo()
         self.PropGroup.Text = param.get(u"group") or u""
@@ -712,7 +716,7 @@ class SPEditorWindow(forms.WPFWindow):
         self.PropPanel.IsEnabled = True
         self.TxtMultiSelect.Visibility = _visible()
         self.TxtMultiSelect.Text = (
-            u"{0} parameters selected.\nGroup and Visible apply to all.".format(len(selected)))
+            u"{0} parameters selected.\nGroup, Visible, and Hide When No Value apply to all.".format(len(selected)))
         self.PropName.IsReadOnly = True
         self.PropDatatype.IsEnabled = False
         self.TxtTypeLocked.Visibility = _collapsed()
@@ -729,6 +733,9 @@ class SPEditorWindow(forms.WPFWindow):
         visibles = set(bool(r.raw.get(u"visible", True)) for r in selected)
         self.PropVisible.IsEnabled = True
         self.PropVisible.IsChecked = list(visibles)[0] if len(visibles) == 1 else None
+        hwnvs = set(r.raw.get(u"hidewhennovalue") == u"1" for r in selected)
+        self.PropHideWhenNoValue.IsEnabled = True
+        self.PropHideWhenNoValue.IsChecked = list(hwnvs)[0] if len(hwnvs) == 1 else None
         self.TxtGuidWarning.Visibility = _collapsed()
         self._status(u"{0} parameters selected.".format(len(selected)))
 
@@ -751,6 +758,7 @@ class SPEditorWindow(forms.WPFWindow):
         # clean(): a tab or line break would split the row in the saved file.
         new_group = spwrite.clean(self.PropGroup.Text)
         new_visible = self.PropVisible.IsChecked  # may be None (indeterminate)
+        new_hwnv = self.PropHideWhenNoValue.IsChecked  # may be None (indeterminate)
         new_name = spwrite.clean(self.PropName.Text)
         new_datatype = spwrite.clean(self.PropDatatype.Text)
         new_description = spwrite.clean(self.PropDescription.Text)
@@ -799,6 +807,8 @@ class SPEditorWindow(forms.WPFWindow):
             p[u"group"] = new_group
             if new_visible is not None:
                 p[u"visible"] = bool(new_visible)
+            if new_hwnv is not None:
+                p[u"hidewhennovalue"] = u"1" if new_hwnv else u"0"
             if p == before and self._data[u"groups"] == groups_before:
                 self._status(u"Nothing changed: {0}".format(p[u"name"]))
                 return
@@ -818,6 +828,8 @@ class SPEditorWindow(forms.WPFWindow):
                     p[u"group"] = new_group
                 if new_visible is not None:
                     p[u"visible"] = bool(new_visible)
+                if new_hwnv is not None:
+                    p[u"hidewhennovalue"] = u"1" if new_hwnv else u"0"
                 if p != before:
                     changed += 1
             if not changed and self._data[u"groups"] == groups_before:
