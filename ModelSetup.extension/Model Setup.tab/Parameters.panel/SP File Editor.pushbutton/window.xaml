@@ -96,13 +96,14 @@
                       CanUserDeleteRows="False"
                       GridLinesVisibility="Horizontal"
                       HeadersVisibility="Column"
-                      RowHeaderWidth="0">
+                      RowHeaderWidth="0"
+                      HorizontalScrollBarVisibility="Auto">
               <DataGrid.Columns>
                 <DataGridTextColumn Header="Name"        Binding="{Binding name}"        Width="180"/>
                 <DataGridTextColumn Header="Data Type"   Binding="{Binding TypeLabel}"   Width="90"/>
-                <DataGridTextColumn Header="Group"       Binding="{Binding group}"        Width="100"/>
+                <DataGridTextColumn Header="Group"       Binding="{Binding group}"        Width="140"/>
                 <DataGridCheckBoxColumn Header="Visible" Binding="{Binding visible}"      Width="60"/>
-                <DataGridTextColumn Header="Description" Binding="{Binding description}"  Width="*"/>
+                <DataGridTextColumn Header="Description" Binding="{Binding description}"  Width="260"/>
               </DataGrid.Columns>
             </DataGrid>
           </DockPanel>
