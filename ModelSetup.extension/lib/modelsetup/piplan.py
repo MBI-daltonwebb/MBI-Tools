@@ -123,17 +123,23 @@ def _order(param):
 
 
 def rows(models, edits=None):
-    """One row per parameter found in any model.
+    """One row per built-in parameter found in any model, and each shared or
+    non-shared project parameter found in the host.
 
     models: [{"label", "params": {key: param} or None (not loaded)}].
     Returns [{"key", "name", "kind", "spec", "values": [text, MISSING_MARK or
-    UNKNOWN_MARK per model], "status", "tone", "new"}], built-ins
-    first, then shared, then project parameters. Rows no model lets you set
+    UNKNOWN_MARK per model], "status", "tone", "new"}], built-ins first, then
+    host shared parameters, then host project parameters. Rows no model lets you set
     (read-only everywhere) are left out."""
     edits = edits or {}
+    host = next((m for m in models if m.get(u"host")), None)
+    if host is None and models and not any(u"host" in m for m in models):
+        host = models[0]
     first = {}
     for m in models:
         for key, p in (m.get(u"params") or {}).items():
+            if p[u"kind"] != BUILTIN and m is not host:
+                continue
             if key not in first:
                 first[key] = p
     out = []
@@ -245,17 +251,27 @@ def plan_model(params, edits):
         else:
             a[u"old"] = p[u"value"]
             problem = check_value(p[u"spec"], e[u"value"])
-            if p.get(u"readonly"):
+            if same(p[u"spec"], p[u"value"], e[u"value"]):
+                a[u"action"] = SAME
+            elif p.get(u"readonly"):
                 a[u"action"] = READONLY
             elif problem:
                 a[u"action"], a[u"note"] = BAD, problem
-            elif same(p[u"spec"], p[u"value"], e[u"value"]):
-                a[u"action"] = SAME
             else:
                 a[u"action"] = SET
                 a[u"spec"] = p[u"spec"]
         out.append(a)
     return out
+
+
+def linked_write_preview(params):
+    """Treat linked-copy read-only flags as unknown for source-model planning.
+
+    The runner checks actual writability again after opening the source model.
+    """
+    if params is None:
+        return None
+    return dict((key, dict(param, readonly=False)) for key, param in params.items())
 
 
 def to_set(actions):

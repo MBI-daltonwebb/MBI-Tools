@@ -200,7 +200,9 @@ class ProjectInfoWindow(forms.WPFWindow):
                 unknown += 1
                 continue
             try:
-                m[u"params"] = projinfo.read(m[u"doc"])
+                params = projinfo.read(m[u"doc"])
+                m[u"params"] = params if m[u"host"] else \
+                    piplan.linked_write_preview(params)
             except Exception:
                 unknown += 1
         self.entries = [forms.TemplateListItem(ModelEntry(m),

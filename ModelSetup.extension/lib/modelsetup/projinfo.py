@@ -18,6 +18,11 @@ from formadeploy import revit_utils
 from modelaudit import opener
 from modelaudit.csvio import to_text
 
+_WRITABLE_PROJECT_INFO = {
+    piplan.key_for(piplan.BUILTIN, u"PROJECT_ISSUE_DATE"): u"IssueDate",
+    piplan.key_for(piplan.BUILTIN, u"PROJECT_STATUS"): u"Status",
+}
+
 try:  # Revit 2022+
     from Autodesk.Revit.DB import SpecTypeId
     _YESNO_SPEC = SpecTypeId.Boolean.YesNo
@@ -94,7 +99,8 @@ def _params(doc):
             seen.add(key)
             param = {u"key": key, u"name": to_text(p.Definition.Name), u"kind": kind,
                      u"spec": spec, u"value": _value(p, spec),
-                     u"readonly": bool(p.IsReadOnly)}
+                     u"readonly": bool(p.IsReadOnly) and
+                     key not in _WRITABLE_PROJECT_INFO}
             if kind == piplan.SHARED:
                 param[u"group"], param[u"group_label"] = \
                     shared_params.definition_group(p.Definition)
@@ -146,6 +152,14 @@ def _set(p, spec, text):
     return p.SetValueString(text.strip())
 
 
+def _set_project_info(doc, key, p, spec, text):
+    property_name = _WRITABLE_PROJECT_INFO.get(key)
+    if property_name:
+        setattr(doc.ProjectInformation, property_name, text)
+        return True
+    return _set(p, spec, text)
+
+
 def write(doc, actions):
     """Set every SET action in one transaction. Each action gets "result":
     "set" or "failed: ...". Returns how many were set."""
@@ -163,7 +177,7 @@ def write(doc, actions):
                 a[u"result"] = u"failed: parameter not found"
                 continue
             try:
-                ok = _set(p, a[u"spec"], a[u"new"])
+                ok = _set_project_info(doc, a[u"key"], p, a[u"spec"], a[u"new"])
                 a[u"result"] = u"set" if ok else u"failed: Revit didn't accept the value"
                 done += 1 if ok else 0
             except Exception as ex:

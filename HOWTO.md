@@ -557,10 +557,11 @@ families.
 - The **Model** tab doesn't compare data types yet.
 
 ### Project Info
-Shows the Project Information parameters of the open model **and every model linked in it**
-side by side, and writes the values you pick to all of them in one run. Built-in ones (Project
-Name, Number, Client, Address, Status, Issue Date...) and shared or project parameters on
-Project Information are all listed.
+Shows Project Information side by side for the open model and every model linked in it, and
+writes the values you pick to them in one run. Built-in parameters found across the models are
+listed; shared and non-shared project parameters are listed only when they exist in the open
+host. Matching parameters in the links are still compared by shared GUID or project-parameter
+name.
 
 1. Open the host model (the one that links the others). Load the links if you want to see their
    values; an unloaded link shows `?` (values unknown) but can still be written to.

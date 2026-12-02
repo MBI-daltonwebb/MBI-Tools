@@ -98,6 +98,38 @@ class RowTests(unittest.TestCase):
         self.assertEqual([r[u"name"] for r in pp.rows(models)],
                          [u"Project Name", u"Project Number", u"Design Phase", u"Alpha"])
 
+    def test_project_parameters_are_listed_only_from_host(self):
+        host_project = param(pp.PROJECT, u"HostOnly", u"Host Only", u"host")
+        same_project = param(pp.PROJECT, u"HostOnly", u"Host Only", u"link")
+        link_project = param(pp.PROJECT, u"LinkOnly", u"Link Only", u"link")
+        models = [
+            {u"label": u"HOST", u"host": True,
+             u"params": {host_project[u"key"]: host_project}},
+            {u"label": u"LINK", u"host": False,
+             u"params": {same_project[u"key"]: same_project,
+                         link_project[u"key"]: link_project}},
+        ]
+        rows = dict((r[u"name"], r) for r in pp.rows(models))
+        self.assertIn(u"Host Only", rows)
+        self.assertEqual(rows[u"Host Only"][u"values"], [u"host", u"link"])
+        self.assertNotIn(u"Link Only", rows)
+
+    def test_shared_parameters_are_listed_only_from_host(self):
+        host_shared = param(pp.SHARED, GUID, u"Host Shared", u"host")
+        same_shared = param(pp.SHARED, GUID, u"Host Shared", u"link")
+        link_shared = param(pp.SHARED, GUID + u"-other", u"Link Shared", u"link")
+        models = [
+            {u"label": u"HOST", u"host": True,
+             u"params": {host_shared[u"key"]: host_shared}},
+            {u"label": u"LINK", u"host": False,
+             u"params": {same_shared[u"key"]: same_shared,
+                         link_shared[u"key"]: link_shared}},
+        ]
+        rows = dict((r[u"name"], r) for r in pp.rows(models))
+        self.assertIn(u"Host Shared", rows)
+        self.assertEqual(rows[u"Host Shared"][u"values"], [u"host", u"link"])
+        self.assertNotIn(u"Link Shared", rows)
+
     def test_read_only_everywhere_is_hidden(self):
         ro = param(pp.BUILTIN, u"EDITED_BY", u"Edited by", u"me", readonly=True)
         self.assertEqual(pp.rows([model(u"HOST", ro)]), [])
@@ -199,6 +231,20 @@ class PlanTests(unittest.TestCase):
         ro = param(pp.BUILTIN, u"PROJECT_NAME", u"Project Name", u"A", readonly=True)
         edits = self.edits((name_p(u""), u"B"))
         self.assertEqual(pp.plan_model({ro[u"key"]: ro}, edits)[0][u"action"], pp.READONLY)
+
+    def test_read_only_parameter_already_matching_is_already_set(self):
+        ro = param(pp.BUILTIN, u"PROJECT_NAME", u"Project Name", u"A", readonly=True)
+        edits = self.edits((name_p(u""), u"A"))
+        self.assertEqual(pp.plan_model({ro[u"key"]: ro}, edits)[0][u"action"], pp.SAME)
+
+    def test_linked_copy_readonly_flag_does_not_block_source_model_write_plan(self):
+        ro = param(pp.SHARED, GUID, u"Design Phase", u"DD", readonly=True)
+        edits = self.edits((phase_p(u""), u"CD"))
+        preview = pp.linked_write_preview({ro[u"key"]: ro})
+        self.assertTrue(ro[u"readonly"])
+        self.assertFalse(preview[ro[u"key"]][u"readonly"])
+        self.assertTrue(pp.needs_model_open(preview, edits))
+        self.assertEqual(pp.plan_model(preview, edits)[0][u"action"], pp.SET)
 
     def test_report_row(self):
         edits = self.edits((name_p(u""), u"Clinic"), (number_p(u""), u"PN1"),

@@ -414,6 +414,22 @@ values already match are neither opened nor unloaded. Unknown models and those n
 or an optional missing shared-parameter addition are still checked. Why: avoid needless model
 opens and refresh only links that are actually being changed.
 
+**D74 · 2026-12-02 · Project Info writes Issue Date and Status through ProjectInfo properties.**
+Revit exposes `ProjectInfo.IssueDate` and `ProjectInfo.Status` as writable properties even when
+their `Parameter.IsReadOnly` flags are true. Treat these two built-ins as writable and use the
+properties inside the existing transaction; other read-only parameters remain blocked.
+
+**D75 · 2026-12-02 · A linked copy's read-only flags don't determine source-model writability.**
+For planning only, clear `Parameter.IsReadOnly` on values read from linked documents; Revit
+marks the linked copy read-only even when its source model is editable. Re-check the actual
+parameter after opening the source model. Compare values before rejecting read-only parameters
+so an already-matching value reports as already set without an unnecessary open.
+
+**D76 · 2026-12-02 · Project Info discovers shared and project parameters from the host only.**
+Built-in parameters can be discovered across the host and links; shared and non-shared project
+parameters appear only when present in the current host. Matching shared GUIDs or project
+parameter names in a link still contribute their values to the host parameter's comparison row.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**
