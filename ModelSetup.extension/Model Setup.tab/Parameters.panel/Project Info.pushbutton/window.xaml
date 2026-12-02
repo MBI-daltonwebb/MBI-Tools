@@ -1,0 +1,153 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Project Info across linked models"
+        Width="1200" Height="700"
+        MinWidth="900" MinHeight="500"
+        WindowStartupLocation="CenterScreen">
+
+  <Window.Resources>
+    <Style x:Key="HeaderText" TargetType="TextBlock">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,0,0,4"/>
+    </Style>
+    <Style x:Key="ToolbarButton" TargetType="Button">
+      <Setter Property="Padding" Value="10,4"/>
+      <Setter Property="Margin" Value="2,0"/>
+      <Setter Property="MinWidth" Value="60"/>
+    </Style>
+    <Style x:Key="PanelButton" TargetType="Button">
+      <Setter Property="Padding" Value="8,3"/>
+      <Setter Property="Margin" Value="0,4,0,0"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    </Style>
+  </Window.Resources>
+
+  <DockPanel>
+
+    <ToolBar DockPanel.Dock="Top" Padding="4,2">
+      <Button x:Name="BtnRefresh" Content="Refresh" Style="{StaticResource ToolbarButton}"
+              ToolTip="Read the values again from the open model and its loaded links."/>
+      <Button x:Name="BtnExport" Content="Export CSV" Style="{StaticResource ToolbarButton}"/>
+      <Separator/>
+      <CheckBox x:Name="ChkOnlyDiff" Content="Only differences" VerticalAlignment="Center"
+                Margin="6,0"/>
+      <TextBox x:Name="TxtSearch" Width="180" Margin="6,0" VerticalContentAlignment="Center"
+               ToolTip="Filter by parameter name or value"/>
+      <Separator/>
+      <Button x:Name="BtnWrite" Content="Write to models..." FontWeight="Bold"
+              Style="{StaticResource ToolbarButton}"
+              ToolTip="Write the changes to the ticked models: each is opened, changed, synced or saved."/>
+      <TextBlock x:Name="TxtChanges" VerticalAlignment="Center" Margin="6,0"
+                 Foreground="DarkGreen" Text=""/>
+    </ToolBar>
+
+    <StatusBar DockPanel.Dock="Bottom">
+      <TextBlock x:Name="TxtStatus" Text="Ready"/>
+    </StatusBar>
+
+    <Grid Margin="4">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="240" MinWidth="160"/>
+        <ColumnDefinition Width="4"/>
+        <ColumnDefinition Width="*" MinWidth="300"/>
+        <ColumnDefinition Width="4"/>
+        <ColumnDefinition Width="280" MinWidth="200"/>
+      </Grid.ColumnDefinitions>
+
+      <!-- Models -->
+      <DockPanel Grid.Column="0" Margin="4">
+        <TextBlock DockPanel.Dock="Top" Text="Write to these models"
+                   Style="{StaticResource HeaderText}"/>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="BtnAll"  Content="All"  Padding="8,3" Margin="0,0,4,0"/>
+            <Button x:Name="BtnNone" Content="None" Padding="8,3"/>
+          </StackPanel>
+          <TextBlock x:Name="TxtSkipped" TextWrapping="Wrap" Foreground="DarkRed"
+                     Margin="0,6,0,0" Text=""/>
+          <TextBlock TextWrapping="Wrap" Foreground="Gray" FontStyle="Italic" Margin="0,6,0,0"
+                     Text="The first model is the open (host) model. &#x2014; = not in that model, ? = link not loaded, values unknown."/>
+        </StackPanel>
+        <ListBox x:Name="ModelList">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <CheckBox IsChecked="{Binding checked, Mode=TwoWay}" Margin="0,1">
+                <TextBlock Text="{Binding name}"/>
+              </CheckBox>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+
+      <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch"/>
+
+      <!-- Parameters x models -->
+      <DockPanel Grid.Column="2" Margin="4">
+        <TextBlock DockPanel.Dock="Top" Text="Project Information"
+                   Style="{StaticResource HeaderText}"/>
+        <DataGrid x:Name="ParamGrid"
+                  AutoGenerateColumns="False" IsReadOnly="True"
+                  SelectionMode="Extended" SelectionUnit="FullRow"
+                  CanUserAddRows="False" CanUserDeleteRows="False"
+                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                  FrozenColumnCount="1">
+          <DataGrid.RowStyle>
+            <Style TargetType="DataGridRow">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding tone}" Value="differs">
+                  <Setter Property="Background" Value="#FFF4D6"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding tone}" Value="missing">
+                  <Setter Property="Background" Value="#FBE3E3"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding tone}" Value="change">
+                  <Setter Property="Background" Value="#DFF2E1"/>
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </DataGrid.RowStyle>
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Parameter" Binding="{Binding name}"   Width="170"/>
+            <DataGridTextColumn Header="Kind"      Binding="{Binding kind}"   Width="65"/>
+            <DataGridTextColumn Header="Status"    Binding="{Binding status}" Width="90"/>
+            <DataGridTextColumn Header="New value" Binding="{Binding new}"    Width="140"
+                                FontWeight="SemiBold"/>
+          </DataGrid.Columns>
+        </DataGrid>
+      </DockPanel>
+
+      <GridSplitter Grid.Column="3" Width="4" HorizontalAlignment="Stretch"/>
+
+      <!-- Change panel -->
+      <ScrollViewer Grid.Column="4" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="4">
+          <TextBlock Text="Change" Style="{StaticResource HeaderText}"/>
+          <TextBlock x:Name="TxtSelected" TextWrapping="Wrap" Foreground="Gray"
+                     FontStyle="Italic" Text="Select one or more parameters."/>
+          <TextBlock x:Name="TxtValues" TextWrapping="Wrap" Margin="0,6,0,0"
+                     FontFamily="Consolas" Text=""/>
+
+          <TextBlock Text="New value" Margin="0,10,0,2"/>
+          <TextBox x:Name="TxtNewValue" AcceptsReturn="False"/>
+          <Button x:Name="BtnSet" Content="Set this value" Style="{StaticResource PanelButton}"
+                  ToolTip="Use the typed value for every selected parameter (empty clears a text value)."/>
+
+          <Separator Margin="0,10"/>
+          <Button x:Name="BtnUseHost" Content="Use the host's value"
+                  Style="{StaticResource PanelButton}"
+                  ToolTip="For each selected parameter, use the value in the open (host) model."/>
+          <TextBlock Text="Or use the value from model" Margin="0,10,0,2"/>
+          <ComboBox x:Name="CmbSource"/>
+          <Button x:Name="BtnUseSource" Content="Use that model's value"
+                  Style="{StaticResource PanelButton}"/>
+
+          <Separator Margin="0,10"/>
+          <Button x:Name="BtnClear" Content="Undo change" Style="{StaticResource PanelButton}"
+                  ToolTip="Forget the change for the selected parameters."/>
+          <Button x:Name="BtnClearAll" Content="Undo all changes"
+                  Style="{StaticResource PanelButton}"/>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</Window>
