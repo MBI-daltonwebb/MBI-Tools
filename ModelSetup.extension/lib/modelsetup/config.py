@@ -16,3 +16,8 @@ REPORT_FILE = os.path.join(os.path.dirname(LAST_SETUP_FILE), "shared_params_repo
 # Report for the separate tool that moves existing shared parameters between groups.
 GROUP_REPORT_FILE = os.path.join(os.path.dirname(LAST_SETUP_FILE),
                                 "shared_param_groups_report.txt")
+
+# Project Info button: sync comment and report of the last write.
+PROJECT_INFO_SYNC_COMMENT = "Model Setup: Project Information updated"
+PROJECT_INFO_REPORT_FILE = os.path.join(os.path.dirname(LAST_SETUP_FILE),
+                                        "project_info_report.txt")

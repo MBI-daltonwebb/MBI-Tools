@@ -55,6 +55,7 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 | Add shared parameters to a model, our templates, or a project's Forma models | **Shared Parameters** |
 | Move existing shared parameters to a different Properties group | **Parameter Groups** |
 | Create link worksets and organize existing linked model instances | **Linked Model Worksets** |
+| See and set Project Information (name, number, client, address...) in a model and all its links | **Project Info** |
 
 ---
 
@@ -548,6 +549,36 @@ families.
 - The group list doesn't show how many parameters each group has yet.
 - Clicking a **Validate** row doesn't jump to that parameter yet; search for it on **Library**.
 - The **Model** tab doesn't compare data types yet.
+
+### Project Info
+Shows the Project Information parameters of the open model **and every model linked in it**
+side by side, and writes the values you pick to all of them in one run. Built-in ones (Project
+Name, Number, Client, Address, Status, Issue Date...) and shared or project parameters on
+Project Information are all listed.
+
+1. Open the host model (the one that links the others). Load the links if you want to see their
+   values; an unloaded link shows `?` (values unknown) but can still be written to.
+2. Click **Project Info**. Each row is a parameter, each column a model (the host first).
+   Yellow = the models don't agree, red = missing from some models (`—`), green = you've
+   changed it. **Only differences** and the search box narrow the list.
+3. Select one or more rows, then on the right either type a value and **Set this value**,
+   **Use the host's value**, or pick a model and **Use that model's value**. Nothing is written
+   yet; **Undo change** forgets it.
+4. Untick models you don't want changed (e.g. a consultant's model), then **Write to models...**.
+   The popup lists the changes and what each model will get.
+5. Each ticked linked model is unloaded from the host (for you only in a workshared host, so
+   nobody else is affected), opened, changed, synced with central (everything relinquished) or
+   saved, and closed. Then the links are loaded again and show the new values. The host is
+   changed last and synced or saved; it stays open.
+
+- Only values that differ are written. A parameter a model doesn't have is reported as
+  **not in model**: add it first with **Shared Parameters**, then run Project Info again.
+- A model where someone else is editing Project Information is skipped and named in the report.
+- Models from another Revit version are skipped; cloud models whose name doesn't give the year
+  get the same skip / open anyway choice as **Shared Parameters**.
+- **Export CSV** saves the grid (every model's values) for a record or a check.
+- If a model is still loaded as a link (e.g. a nested link that couldn't be unloaded), it's
+  skipped with a note: unload it in Manage Links, then run again.
 
 ---
 

@@ -355,6 +355,19 @@ of each session copies the file to `_backups\<file>.<date>.bak` next to it; the 
 kept. Saving over a file that changed on disk since it was opened asks first. Why: the firm's
 shared parameter file is used by every project; a damaged file breaks all of them.
 
+**D67 · 2026-12-01 · Project Info writes Project Information to the host and its linked models.**
+A button in `Model Setup.tab/Parameters.panel/`, a WPF window like the SP File Editor: one row
+per Project Information parameter, one column per model (host first), values read from the
+loaded links without opening anything. Parameters match by BuiltInParameter, shared GUID, or
+name (project parameters). The user picks values and ticks models; nothing is written until
+**Write**. A loaded link is a read-only copy Revit won't let us change, so the ticked links are
+unloaded first ("unload for me" in a workshared host, so others aren't affected; plain unload
+otherwise), each model is opened (not detached, user worksets closed), re-read, only differing
+values set, synced/relinquished or saved per D35, and closed; then the links are loaded again
+and the host is changed last. Missing parameters are reported, not added (that's Shared
+Parameters' job). Why: one place to keep project name, number, client etc. consistent across
+every discipline model without opening each one.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**

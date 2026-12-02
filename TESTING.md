@@ -111,6 +111,13 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] SP File Editor: a parameter with a blank data type (edit a copy in Notepad) can be given one and the file saved; a group with a blank name shows as "(no name, ID n)" and can be renamed
 - [ ] SP File Editor: a new parameter's Data Type locks after Save; FAMILYTYPE isn't in the list even when the file has Family Type parameters; Apply with nothing changed leaves the unsaved mark off; double-clicking the group list's scrollbar or empty space doesn't open Rename; Export CSV to a name ending .txt is refused
 - [ ] Check only: report matches what Add does, nothing saved
+- [ ] Project Info loads (IronPython, WPF); model columns show full names (underscores kept); the "Write to" ticks toggle
+- [ ] Project Info grid: built-ins (Project Name, Number, Client, Address, Status, Issue Date...) and shared/project parameters on Project Information are listed; values match Manage > Project Information in each loaded link; an unloaded link shows `?`
+- [ ] Project Info Write, workshared host: `RevitLinkType.UnloadLocally` / `RevertLocalUnloadStatus` work in Revit 2023 (log says "Unloaded n link(s) for you only" and "Links loaded again"); nobody else sees the links unloaded
+- [ ] Project Info Write, non-workshared host: links unload, models change, links load again
+- [ ] Project Info Write: each linked cloud model opens (not detached), only differing values change, syncs and relinquishes (check Forma version history, nothing stays borrowed); reloaded links show the new values; the host syncs last and stays open
+- [ ] Project Info: Yes/No and number parameters set correctly (number typed with and without units); a parameter missing from a model is reported "not in model"; a model where someone else owns Project Information is skipped with their name
+- [ ] Project Info: a nested link (link of a link) that can't be unloaded is reported "still loaded as a link", with no transaction or close attempt
 - [ ] Last setup is offered on the next run; a saved `.json` opens on another PC (shared parameter file path asked if missing)
 
 ### 2026-11-20: Interior discipline naming
