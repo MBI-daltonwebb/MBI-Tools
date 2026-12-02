@@ -25,7 +25,8 @@ from System.Windows import MessageBox, MessageBoxButton, MessageBoxResult
 from pyrevit import HOST_APP, forms, script
 
 from modelsetup import shared  # noqa: F401
-from modelsetup import spfile, spwrite, spcompare, spaudit
+from modelsetup import spfile, spwrite, spcompare, spaudit, spmerge
+from formadeploy import ui as fd_ui
 
 app = HOST_APP.app
 
@@ -213,6 +214,7 @@ class SPEditorWindow(forms.WPFWindow):
     def _setup_events(self):
         self.BtnNew.Click    += self._on_new
         self.BtnOpen.Click   += self._on_open
+        self.BtnImportModel.Click += self._on_import_model
         self.BtnSave.Click   += self._on_save
         self.BtnSaveAs.Click += self._on_save_as
         self.BtnExport.Click += self._on_export_csv
@@ -416,6 +418,70 @@ class SPEditorWindow(forms.WPFWindow):
         path = _pick_txt()
         if path:
             self._load_file(path)
+
+    def _on_import_model(self, s, e):
+        if not _HAS_DOC:
+            _alert(u"Open a project model in Revit first.")
+            return
+        try:
+            model_params = spaudit.model_shared_params(doc)
+            base_data = self._data or {u"groups": {}, u"params": []}
+            _, candidates, existing, skipped = spmerge.merge_model_params(
+                base_data, model_params)
+        except Exception as ex:
+            _alert(u"Couldn't read shared parameters from the active model:\n{0}".format(ex))
+            return
+        if not candidates:
+            details = [u"No new parameters were imported.",
+                       u"Already in the editor: {0}.".format(len(existing)),
+                       u"Skipped because required data couldn't be recovered: {0}."
+                       .format(len(skipped))]
+            if skipped:
+                details.append(_short_list(
+                    [u"{0}: {1}".format(name, reason) for name, reason in skipped]))
+            _alert(u"\n".join(details))
+            return
+
+        candidates_by_label = {}
+        for param in candidates:
+            label = u"{0} | {1} | {2}".format(
+                param[u"name"], param[u"guid"], _datatype_label(param[u"datatype"]))
+            candidates_by_label[label] = param
+        labels = sorted(candidates_by_label, key=lambda label: label.lower())
+        picked = fd_ui.pick_checked(
+            labels, False, u"Select shared parameters to recover from {0}".format(
+                getattr(doc, u"Title", u"model")), "Import selected")
+        if picked is None:
+            return
+        selected_params = [candidates_by_label[label] for label in picked
+                           if label in candidates_by_label]
+        if not selected_params:
+            self._status(u"No parameters selected for import.")
+            return
+
+        merged, added, _, _ = spmerge.merge_model_params(base_data, selected_params)
+        preview = u"Import {0} shared parameter(s) from '{1}' into the editor?\n\n" \
+                  u"Existing GUIDs will be left unchanged. Imported parameters go into " \
+                  u"the '{2}' group. The active model will not be modified.".format(
+                      len(added), getattr(doc, u"Title", u"model"), spmerge.MODEL_GROUP)
+        if existing:
+            preview += u"\n\nAlready in the editor: {0}.".format(len(existing))
+        if skipped:
+            preview += u"\n\nSkipped: {0} (missing data or unsupported Family Type " \
+                       u"category).".format(len(skipped))
+            preview += u"\n" + _short_list(
+                [u"{0}: {1}".format(name, reason) for name, reason in skipped])
+        if not _confirm(preview):
+            return
+
+        self._data = merged
+        self._opened_types.update((p[u"guid"], p[u"datatype"]) for p in added)
+        self._removed_guids.difference_update(p[u"guid"] for p in added)
+        self._set_dirty()
+        self._refresh_all()
+        self._run_validate()
+        self._status(u"Imported {0} parameter(s); {1} already present, {2} skipped."
+                     .format(len(added), len(existing), len(skipped)))
 
     def _on_save(self, s, e):
         self._save(s, e)
@@ -1014,6 +1080,7 @@ class SPEditorWindow(forms.WPFWindow):
 
     def _update_model_tab_state(self):
         self.TabModel.IsEnabled = _HAS_DOC
+        self.BtnImportModel.IsEnabled = _HAS_DOC
 
     def _on_refresh_model(self, s, e):
         if not _HAS_DOC:

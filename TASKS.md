@@ -22,8 +22,11 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [x] 2026-11-30 · SP File Editor: saves no longer change untracked columns, write broken rows, or write files Revit can't load; `.bak` before the first overwrite; asks before closing unsaved
 - [x] 2026-11-30 · SP File Editor second review (D65, D66): saves give back exactly what was read; checked temp-file save; dated backups (10); warns if the file changed on disk; data type locked for existing parameters and picked from a list; names Revit refuses blocked; duplicate names asked; read-only list; Compare checks every column, duplicates, unsaved edits, Compare with Backup; Validate shows exactly what blocks saving
 - [x] 2026-11-30 · SP File Editor: Rename group (button or double-click; same group ID, parameters follow)
+- [x] 2026-12-02 · SP File Editor: selectively recover shared parameter definitions from the active model into an Imported from Model group; additive by GUID
+- [ ] [work] SP File Editor: test From Model recovery on a copy of a project; Save As and confirm GUIDs/types in Revit's shared parameter editor
 - [x] 2026-12-01 · Project Info button: see and set Project Information across the host and all linked models (D67); `piplan.py` + 21 tests
 - [ ] [work] Project Info: test on a copy of a project with loaded links; work through its TESTING.md checks
+- [ ] [work] Project Info: test the optional missing shared-parameter addition on a copy of a project
 - [ ] [home] Project Info: its own icon (uses the Parameter Groups icon for now)
 - [ ] [home] Project Info: fill values from the job file / ERP instead of picking them (backlog "Project info filler")
 - [ ] [home] SP File Editor: group counts not shown, Validate row → select parameter, Model tab never checks data types

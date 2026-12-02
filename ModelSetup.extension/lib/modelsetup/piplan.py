@@ -169,6 +169,9 @@ def rows(models, edits=None):
         out.append({u"key": key, u"name": p[u"name"], u"kind": p[u"kind"],
                     u"spec": p[u"spec"], u"values": values, u"status": status,
                     u"tone": tone, u"new": edit[u"value"] if edit is not None else None})
+        for field in (u"group", u"group_label"):
+            if field in p:
+                out[-1][field] = p[field]
     return out
 
 
@@ -197,8 +200,34 @@ def make_edit(row, value):
     if problem:
         return None, u"{0}: {1}".format(row[u"name"], problem)
     value = normalize(row[u"spec"], value) if row[u"spec"] == YESNO else value
-    return {u"name": row[u"name"], u"kind": row[u"kind"], u"spec": row[u"spec"],
-            u"value": value}, None
+    edit = {u"name": row[u"name"], u"kind": row[u"kind"], u"spec": row[u"spec"],
+            u"value": value}
+    for field in (u"group", u"group_label"):
+        if field in row:
+            edit[field] = row[field]
+    return edit, None
+
+
+def shared_parameter_setup(edits):
+    """Setup entries for shared edits, bound to Project Information as instances."""
+    parameters = []
+    for key in sorted(edits):
+        edit = edits[key]
+        if edit.get(u"kind") != SHARED or not key.startswith(u"guid:"):
+            continue
+        parameter = {
+            u"guid": key[5:].strip().lower(),
+            u"name": edit[u"name"],
+            u"datatype": u"YESNO" if edit[u"spec"] == YESNO else u"",
+            u"instance": True,
+            u"categories": [u"OST_ProjectInformation"],
+            u"group": edit.get(u"group", u""),
+            u"group_label": edit.get(u"group_label", u""),
+        }
+        parameters.append(parameter)
+    return {u"version": 1, u"shared_parameter_file": u"",
+            u"category_names": {u"OST_ProjectInformation": u"Project Information"},
+            u"parameters": parameters}
 
 
 def plan_model(params, edits):
@@ -233,6 +262,19 @@ def to_set(actions):
     return [a for a in actions if a[u"action"] == SET]
 
 
+def needs_model_open(params, edits, add_missing_shared=False):
+    """Whether writing requires opening a model with the values currently known."""
+    if params is None:
+        return True
+    actions = plan_model(params, edits)
+    if to_set(actions):
+        return True
+    if add_missing_shared:
+        return any(a[u"action"] == MISSING and
+                   edits[a[u"key"]].get(u"kind") == SHARED for a in actions)
+    return False
+
+
 def describe(action):
     """One log line for an action (and its result, if it was tried)."""
     a = action
@@ -244,6 +286,8 @@ def describe(action):
         line = u"{0}: not set, {1}".format(a[u"name"], a[u"note"])
     else:
         line = u"{0}: {1}".format(a[u"name"], a[u"action"])
+    if a.get(u"binding_added"):
+        line += u" (shared parameter added)"
     if a.get(u"result"):
         line += u" ({0})".format(a[u"result"])
     return line
@@ -255,14 +299,20 @@ def report_row(label, actions, saved):
         return u", ".join(a[u"name"] for a in actions if pred(a)) or u"-"
 
     def done(a):
-        return a[u"action"] == SET and a.get(u"result", u"set") == u"set"
+        return (a[u"action"] == SET and a.get(u"result", u"set") == u"set") or \
+            a.get(u"binding_added")
 
     def failed(a):
         return (a[u"action"] in (READONLY, BAD) or
-                (a[u"action"] == SET and a.get(u"result", u"set") != u"set"))
+                (a[u"action"] == SET and a.get(u"result", u"set") != u"set") or
+                (a[u"action"] == MISSING and
+                 a.get(u"result", u"").startswith(u"failed")))
 
-    return [label, names(done), names(lambda a: a[u"action"] == SAME),
-            names(lambda a: a[u"action"] == MISSING), names(failed), saved]
+    return [label, names(done),
+            names(lambda a: a[u"action"] == SAME and not a.get(u"binding_added")),
+            names(lambda a: a[u"action"] == MISSING and
+                  not a.get(u"result", u"").startswith(u"failed")),
+            names(failed), saved]
 
 
 def summary(models, edits, chosen):

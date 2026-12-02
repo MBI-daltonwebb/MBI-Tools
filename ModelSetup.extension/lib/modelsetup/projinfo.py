@@ -8,12 +8,11 @@ transactions on it and hands back that copy when the file is opened. So links
 being written are unloaded first (for this user only in a workshared host) and
 loaded again afterwards (D67).
 """
-from System.Collections.Generic import List
 from Autodesk.Revit.DB import (CheckoutStatus, ElementId, FilteredElementCollector,
                                ModelUpdatesStatus, OpenOptions, RevitLinkType, StorageType,
                                Transaction, WorksharingUtils)
 
-from . import piplan, shared  # noqa: F401
+from . import piplan, params as shared_params, shared  # noqa: F401
 from formadeploy import config as fd_config
 from formadeploy import revit_utils
 from modelaudit import opener
@@ -93,9 +92,13 @@ def _params(doc):
             if key in seen:  # two project parameters with one name: first wins
                 continue
             seen.add(key)
-            out.append(({u"key": key, u"name": to_text(p.Definition.Name), u"kind": kind,
-                         u"spec": spec, u"value": _value(p, spec),
-                         u"readonly": bool(p.IsReadOnly)}, p))
+            param = {u"key": key, u"name": to_text(p.Definition.Name), u"kind": kind,
+                     u"spec": spec, u"value": _value(p, spec),
+                     u"readonly": bool(p.IsReadOnly)}
+            if kind == piplan.SHARED:
+                param[u"group"], param[u"group_label"] = \
+                    shared_params.definition_group(p.Definition)
+            out.append((param, p))
         except Exception:
             pass
     return out
@@ -318,15 +321,20 @@ def unload(host, type_ids, log):
     if not ids:
         return state
     if host.IsWorkshared:
-        try:
-            RevitLinkType.UnloadLocally(host, List[ElementId](ids))
-            state[u"local"] = ids
+        for eid in ids:
+            name = u"link ID {0}".format(revit_utils.id_value(eid))
+            try:
+                lt = host.GetElement(eid)
+                name = to_text(revit_utils.element_name(lt))
+                lt.UnloadLocally(None)
+                state[u"local"].append(eid)
+            except Exception as ex:
+                log.warn(u"Couldn't unload {0} for you only ({1}: {2}); it will be "
+                         u"skipped if still loaded as a link.".format(
+                             name, type(ex).__name__, to_text(ex)))
+        if state[u"local"]:
             log.info(u"Unloaded {0} link(s) for you only, to change their files.".format(
-                len(ids)))
-        except Exception as ex:
-            log.warn(u"Couldn't unload the links for you only ({0}: {1}); models still "
-                     u"loaded as links will be skipped.".format(type(ex).__name__,
-                                                                to_text(ex)))
+                len(state[u"local"])))
         return state
     for eid in ids:
         lt = host.GetElement(eid)
@@ -344,12 +352,19 @@ def unload(host, type_ids, log):
 def restore(host, state, log):
     """Load the links unload() unloaded again (they now show the new values)."""
     if state.get(u"local"):
-        try:
-            RevitLinkType.RevertLocalUnloadStatus(host, List[ElementId](state[u"local"]))
+        loaded = 0
+        for eid in state[u"local"]:
+            name = u"link ID {0}".format(revit_utils.id_value(eid))
+            try:
+                lt = host.GetElement(eid)
+                name = to_text(revit_utils.element_name(lt))
+                lt.RevertLocalUnloadStatus()
+                loaded += 1
+            except Exception as ex:
+                log.warn(u"Couldn't reload {0} ({1}: {2}). Reload it in Manage Links.".format(
+                    name, type(ex).__name__, to_text(ex)))
+        if loaded:
             log.info(u"Links loaded again.")
-        except Exception as ex:
-            log.warn(u"Couldn't load the links again ({0}: {1}). Reload them in Manage "
-                     u"Links.".format(type(ex).__name__, to_text(ex)))
     for eid in state.get(u"global", []):
         lt = host.GetElement(eid)
         try:

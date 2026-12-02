@@ -27,6 +27,8 @@
     <ToolBar DockPanel.Dock="Top" Padding="4,2">
       <Button x:Name="BtnNew"    Content="New"     Style="{StaticResource ToolbarButton}"/>
       <Button x:Name="BtnOpen"   Content="Open"    Style="{StaticResource ToolbarButton}"/>
+      <Button x:Name="BtnImportModel" Content="From Model" Style="{StaticResource ToolbarButton}"
+              ToolTip="Choose shared parameters from the active Revit project to add. The model is not changed."/>
       <Button x:Name="BtnSave"   Content="Save"    Style="{StaticResource ToolbarButton}"/>
       <Button x:Name="BtnSaveAs" Content="Save As" Style="{StaticResource ToolbarButton}"/>
       <Separator/>

@@ -161,7 +161,7 @@ def _bind(call, group_id, group_label):
     return ok, u"left in Revit's default group ({0})".format(u"; ".join(errors) or u"no match")
 
 
-def _definition_group(definition):
+def definition_group(definition):
     """(group id, label) of a bound parameter, to keep it when re-inserting."""
     try:
         fid = definition.GetGroupTypeId()
@@ -185,7 +185,7 @@ def bound_shared_parameters(doc):
     for definition, binding in _bindings(doc):
         guid = _guid_of(doc, definition)
         if guid:
-            group_id, group_label = _definition_group(definition)
+            group_id, group_label = definition_group(definition)
             out[guid] = (definition, binding, group_id, group_label)
     return out
 
@@ -230,7 +230,11 @@ class SharedParameterFile(object):
     def __enter__(self):
         self.old = self.app.SharedParametersFilename
         self.app.SharedParametersFilename = self.path
-        sp_file = self.app.OpenSharedParameterFile()
+        try:
+            sp_file = self.app.OpenSharedParameterFile()
+        except Exception:
+            self._restore()
+            raise
         if sp_file is None:
             self._restore()
             raise ValueError(u"Revit couldn't open the shared parameter file:\n{0}".format(
@@ -443,7 +447,7 @@ def apply(doc, setup, actions, definitions, bound, progress=None, report=None, n
                             return bindings.ReInsert(d, b)
                         return bindings.ReInsert(d, b, group)
 
-                    gid, glabel = _definition_group(definition)
+                    gid, glabel = definition_group(definition)
                     ok, a["group_note"] = _bind(call, gid, glabel)
                     a["result"] = u"categories added" if ok else \
                         u"failed: Revit didn't add the categories"

@@ -139,6 +139,27 @@ class PlanTests(unittest.TestCase):
         edit, _ = pp.make_edit(phase_p(u"", pp.YESNO), u"y")
         self.assertEqual(edit[u"value"], u"Yes")
 
+    def test_shared_parameter_setup_adds_only_shared_edits_to_project_information(self):
+        edits = {
+            pp.key_for(pp.SHARED, GUID): {
+                u"name": u"Design Phase", u"kind": pp.SHARED, u"spec": pp.YESNO,
+                u"value": u"No", u"group": u"autodesk.parameter.group:identityData-1.0.0",
+                u"group_label": u"Identity Data",
+            },
+            name_p(u"")[u"key"]: {
+                u"name": u"Project Name", u"kind": pp.BUILTIN, u"spec": pp.TEXT,
+                u"value": u"Clinic",
+            },
+        }
+        setup = pp.shared_parameter_setup(edits)
+        self.assertEqual(len(setup[u"parameters"]), 1)
+        self.assertEqual(setup[u"parameters"][0], {
+            u"guid": GUID.lower(), u"name": u"Design Phase", u"datatype": u"YESNO",
+            u"instance": True, u"categories": [u"OST_ProjectInformation"],
+            u"group": u"autodesk.parameter.group:identityData-1.0.0",
+            u"group_label": u"Identity Data",
+        })
+
     def test_plan_actions(self):
         edits = self.edits((name_p(u""), u"Clinic"), (number_p(u""), u"PN1"),
                            (phase_p(u""), u"CD"))
@@ -149,6 +170,22 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(actions[u"Project Number"][u"old"], u"PN2")
         self.assertEqual(actions[u"Design Phase"][u"action"], pp.MISSING)
         self.assertEqual(len(pp.to_set(pp.plan_model(target, edits))), 1)
+
+    def test_matching_values_do_not_require_opening_model(self):
+        edits = self.edits((name_p(u""), u"Clinic"))
+        target = model(u"MECH", name_p(u"Clinic"))[u"params"]
+        self.assertFalse(pp.needs_model_open(target, edits))
+
+    def test_changed_or_unknown_model_requires_opening(self):
+        edits = self.edits((name_p(u""), u"Clinic"))
+        target = model(u"MECH", name_p(u"Old name"))[u"params"]
+        self.assertTrue(pp.needs_model_open(target, edits))
+        self.assertTrue(pp.needs_model_open(None, edits))
+
+    def test_missing_shared_parameter_requires_open_only_when_add_enabled(self):
+        edits = self.edits((phase_p(u""), u"DD"))
+        self.assertFalse(pp.needs_model_open({}, edits))
+        self.assertTrue(pp.needs_model_open({}, edits, add_missing_shared=True))
 
     def test_model_spec_decides(self):
         """A project parameter matched by name can be a number in another model."""
@@ -173,6 +210,19 @@ class PlanTests(unittest.TestCase):
         row = pp.report_row(u"MECH", actions, u"no changes")
         self.assertEqual(row, [u"MECH", u"-", u"Project Name", u"Design Phase",
                                u"Project Number", u"no changes"])
+
+    def test_failed_missing_parameter_is_reported_as_could_not_set(self):
+        action = {u"key": pp.key_for(pp.SHARED, GUID), u"name": u"Design Phase",
+                  u"action": pp.MISSING, u"result": u"failed: name conflict"}
+        self.assertEqual(pp.report_row(u"MECH", [action], u"no changes"),
+                         [u"MECH", u"-", u"-", u"-", u"Design Phase", u"no changes"])
+
+    def test_added_parameter_is_reported_as_set_even_when_its_value_already_matches(self):
+        action = {u"key": pp.key_for(pp.SHARED, GUID), u"name": u"Design Phase",
+                  u"action": pp.SAME, u"old": u"No", u"new": u"No",
+                  u"binding_added": True}
+        self.assertEqual(pp.report_row(u"MECH", [action], u"saved"),
+                         [u"MECH", u"Design Phase", u"-", u"-", u"-", u"saved"])
 
     def test_summary(self):
         edits = self.edits((number_p(u""), u"PN1"), (phase_p(u""), u"CD"))

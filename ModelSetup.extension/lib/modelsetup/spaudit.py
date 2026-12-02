@@ -52,6 +52,7 @@ def model_shared_params(doc):
             result.append({
                 u"name": definition.Name,
                 u"guid": guid,
+                u"datatype": _data_type_id(el.GetDefinition()),
                 u"bound": True,
                 u"instance": isinstance(binding, InstanceBinding),
                 u"categories": cats,
@@ -66,10 +67,12 @@ def model_shared_params(doc):
             if guid in seen_guids:
                 continue
             seen_guids.add(guid)
-            name = el.GetDefinition().Name
+            definition = el.GetDefinition()
+            name = definition.Name
             result.append({
                 u"name": name,
                 u"guid": guid,
+                u"datatype": _data_type_id(definition),
                 u"bound": False,
                 u"instance": None,
                 u"categories": [],
@@ -78,6 +81,14 @@ def model_shared_params(doc):
             pass
 
     return result
+
+
+def _data_type_id(definition):
+    """Return the raw Revit data-type ID; spmerge converts it to a file token."""
+    try:
+        return str(definition.GetDataType().TypeId)
+    except Exception:
+        return u""
 
 
 def _norm_type(datatype):

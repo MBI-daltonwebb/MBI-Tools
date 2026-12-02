@@ -406,6 +406,12 @@ The usual order: tidy the file in SP File Editor → save → run Shared Paramet
 3. The file's path shows at the top. An orange **\*** next to it means there are unsaved
    changes. The bottom line says how many groups and parameters were read, and warns if any
    rows couldn't be read. Those rows are listed on the **Validate** tab.
+4. If the file is lost or incomplete, click **From Model** and tick only the shared parameter
+   definitions you want to recover from the active project. The list starts unchecked. New
+   GUIDs are added to an **Imported from Model** group; existing GUIDs are left as-is. The
+   model is only read, never changed. Save the recovered parameters to a new `.txt` with
+   **Save As** if there is no file open. Family Type parameters that lack a recoverable
+   category are skipped and reported.
 
 #### 2. Library tab: find and edit parameters
 The window has three parts: **Groups** on the left, **Parameters** in the middle and
@@ -564,15 +570,24 @@ Project Information are all listed.
 3. Select one or more rows, then on the right either type a value and **Set this value**,
    **Use the host's value**, or pick a model and **Use that model's value**. Nothing is written
    yet; **Undo change** forgets it.
-4. Untick models you don't want changed (e.g. a consultant's model), then **Write to models...**.
+4. To add an edited shared parameter to models that don't have it, tick **Add missing shared
+   parameters**. The Project Info tool uses Revit's current shared parameter file if it contains
+   the parameter; otherwise it asks you to choose the file. The parameter is added to Project
+   Information and its edited value is written. Leave the option off to only report missing
+   parameters. Missing built-in or non-shared project parameters aren't added.
+5. Untick models you don't want changed (e.g. a consultant's model), then **Write to models...**.
    The popup lists the changes and what each model will get.
-5. Each ticked linked model is unloaded from the host (for you only in a workshared host, so
-   nobody else is affected), opened, changed, synced with central (everything relinquished) or
-   saved, and closed. Then the links are loaded again and show the new values. The host is
-   changed last and synced or saved; it stays open.
+6. Only models whose values need changing (or whose missing shared parameter needs adding) are
+   opened; models shown as already matching are skipped. The needed links are unloaded from the
+   host (for you only in a workshared host, so nobody else is affected), changed, synced with
+   central (everything relinquished) or saved, and closed. The links are then restored; Revit
+   reloads them as their load status is restored. The host is changed last and synced/relinquished
+   if workshared (or saved if not); it stays open.
+   A workshared host is synced at the end even when no host values changed. As with any sync,
+   this can include other pending host changes.
 
-- Only values that differ are written. A parameter a model doesn't have is reported as
-  **not in model**: add it first with **Shared Parameters**, then run Project Info again.
+- Only values that differ are written. A missing parameter is reported as **not in model** unless
+  **Add missing shared parameters** is ticked for an edited shared parameter.
 - A model where someone else is editing Project Information is skipped and named in the report.
 - Models from another Revit version are skipped; cloud models whose name doesn't give the year
   get the same skip / open anyway choice as **Shared Parameters**.
