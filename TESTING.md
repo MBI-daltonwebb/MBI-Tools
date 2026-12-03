@@ -71,6 +71,15 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Upgrade Files: the icon shows on the light and dark ribbon
 
 ## Open checks (Model Setup / Shared Parameters): unverified until tested in Revit
+- [ ] Family Batch: button loads on the Families panel; new rules can be saved and loaded again
+- [ ] Family Batch: Check only on a folder copy reports the right actions and changes no file dates
+- [ ] Family Batch: Add shared parameter works in Revit 2023 (ForgeTypeId group, else BuiltInParameterGroup)
+      and lands in the picked group as instance/type
+- [ ] Family Batch: rename, formula and remove work; a failure in one leaves the others done
+- [ ] Family Batch: Purge (2023 Performance Adviser rule) removes unused nested families/types; numbers look
+      like Revit's own Purge Unused
+- [ ] Family Batch: output folder mirrors subfolders and has every family; overwrite makes the backup first;
+      other-version families are skipped
 - [ ] View Templates: button loads on the new Views panel; source from a file (opened detached, closed after) and
       from an open model
 - [ ] View Templates: Check only on a project vs the firm template: Copy / Nothing to do / Replace look right;

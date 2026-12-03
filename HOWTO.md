@@ -59,6 +59,7 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 | Create link worksets and organize existing linked model instances | **Linked Model Worksets** |
 | See and set Project Information (name, number, client, address...) in a model and all its links | **Project Info** |
 | Pull certain view templates from our template (or any model) into models, and see what differs | **View Templates** |
+| Change a folder of families: add shared parameters, rename/remove parameters, set formulas, purge | **Family Batch** |
 
 ---
 
@@ -639,6 +640,30 @@ Filters come with the template. If a model already has a filter with the same na
 model's own filter is kept; when its rules differ from the source's, the report lists it
 under **Filters to check**. The report (`view_templates_<date>_<time>.csv`) and the log go to
 Downloads.
+
+### Family Batch
+On the **Families** panel. Makes the same changes to every family in a folder.
+1. **Make new rules** or **Load saved rules**. New rules: tick what should change:
+   - **Add shared parameters**: pick the shared parameter file, tick the parameters, instance or
+     type, and the Properties group (the same for all of them; run again for others).
+   - **Rename parameters**: `Old name => New name; Other => Another`. Shared parameters keep their
+     names (they come from the file).
+   - **Set formulas**: `Area => Width * Depth; ...`.
+   - **Remove parameters**: `Name; Other name`. One used in another parameter's formula is kept.
+   - **Purge unused**: like Purge Unused, repeated until nothing more goes.
+   You can save the rules (`.json`) to run them again on another folder.
+2. Pick the folder of families (subfolders on or off; backup and archive folders are skipped)
+   and untick any you want left alone.
+3. Pick where results go: **another folder** (changed families saved there, unchanged ones copied
+   as they are, subfolders kept, originals untouched) or **overwrite the originals** (each one is
+   copied to `_backup_family_batch_<date>_<time>` in the families folder first).
+4. **Check only** first: each family is opened and the report says what would change and why
+   anything wouldn't (already there, name taken, not in this family...). Then run it again to
+   make the changes. Families saved in another Revit version are skipped (use **Upgrade Files**
+   first), and so is a family that's open in Revit.
+
+The report (`family_batch_<date>_<time>.csv`) and the log go to Downloads. Revit may leave a
+`.0001.rfa` backup next to an overwritten family; Upgrade Files and this tool skip those.
 
 ---
 

@@ -212,6 +212,19 @@ syncing, relinquishing and version skipping follow Shared Parameters (D33, D35).
 in Downloads. Why: pulling certain templates from the firm template into projects is done by
 hand today with Transfer Project Standards, which is all-or-nothing and silently renames.
 
+**D72 · 2026-12-03 · Family Batch: rules applied to a folder of families.** A button in
+`Model Setup.tab/Families.panel/`. Rules (add shared parameters, rename, set formulas, remove,
+purge) are built in the button or loaded from a saved `.json`, and applied in that order. Each
+change is checked first (`famplan`): already there, name taken, shared parameters can't be
+renamed, a parameter used in another's formula isn't removed. Each change runs in its own
+sub-transaction. Purge uses `Document.GetUnusedElements` (2024+) or the Performance Adviser purge
+rule (2023), repeated up to 5 times. Output: another folder (mirrors subfolders; unchanged
+families copied so the folder is complete; must be outside the source) or overwrite in place
+after copying each original to a `_backup_family_batch_<stamp>` folder (skipped by the folder
+scan). Other-version and open families are skipped. Reuses Upgrade Files' `find_files` and
+Shared Parameters' file reading and Properties-group fallbacks. Why: family library changes
+(a new shared parameter, a renamed one) are done one family at a time today.
+
 ## Model Setup
 
 **D32 · 2026-11-13 · Shared Parameters: picked by hand from the shared parameter file, kept as a

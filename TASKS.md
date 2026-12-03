@@ -29,7 +29,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [home] SP File Editor: group counts not shown, Validate row → select parameter, Model tab never checks data types
 - [ ] [you] Shared Parameters: keep one firm setup `.json` next to the shared parameter file? (Where?)
 - [ ] [home] Shared Parameters: "values can vary by group instance" option, if it's needed
-- [ ] [home] Shared Parameters: add them to families (.rfa) too, if needed
+- [x] 2026-12-03 · Shared Parameters into families: done by Family Batch (D72)
 - [ ] [work] Upgrade Files: try it on the templates folder in a newer Revit; work through its TESTING.md checks
 - [ ] [home] Model Audit: fix whatever the first run turns up
 - [ ] [work] Model Audit: try "Forma folder link" once the APS app exists
@@ -64,9 +64,10 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
   Step 1: a button that runs it in your open Revit across picked models. Step 2: overnight runs from a job file via
   `pyrevit run` + Windows Task Scheduler (or Revit Batch Processor). Replaces the backlog "batch NWC/IFC export".
 - [ ] [you] Batch Export: which tab? (A new Publish tab, or a panel on Model Setup)
-- [ ] [home] Family Batch (Model Setup tab): reuse Upgrade Files' folder walk, output mirroring and open/save-as;
-  add a rules `.json` → add shared parameters (reuse `spfile`), rename, remove, set formula, change group, purge;
-  dry-run report first; never overwrite the source unless asked (dated backup). Absorbs "add shared parameters to families".
+- [x] 2026-12-03 · Family Batch button on Model Setup's Families panel (D72): `famplan.py` (pure, tested),
+  `famedit.py`, `famrunner.py`; rules .json; Check only; output folder or overwrite with backup
+- [ ] [work] Family Batch: Check only, then changes, on a COPY of a family folder; work through its TESTING.md checks
+- [ ] [home] Family Batch: change a parameter's Properties group; set values on types; own icon
 - [x] 2026-12-03 · View Templates button on Model Setup's Views panel (D71): `vtplan.py` (pure, tested),
   `viewtemplates.py`, `vtrunner.py`
 - [ ] [work] View Templates: Check only, then Copy on a copy of a project; work through its TESTING.md checks
