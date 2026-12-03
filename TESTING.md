@@ -3,6 +3,10 @@
 Newest entry at the top. One entry per test session at work. Keep it short:
 what was run, what happened, the exact error text, and what to try next.
 
+### 2026-12-03: Model Audit exports
+- Result: User confirmed Export findings and Export results were tested and work as expected.
+- Next: none.
+
 ## Open checks (Forma Deploy): unverified until tested in Revit
 - [x] Cloud name: `.rvt` added or not (`CLOUD_NAME_WITH_EXTENSION`)
 - [x] Deploy: asks for project name first; writes unique timestamped job/log files to Downloads;
@@ -264,8 +268,8 @@ what was run, what happened, the exact error text, and what to try next.
 ## Open checks (Model Audit): unverified until tested in Revit
 - [ ] Both buttons load (IronPython): Standards Audit and Build Dashboard appear on the Model Audit tab
 - [ ] Dashboard Building / Discipline pickers: right buildings and disciplines from real project model names
-- [ ] Dashboard Export findings: the report panel opens; all differing records appear (including more than 300 in one inventory); Download .md works from a dashboard opened from disk in the work browser (Edge/Chrome); Copy all works where Download doesn't (e.g. a Teams/OneDrive preview); counts look right on a real project; Copilot accepts the .md
-- [ ] Dashboard Export results: choosing one inventory downloads every original occurrence and setting for selected models as CSV, including matching records, identical duplicates, and records beyond the 250-row display limit; search and Differences only don't filter it
+- [x] Dashboard Export findings: the report panel opens; all differing records appear (including more than 300 in one inventory); Download .md works from a dashboard opened from disk in the work browser (Edge/Chrome); Copy all works where Download doesn't (e.g. a Teams/OneDrive preview); counts look right on a real project; Copilot accepts the .md
+- [x] Dashboard Export results: choosing one inventory downloads every original occurrence and setting for selected models as CSV, including matching records, identical duplicates, and records beyond the 250-row display limit; search and Differences only don't filter it
 - [ ] Fill Patterns: CSV includes grid count and angle/origin/offset/shift/solid-line/segment geometry; the findings report flags identical geometry under different names; older runs without geometry don't create same-settings findings
 - [ ] `formadeploy` imports from Model Audit (shared.py path fallback)
 - [ ] Local folder run of Template Review: counts in `run_manifest.csv` match the last Dynamo run
