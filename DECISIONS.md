@@ -197,6 +197,21 @@ For the open model only: pyRevit Select links per type and a pick-one-type selec
 No automatic fixes yet: deleting or moving elements needs its own preview and decision.
 `runner.read_models` is the shared open/read/close loop for Links and Coordinates and Warnings.
 
+**D71 · 2026-12-03 · View Templates copies picked templates between models by name.** A button
+in `Model Setup.tab/Views.panel/`. Source: a template/model file (opened read-only, detached) or
+an open model. Templates match by name, ignoring case. Each is compared through a settings
+signature (names, never element ids): view type, scale, detail level, display style, discipline,
+phase filter, uncontrolled settings, view range offsets, filters (visibility, on/off, overrides),
+hidden categories and category overrides. Same settings: nothing to do. Different: Replace or
+Leave, the user's choice per run. Different view type: never replaced. Replace = rename the old,
+copy the new in under the real name with `ElementTransformUtils.CopyElements`, switch every view
+and view type default to it, delete the old, all in one sub-transaction (a failure undoes only
+that template). Name clashes on copy keep the model's own types and filters
+(UseDestinationTypes); a same-name filter with different rules is reported, not changed. Saving,
+syncing, relinquishing and version skipping follow Shared Parameters (D33, D35). Report and log
+in Downloads. Why: pulling certain templates from the firm template into projects is done by
+hand today with Transfer Project Standards, which is all-or-nothing and silently renames.
+
 ## Model Setup
 
 **D32 · 2026-11-13 · Shared Parameters: picked by hand from the shared parameter file, kept as a

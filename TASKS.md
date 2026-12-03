@@ -67,11 +67,10 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
 - [ ] [home] Family Batch (Model Setup tab): reuse Upgrade Files' folder walk, output mirroring and open/save-as;
   add a rules `.json` → add shared parameters (reuse `spfile`), rename, remove, set formula, change group, purge;
   dry-run report first; never overwrite the source unless asked (dated backup). Absorbs "add shared parameters to families".
-- [ ] [home] View Templates (Model Setup tab): pick a source (firm template or any model, opened in the background)
-  → tick templates → preview per target: new / same name, identical / same name, different (what differs) → copy
-  with `ElementTransformUtils.CopyElements`; "replace" moves views to the new copy, deletes the old one, keeps the
-  name. Flag filters that exist in the target under the same name but with different rules. Compare builds on
-  Model Audit's `view_templates` collector (needs view range, V/G and filter overrides added).
+- [x] 2026-12-03 · View Templates button on Model Setup's Views panel (D71): `vtplan.py` (pure, tested),
+  `viewtemplates.py`, `vtrunner.py`
+- [ ] [work] View Templates: Check only, then Copy on a copy of a project; work through its TESTING.md checks
+- [ ] [home] View Templates: own icon (uses Project Info's for now)
 
 ## Backlog: script ideas
 - Create building folders automatically (built and removed, see D24/D25); revisit with the Clarity trigger

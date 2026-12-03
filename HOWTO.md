@@ -58,6 +58,7 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 | Move existing shared parameters to a different Properties group | **Parameter Groups** |
 | Create link worksets and organize existing linked model instances | **Linked Model Worksets** |
 | See and set Project Information (name, number, client, address...) in a model and all its links | **Project Info** |
+| Pull certain view templates from our template (or any model) into models, and see what differs | **View Templates** |
 
 ---
 
@@ -614,6 +615,30 @@ Project Information are all listed.
 - **Export CSV** saves the grid (every model's values) for a record or a check.
 - If a model is still loaded as a link (e.g. a nested link that couldn't be unloaded), it's
   skipped with a note: unload it in Manage Links, then run again.
+
+### View Templates
+On the **Views** panel. Copies the view templates you pick from one template or model into
+other models.
+1. Pick the source: **a template or model file** (opened read-only in the background; a
+   workshared one opens detached) or **a model that's open in Revit**.
+2. Tick the templates to copy (each shows its view type).
+3. Pick the models to copy them into (same choices as Shared Parameters: the open model, a
+   folder, Forma, a job file, or the models linked in the open model).
+4. Choose what happens when a model already has a template with the same name but different
+   settings: **Replace** it (every view and view type using it switches to the new one, and
+   the old one is deleted) or **Leave** it and just report the differences.
+5. **Check only** first: each model is opened, compared and closed without saving. The report
+   says per template: Copy (not there), Nothing to do (already the same), Replace / Left as it
+   is (with what differs: scale, detail level, view range, filters and their overrides, hidden
+   categories, category overrides, phase filter, which settings the template doesn't control),
+   or same name but a different view type (never replaced).
+6. Run again with **Copy**. Models are synced/saved and relinquished like Shared Parameters;
+   other Revit versions are skipped.
+
+Filters come with the template. If a model already has a filter with the same name, the
+model's own filter is kept; when its rules differ from the source's, the report lists it
+under **Filters to check**. The report (`view_templates_<date>_<time>.csv`) and the log go to
+Downloads.
 
 ---
 

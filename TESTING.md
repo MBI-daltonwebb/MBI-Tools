@@ -71,6 +71,16 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Upgrade Files: the icon shows on the light and dark ribbon
 
 ## Open checks (Model Setup / Shared Parameters): unverified until tested in Revit
+- [ ] View Templates: button loads on the new Views panel; source from a file (opened detached, closed after) and
+      from an open model
+- [ ] View Templates: Check only on a project vs the firm template: Copy / Nothing to do / Replace look right;
+      the differences listed are real (compare two templates by hand); identical templates show no differences
+- [ ] View Templates: Copy brings the template and its filters; a same-name filter in the model is kept and listed
+      under Filters to check; no "Name 1" duplicates appear
+- [ ] View Templates: Replace switches every view (and view type default) to the new template, deletes the old
+      one, and the name stays the same; a view checked out by someone else makes only that template fail
+- [ ] View Templates: the duplicate-names handler works in IronPython (and pythonnet, if CPython is used)
+- [ ] View Templates: cloud/workshared models sync and relinquish; other-version models are skipped
 - [ ] Linked Model Worksets: creates the preferred nine named worksets except the host discipline; moves all recognized link instances except same-discipline links; host ending `_G` is recognized as GEN with or without a year; unknown host name offers discipline selection; `STRUC` maps to Structural; unrecognized links stay put; created worksets and moved links sync/save, ownership is relinquished, and the active model remains open
 - [ ] The Model Setup tab and button load (IronPython); the icon shows on the light and dark ribbon
 - [ ] Parameter Groups: lists bound shared parameters from the active model without a setup file; Check only reports current and destination groups; Move changes only selected groups, retaining categories, instance/type, and values, then saves/syncs and relinquishes
