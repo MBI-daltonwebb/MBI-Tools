@@ -18,8 +18,8 @@ It only reads models. It never saves or syncs anything.
 3. In Revit: **pyRevit** tab → **Settings** → **Custom Extension Directories** → **Add folder**
    → pick the repo folder (the one that holds `ModelAudit.extension` and
    `FormaDeploy.extension`) → **Save Settings and Reload**.
-4. A **Model Audit** tab appears with three buttons: **Build Dashboard**, **Links and
-   Coordinates** and **Standards Audit**.
+4. A **Model Audit** tab appears with four buttons: **Build Dashboard**, **Links and
+   Coordinates**, **Standards Audit** and **Warnings**.
 
 Keep both extensions together. Model Audit borrows Forma Deploy's code for cloud models.
 
@@ -251,6 +251,7 @@ In `ModelAudit.extension/lib/modelaudit/config.py`:
 | `CLOSE_WORKSETS` | `True` | Opens models with user worksets closed: faster, and links on those worksets don't load. Set to `False` if the counts look lower than expected. |
 | `DISMISS_DIALOGS` | `True` | Closes pop-ups automatically while models open. |
 | `LINK_CHECK_CLOSE_WORKSETS` | `True` | Links and Coordinates opens models with user worksets closed, so links don't load. Set to `False` if it says "no copies" for links that are placed. |
+| `WARNINGS_CLOSE_WORKSETS` | `True` | Warnings opens models with user worksets closed. Set to `False` if the counts are lower than Manage > Warnings shows. |
 | `LINK_ATTACHMENT` | `"Overlay"` | The standard link type; links of the other type are reported. `""` turns that check off. |
 
 The Forma region and the APS credentials file come from Forma Deploy's
@@ -297,3 +298,29 @@ The pyRevit window shows the coordinates of every model and the findings; the
 
 Lengths are in feet. Nested links are listed but not checked (they're checked in the model
 that links them directly).
+
+---
+
+## 9. See warnings by type (Warnings)
+
+1. Click **Warnings** and pick the models. Use **This open model only** while you're fixing
+   them; use a folder, job file or linked models to compare a whole project.
+2. Pick where results go (for several models, confirm).
+
+The pyRevit window lists the warning types, most common first, with a count, how many models
+have it, and what to do. Common types get a short name and advice (duplicate instances, walls
+or floors overlapping, room separation lines over walls, slightly off axis, rooms not enclosed,
+duplicate Mark/Number values, tags outside their room, joined elements that don't touch...);
+others show Revit's own text.
+
+For the open model, each type has a **Select N** link (up to 200 elements; click it to select and
+zoom). At the end you can pick one type and all its elements are selected and shown.
+
+| File | What it is |
+|---|---|
+| `warning_types.csv` | One row per warning type: name, Revit's text, what to do, total, how many models, then a count column per model |
+| `warning_models.csv` | One row per model: number of warnings and types, the most common three |
+| `warnings.csv` | Every warning: model, type, text, element ids (and the other elements involved) |
+
+Nothing is fixed automatically yet; fixes for the safe types are planned (see TASKS.md).
+

@@ -22,3 +22,9 @@ LINK_CHECK_CLOSE_WORKSETS = True
 # The firm's standard link type: Link Models and Deploy add links as Overlay.
 # Links of the other type are reported. "" turns the check off.
 LINK_ATTACHMENT = "Overlay"
+
+# --- Warnings --------------------------------------------------------------------
+# Open models with their user worksets closed for the Warnings button (faster).
+# UNVERIFIED: Revit may only list warnings for elements it has loaded. If the counts are
+# lower than Manage > Warnings shows in the model, set this False.
+WARNINGS_CLOSE_WORKSETS = True

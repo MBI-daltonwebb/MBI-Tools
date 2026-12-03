@@ -53,9 +53,12 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
 - [x] 2026-12-03 · Links and Coordinates answers: Overlay is typical (Attachment stays a Check); coordinates that
   differ from the reference are Problems (D69); stays on the Model Audit tab for now
 - [ ] [you] Retire Link Health now that Links and Coordinates covers it? (Link Health is quicker for one model)
-- [ ] [home] Warnings (Model Audit tab): open model → warnings grouped by type with counts; pick a group → select and
-  zoom to its elements; CSV. Across models via the picker → counts per type for the dashboard. Later, careful fixes
-  for safe types only (room separation lines over walls, identical marks), each one previewed.
+- [x] 2026-12-03 · Warnings button on the Model Audit tab (D70): `warncheck.py` (pure, tested), `warncollect.py`,
+  `warnrunner.py`; per type / per model / every warning CSVs; open model: Select links + select-and-zoom
+- [ ] [work] Warnings: test on the open model and a folder; work through its TESTING.md checks
+- [ ] [home] Warnings: careful fixes for safe types (room separation lines over walls, duplicate instances),
+  each one previewed; add names for any common types the first runs show without one
+- [ ] [home] Warnings: own icon (uses Link Health's for now)
 - [ ] [home] Batch Export: sheet set + export setup names → PDF (native API, 2022+), DWG (named export setup), IFC
   and NWC (need their exporters installed); file names from a pattern of sheet/project parameters (pure, tested).
   Step 1: a button that runs it in your open Revit across picked models. Step 2: overnight runs from a job file via

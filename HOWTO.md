@@ -53,6 +53,7 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 | Upgrade our templates or standard models to a newer Revit version | **Upgrade Files** |
 | Compare standards (line styles, filters, templates...) across models/templates | **Standards Audit**, **Build Dashboard** |
 | Check every model's links (broken, local, attached, duplicated, unpinned, wrong workset) and that their shared coordinates line up | **Links and Coordinates** |
+| See a model's (or a project's) warnings by type, what to do about each, and select them | **Warnings** |
 | Add shared parameters to a model, our templates, or a project's Forma models | **Shared Parameters** |
 | Move existing shared parameters to a different Properties group | **Parameter Groups** |
 | Create link worksets and organize existing linked model instances | **Linked Model Worksets** |
@@ -307,6 +308,17 @@ Links aren't loaded during the check (user worksets stay closed), so placement i
 against the linked model's own record when it's in the same run, or against the loaded link
 for the open model. Otherwise it says *Not checked*. Fix links with **Relink Active**, worksets
 with **Linked Model Worksets**, old versions with **Upgrade Files**.
+
+### Warnings
+Revit's warnings, grouped by type, most common first, with what to do about the common ones
+(duplicate instances, overlapping walls/floors/lines, room separation lines over walls, off axis,
+unenclosed rooms, duplicate marks...). Read-only.
+1. Pick the models (same choices as Standards Audit). **This open model only** is the one to
+   use while fixing: each type gets a **Select** link in the pyRevit window, and at the end you
+   can pick one type to select and zoom to its elements.
+2. Pick where results go. A `Warnings_<date>_<time>` folder gets `warning_types.csv` (one row
+   per type, one count column per model), `warning_models.csv` (totals per model) and
+   `warnings.csv` (every warning with its element ids).
 
 ---
 

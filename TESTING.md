@@ -272,6 +272,13 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Links and Coordinates: a missing local link, an unloaded link, an Attachment link, two copies at the same
       spot, an unpinned link and a link on the wrong workset are each reported once
 - [ ] Links and Coordinates: older local link reports its Revit version (BasicFileInfo on a linked file)
+- [ ] Links and Coordinates: still runs after the shared open/read/close loop moved to `runner.read_models`
+- [ ] Warnings: button loads; on the open model the counts per type match Manage > Warnings
+- [ ] Warnings: Select links in the pyRevit window select and zoom to the elements (pyRevit linkify)
+- [ ] Warnings: picking a type at the end selects all its elements and zooms to them
+- [ ] Warnings: on a folder/job run with user worksets closed (`WARNINGS_CLOSE_WORKSETS`) the counts match
+      the same models opened normally
+- [ ] Warnings: the names for common types match real Revit 2023 warning texts (`warncheck.KNOWN`)
 
 ---
 

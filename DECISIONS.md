@@ -188,6 +188,15 @@ usually ARCH), so a different true north, internal-origin position or elevation 
 Links not placed by shared coordinates stay a Check. Overlay stays the standard link type
 ("typically"), so Attachment stays a Check.
 
+**D70 · 2026-12-03 · Warnings: read-only, grouped by warning type, across models.** A button on the
+Model Audit tab with the same picker and detached opening (user worksets closed,
+`WARNINGS_CLOSE_WORKSETS`). Warnings are grouped by their failure definition GUID (Revit's own
+type), named and given advice from a short list of common types in `warncheck.KNOWN`, else
+Revit's first sentence. CSVs: per type (a count column per model), per model, every warning.
+For the open model only: pyRevit Select links per type and a pick-one-type select-and-zoom.
+No automatic fixes yet: deleting or moving elements needs its own preview and decision.
+`runner.read_models` is the shared open/read/close loop for Links and Coordinates and Warnings.
+
 ## Model Setup
 
 **D32 · 2026-11-13 · Shared Parameters: picked by hand from the shared parameter file, kept as a

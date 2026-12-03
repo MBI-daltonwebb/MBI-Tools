@@ -35,6 +35,55 @@ def _document_row(doc, target, src):
             u"Cloud" if target["kind"] == "cloud" else u"Local", project_guid, model_guid]
 
 
+def new_logged_folder(out_root, log, prefix, log_file):
+    """A new <prefix><date>_<time> folder; a log with no file yet is kept there too."""
+    folder = new_run_folder(out_root, prefix=prefix)
+    if getattr(log, "path", "") is None:
+        log.path = os.path.join(folder, log_file)
+    log.info(u"Run folder: {0}".format(folder))
+    return folder
+
+
+def read_models(app, uiapp, targets, log, read, close_worksets=None, progress=None,
+                cancelled=None):
+    """Open each target read-only (opener.open_for_audit), call read(doc, target, source)
+    and close it again (unless it was already open). Used by the buttons that read
+    something other than the standards inventories.
+    Returns (records, failures); failures are [(label, error text, traceback)]."""
+    records, failures = [], []
+    with revit_utils.SuppressWarnings(app), opener.DismissDialogs(uiapp, log):
+        for i, target in enumerate(targets, 1):
+            if cancelled and cancelled():
+                log.warn(u"Cancelled; {0} model(s) not read.".format(len(targets) - i + 1))
+                break
+            if progress:
+                progress(i, len(targets), target["label"])
+            log.info(u"Reading {0} of {1}: {2}".format(i, len(targets), target["label"]))
+            doc, opened_here = None, False
+            try:
+                doc, opened_here = opener.open_for_audit(app, target,
+                                                         close_worksets=close_worksets)
+                records.append(read(doc, target, opener.source_label(doc, target)))
+                if not opened_here:
+                    log.info(u"{0} was already open; read it and left it open.".format(
+                        target["label"]))
+            except Exception as ex:
+                failures.append((target["label"], to_text(ex), to_text(traceback.format_exc())))
+                log.error(u"{0}: {1}".format(target["label"], to_text(ex)))
+            finally:
+                if doc is not None and opened_here:
+                    try:
+                        doc.Close(False)
+                    except Exception as ex:
+                        log.warn(u"Couldn't close {0}: {1}".format(target["label"], to_text(ex)))
+    return records, failures
+
+
+def write_errors(folder, failures, name=ERRORS_FILE):
+    with io.open(os.path.join(folder, name), "w", encoding="utf-8-sig") as f:
+        f.write(u"\n".join(u"MODEL: {0}\n{1}\n".format(label, tb) for label, _, tb in failures))
+
+
 def run(app, uiapp, targets, out_root, log, progress=None, cancelled=None):
     """Audit every target. progress(i, n, label) is called before each model;
     cancelled() -> True stops after the current model.
