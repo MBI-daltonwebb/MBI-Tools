@@ -225,6 +225,18 @@ scan). Other-version and open families are skipped. Reuses Upgrade Files' `find_
 Shared Parameters' file reading and Properties-group fallbacks. Why: family library changes
 (a new shared parameter, a renamed one) are done one family at a time today.
 
+**D73 · 2026-12-03 · Batch Export is on the Model Audit tab (Export panel), step 1: run in Revit.**
+Exporting never changes a model, so it reuses Model Audit's picker and read-only detached
+opening (`runner.read_models`), with every workset open (`EXPORT_CLOSE_WORKSETS = False`). PDF
+uses Revit's own PDF export (2022+), one sheet per call with Combine on so `FileName` names it
+exactly, or all sheets combined. DWG: a named export setup or the default, MergedViews on. IFC:
+default IFCExportOptions inside a rolled-back transaction. NWC: needs the Navisworks exporter.
+File names from a pattern of sheet then Project Information parameters plus {Model}/{Date}
+(`exportplan`, pure). Settings are a `.json`, so step 2 (overnight from Task Scheduler via
+`pyrevit run` or Revit Batch Processor) can use the same file. Placement was Claude's
+call (the tab question was open); move it if another tab fits better. Why: a local, free option
+next to Clarity for routine sets.
+
 ## Model Setup
 
 **D32 · 2026-11-13 · Shared Parameters: picked by hand from the shared parameter file, kept as a

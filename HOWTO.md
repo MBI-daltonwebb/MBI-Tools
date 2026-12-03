@@ -54,6 +54,7 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 | Compare standards (line styles, filters, templates...) across models/templates | **Standards Audit**, **Build Dashboard** |
 | Check every model's links (broken, local, attached, duplicated, unpinned, wrong workset) and that their shared coordinates line up | **Links and Coordinates** |
 | See a model's (or a project's) warnings by type, what to do about each, and select them | **Warnings** |
+| Export sheets to PDF/DWG (or models to IFC/NWC) from many models at once, named from sheet parameters | **Batch Export** |
 | Add shared parameters to a model, our templates, or a project's Forma models | **Shared Parameters** |
 | Move existing shared parameters to a different Properties group | **Parameter Groups** |
 | Create link worksets and organize existing linked model instances | **Linked Model Worksets** |
@@ -321,6 +322,24 @@ unenclosed rooms, duplicate marks...). Read-only.
 2. Pick where results go. A `Warnings_<date>_<time>` folder gets `warning_types.csv` (one row
    per type, one count column per model), `warning_models.csv` (totals per model) and
    `warnings.csv` (every warning with its element ids).
+
+### Batch Export
+On the **Export** panel. Exports from many models in one go, in your Revit (keep it running).
+Read-only: models are opened detached with all worksets open, exported and closed unsaved.
+1. **Set up an export** or **Load saved export settings**. Setting up:
+   - Tick the formats: **PDF** and **DWG** export sheets; **IFC** and **NWC** export the model.
+   - Which sheets: a sheet set (picked from the open model's sets; every model needs a set with
+     that name) or every sheet.
+   - File names: sheet or Project Information parameters in braces, plus `{Model}` and `{Date}`,
+     e.g. `{Project Number}_{Sheet Number} - {Sheet Name}`. Repeats get ` (2)`.
+   - PDF: one per sheet, or one combined PDF per model. DWG: one of the open model's export
+     setups, or Revit's default (views are merged, so no xref per viewport).
+   - The output folder, and whether each model gets its own folder. Save the settings to run
+     the same export again.
+2. Pick the models (same choices as Standards Audit) and confirm.
+
+`batch_export_report.csv` in the output folder lists every file and anything that failed.
+NWC needs the Navisworks exporter installed. Overnight runs (Task Scheduler) are next; see TASKS.md.
 
 ---
 

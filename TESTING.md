@@ -278,6 +278,12 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Dashboard opens in the browser after the run; time to build it from IronPython on ~10 models
 - [ ] Cancel on the progress bar stops after the current model
 - [ ] Forma folder link (needs the APS app): lists cloud models, subfolders option works
+- [ ] Batch Export: button loads on the new Export panel; settings save and load
+- [ ] Batch Export: PDF per sheet from a model that's NOT the active document (background export) is named by
+      the pattern; combined PDF works; paper size follows the sheet
+- [ ] Batch Export: DWG with a named export setup and with the default; one file per sheet, views merged
+- [ ] Batch Export: IFC (inside a rolled-back transaction) and NWC (exporter installed) from a detached model
+- [ ] Batch Export: a model without the sheet set is reported, the rest carry on; cloud models from a job file work
 - [ ] Links and Coordinates: button loads (IronPython) and its run finishes on the open model and on a folder of 3+ models
 - [ ] Links and Coordinates: with user worksets closed (`LINK_CHECK_CLOSE_WORKSETS`), placed links are still found
       (no false "no copies"); status reads `InClosedWorkset`; pinned and workset values are right

@@ -59,11 +59,13 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
 - [ ] [home] Warnings: careful fixes for safe types (room separation lines over walls, duplicate instances),
   each one previewed; add names for any common types the first runs show without one
 - [ ] [home] Warnings: own icon (uses Link Health's for now)
-- [ ] [home] Batch Export: sheet set + export setup names → PDF (native API, 2022+), DWG (named export setup), IFC
-  and NWC (need their exporters installed); file names from a pattern of sheet/project parameters (pure, tested).
-  Step 1: a button that runs it in your open Revit across picked models. Step 2: overnight runs from a job file via
-  `pyrevit run` + Windows Task Scheduler (or Revit Batch Processor). Replaces the backlog "batch NWC/IFC export".
-- [ ] [you] Batch Export: which tab? (A new Publish tab, or a panel on Model Setup)
+- [x] 2026-12-03 · Batch Export step 1 on the Model Audit tab, Export panel (D73): `exportplan.py` (pure, tested),
+  `exporter.py`, `exportrunner.py`; PDF/DWG per sheet, IFC/NWC per model; settings .json
+- [ ] [work] Batch Export: try PDF and DWG on two models, then IFC/NWC; work through its TESTING.md checks
+- [ ] [you] Batch Export: OK on the Model Audit tab (Export panel), or its own tab?
+- [ ] [home] Batch Export step 2: overnight runs from a saved settings file + model list via `pyrevit run` and
+  Windows Task Scheduler (or Revit Batch Processor); needs a logged-in PC with Revit and Forma access
+- [ ] [home] Batch Export: own icon (uses Build Dashboard's for now)
 - [x] 2026-12-03 · Family Batch button on Model Setup's Families panel (D72): `famplan.py` (pure, tested),
   `famedit.py`, `famrunner.py`; rules .json; Check only; output folder or overwrite with backup
 - [ ] [work] Family Batch: Check only, then changes, on a COPY of a family folder; work through its TESTING.md checks

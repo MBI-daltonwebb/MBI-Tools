@@ -18,8 +18,9 @@ It only reads models. It never saves or syncs anything.
 3. In Revit: **pyRevit** tab → **Settings** → **Custom Extension Directories** → **Add folder**
    → pick the repo folder (the one that holds `ModelAudit.extension` and
    `FormaDeploy.extension`) → **Save Settings and Reload**.
-4. A **Model Audit** tab appears with four buttons: **Build Dashboard**, **Links and
-   Coordinates**, **Standards Audit** and **Warnings**.
+4. A **Model Audit** tab appears with **Build Dashboard**, **Links and Coordinates**,
+   **Standards Audit** and **Warnings** on the Standards panel, and **Batch Export** on the
+   Export panel.
 
 Keep both extensions together. Model Audit borrows Forma Deploy's code for cloud models.
 
@@ -252,6 +253,7 @@ In `ModelAudit.extension/lib/modelaudit/config.py`:
 | `DISMISS_DIALOGS` | `True` | Closes pop-ups automatically while models open. |
 | `LINK_CHECK_CLOSE_WORKSETS` | `True` | Links and Coordinates opens models with user worksets closed, so links don't load. Set to `False` if it says "no copies" for links that are placed. |
 | `WARNINGS_CLOSE_WORKSETS` | `True` | Warnings opens models with user worksets closed. Set to `False` if the counts are lower than Manage > Warnings shows. |
+| `EXPORT_CLOSE_WORKSETS` | `False` | Batch Export opens models with every workset open, so everything prints. |
 | `LINK_ATTACHMENT` | `"Overlay"` | The standard link type; links of the other type are reported. `""` turns that check off. |
 
 The Forma region and the APS credentials file come from Forma Deploy's
@@ -323,4 +325,32 @@ zoom). At the end you can pick one type and all its elements are selected and sh
 | `warnings.csv` | Every warning: model, type, text, element ids (and the other elements involved) |
 
 Nothing is fixed automatically yet; fixes for the safe types are planned (see TASKS.md).
+
+---
+
+## 10. Export many models (Batch Export)
+
+On the **Export** panel. It runs in your Revit, model after model; leave Revit alone until it's
+done. Nothing is saved in the models.
+
+1. **Set up an export** (or **Load saved export settings** to repeat one):
+   - **Formats**: PDF and DWG export sheets; IFC and NWC export the whole model.
+   - **Sheets**: a sheet set from the open model's list (each model needs a set with the same
+     name; a model without it is reported) or every sheet. Placeholder sheets are skipped.
+   - **File names**: e.g. `{Project Number}_{Sheet Number} - {Sheet Name}`. Any sheet parameter
+     or Project Information parameter in braces, plus `{Model}` and `{Date}`. Characters Windows
+     doesn't allow become `-`; two sheets with the same name get ` (2)`. A parameter with no value
+     is left out and noted in the log.
+   - **PDF**: one per sheet, or one combined PDF per model.
+   - **DWG**: one of the open model's DWG export setups, or Revit's default.
+   - **Output folder**, and a folder per model or not.
+   - Save the settings (`.json`) to use them again.
+2. Pick the models (same choices as Standards Audit) and confirm.
+
+Models open detached with **all worksets open** (`EXPORT_CLOSE_WORKSETS`), so links and
+everything on the sheets load; this is slower than the audits. IFC and NWC files are named after
+the model. NWC needs the Navisworks exporter installed on the PC.
+
+`batch_export_report.csv` in the output folder lists every file exported and anything that
+failed, with the reason. The pyRevit window shows only the problems.
 

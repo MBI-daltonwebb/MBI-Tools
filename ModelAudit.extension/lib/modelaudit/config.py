@@ -28,3 +28,8 @@ LINK_ATTACHMENT = "Overlay"
 # UNVERIFIED: Revit may only list warnings for elements it has loaded. If the counts are
 # lower than Manage > Warnings shows in the model, set this False.
 WARNINGS_CLOSE_WORKSETS = True
+
+# --- Batch Export ----------------------------------------------------------------
+# Exports need every workset open: elements on closed worksets don't print or export.
+# Models are still opened detached (workshared) and never saved.
+EXPORT_CLOSE_WORKSETS = False
