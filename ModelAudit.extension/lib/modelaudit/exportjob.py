@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Batch Export overnight jobs (step 2, D74). Pure Python: the job file, the files that
+"""Batch Export overnight jobs (step 2, D83). Pure Python: the job file, the files that
 start it, the Windows Task Scheduler task, and the last-run status.
 
 A job is a folder (one per job, under jobs_root()) holding:
@@ -166,7 +166,7 @@ def _py_text(s):
 def launcher_text(job_path, lib_paths):
     paths = u",\n         ".join(_py_text(p) for p in lib_paths)
     return u"""# -*- coding: utf-8 -*-
-# Batch Export overnight launcher, written by the Batch Export button (D74).
+# Batch Export overnight launcher, written by the Batch Export button (D83).
 # Task Scheduler runs run_export.bat, which runs:  pyrevit run <this file> --revit=<year>
 import io
 import os
@@ -195,7 +195,7 @@ except Exception:
 def batch_text(cli, launcher, revit, cli_log):
     """cli: full path to pyrevit.exe, or "" to rely on PATH."""
     return (u"@echo off\r\n"
-            u"rem Batch Export overnight job, written by the Batch Export button (D74).\r\n"
+            u"rem Batch Export overnight job, written by the Batch Export button (D83).\r\n"
             u"chcp 65001 >nul\r\n"
             u"\"{cli}\" run \"{launcher}\" --revit={revit} --purge > \"{log}\" 2>&1\r\n").format(
         cli=cli or u"pyrevit", launcher=launcher, revit=revit, log=cli_log)

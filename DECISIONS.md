@@ -164,7 +164,7 @@ empty template, not dashboards with data.
 - The repo may hold made-up example data (`examples/`); D30's "no dashboards with data" is about
   real project data.
 
-**D68 · 2026-12-02 · Links and Coordinates: a read-only link and shared-coordinate check across models.**
+**D77 · 2026-12-02 · Links and Coordinates: a read-only link and shared-coordinate check across models.**
 A button on the Model Audit tab, using the same model picker and detached, never-saved opening
 as Standards Audit (D28, D29); Link Health stays as the quick check of the open model. User
 worksets stay closed so links don't load (`LINK_CHECK_CLOSE_WORKSETS`). Two levels: **Problem**
@@ -180,15 +180,15 @@ model's record in the same run (matched by cloud model GUID or path); otherwise 
 Tolerances 0.01 ft and 0.01°. Coordinate differences are Checks, not Problems: they're fine when
 links are placed by shared coordinates. Nested links are listed, not checked. Output is CSVs and
 the pyRevit window, not the dashboard. Why: link and coordinate mistakes are found one model at
-a time today, usually late. Coordinate differences replaced by D69.
+a time today, usually late. Coordinate differences replaced by D78.
 
-**D69 · 2026-12-03 · Coordinates that differ from the reference model are Problems.** Replaces
-that part of D68. Every model of a project shares one set of shared coordinates (the reference,
+**D78 · 2026-12-03 · Coordinates that differ from the reference model are Problems.** Replaces
+that part of D77. Every model of a project shares one set of shared coordinates (the reference,
 usually ARCH), so a different true north, internal-origin position or elevation is a Problem.
 Links not placed by shared coordinates stay a Check. Overlay stays the standard link type
 ("typically"), so Attachment stays a Check.
 
-**D70 · 2026-12-03 · Warnings: read-only, grouped by warning type, across models.** A button on the
+**D79 · 2026-12-03 · Warnings: read-only, grouped by warning type, across models.** A button on the
 Model Audit tab with the same picker and detached opening (user worksets closed,
 `WARNINGS_CLOSE_WORKSETS`). Warnings are grouped by their failure definition GUID (Revit's own
 type), named and given advice from a short list of common types in `warncheck.KNOWN`, else
@@ -197,7 +197,7 @@ For the open model only: pyRevit Select links per type and a pick-one-type selec
 No automatic fixes yet: deleting or moving elements needs its own preview and decision.
 `runner.read_models` is the shared open/read/close loop for Links and Coordinates and Warnings.
 
-**D71 · 2026-12-03 · View Templates copies picked templates between models by name.** A button
+**D80 · 2026-12-03 · View Templates copies picked templates between models by name.** A button
 in `Model Setup.tab/Views.panel/`. Source: a template/model file (opened read-only, detached) or
 an open model. Templates match by name, ignoring case. Each is compared through a settings
 signature (names, never element ids): view type, scale, detail level, display style, discipline,
@@ -212,7 +212,7 @@ syncing, relinquishing and version skipping follow Shared Parameters (D33, D35).
 in Downloads. Why: pulling certain templates from the firm template into projects is done by
 hand today with Transfer Project Standards, which is all-or-nothing and silently renames.
 
-**D72 · 2026-12-03 · Family Batch: rules applied to a folder of families.** A button in
+**D81 · 2026-12-03 · Family Batch: rules applied to a folder of families.** A button in
 `Model Setup.tab/Families.panel/`. Rules (add shared parameters, rename, set formulas, remove,
 purge) are built in the button or loaded from a saved `.json`, and applied in that order. Each
 change is checked first (`famplan`): already there, name taken, shared parameters can't be
@@ -225,7 +225,7 @@ scan). Other-version and open families are skipped. Reuses Upgrade Files' `find_
 Shared Parameters' file reading and Properties-group fallbacks. Why: family library changes
 (a new shared parameter, a renamed one) are done one family at a time today.
 
-**D73 · 2026-12-03 · Batch Export is on the Model Audit tab (Export panel), step 1: run in Revit.**
+**D82 · 2026-12-03 · Batch Export is on the Model Audit tab (Export panel), step 1: run in Revit.**
 Exporting never changes a model, so it reuses Model Audit's picker and read-only detached
 opening (`runner.read_models`), with every workset open (`EXPORT_CLOSE_WORKSETS = False`). PDF
 uses Revit's own PDF export (2022+), one sheet per call with Combine on so `FileName` names it
@@ -237,7 +237,7 @@ File names from a pattern of sheet then Project Information parameters plus {Mod
 call (the tab question was open); move it if another tab fits better. Why: a local, free option
 next to Clarity for routine sets.
 
-**D74 · 2026-12-03 · Batch Export step 2: overnight jobs via `pyrevit run` + Windows Task Scheduler.**
+**D83 · 2026-12-03 · Batch Export step 2: overnight jobs via `pyrevit run` + Windows Task Scheduler.**
 The button's "Schedule it" saves a job folder (`%LOCALAPPDATA%\FirmScripts\Batch Export jobs\<name>`,
 or `EXPORT_JOBS_FOLDER`): `job.json` (settings + models + Revit version + schedule), a generated
 `run_export.py` with the job and lib paths written in, `run_export.bat` (`pyrevit run <launcher>

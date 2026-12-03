@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Batch Export overnight: run one saved job in the Revit that `pyrevit run` started
-(D74). Called by the job's run_export.py. No UI: everything goes to the job folder
+(D83). Called by the job's run_export.py. No UI: everything goes to the job folder
 (last_run.json, last_run_log.txt) and the export's own batch_export_report.csv."""
 import datetime
 import os

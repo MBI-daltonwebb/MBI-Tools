@@ -29,7 +29,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [home] SP File Editor: group counts not shown, Validate row → select parameter, Model tab never checks data types
 - [ ] [you] Shared Parameters: keep one firm setup `.json` next to the shared parameter file? (Where?)
 - [ ] [home] Shared Parameters: "values can vary by group instance" option, if it's needed
-- [x] 2026-12-03 · Shared Parameters into families: done by Family Batch (D72)
+- [x] 2026-12-03 · Shared Parameters into families: done by Family Batch (D81)
 - [ ] [work] Upgrade Files: try it on the templates folder in a newer Revit; work through its TESTING.md checks
 - [ ] [home] Model Audit: fix whatever the first run turns up
 - [ ] [work] Model Audit: try "Forma folder link" once the APS app exists
@@ -43,7 +43,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 
 ## New tools (picked 2026-12-02)
 Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Ideate covers them).
-- [x] 2026-12-02 · Links and Coordinates button on the Model Audit tab (D68): `linkcheck.py` (pure, 21 tests),
+- [x] 2026-12-02 · Links and Coordinates button on the Model Audit tab (D77): `linkcheck.py` (pure, 21 tests),
   `linkcollect.py`, `linkrunner.py`; CSVs + pyRevit window. Replaces the backlog "link health across a folder"
   and "coordinate drift".
 - [ ] [work] Links and Coordinates: run it on the open model, then on a project's models (folder or job file);
@@ -51,19 +51,19 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
 - [ ] [home] Links and Coordinates: its own icon (uses Link Health's for now)
 - [ ] [home] Links and Coordinates: findings into the dashboard / Power BI, if the CSVs aren't enough
 - [x] 2026-12-03 · Links and Coordinates answers: Overlay is typical (Attachment stays a Check); coordinates that
-  differ from the reference are Problems (D69); stays on the Model Audit tab for now
+  differ from the reference are Problems (D78); stays on the Model Audit tab for now
 - [ ] [you] Retire Link Health now that Links and Coordinates covers it? (Link Health is quicker for one model)
-- [x] 2026-12-03 · Warnings button on the Model Audit tab (D70): `warncheck.py` (pure, tested), `warncollect.py`,
+- [x] 2026-12-03 · Warnings button on the Model Audit tab (D79): `warncheck.py` (pure, tested), `warncollect.py`,
   `warnrunner.py`; per type / per model / every warning CSVs; open model: Select links + select-and-zoom
 - [ ] [work] Warnings: test on the open model and a folder; work through its TESTING.md checks
 - [ ] [home] Warnings: careful fixes for safe types (room separation lines over walls, duplicate instances),
   each one previewed; add names for any common types the first runs show without one
 - [ ] [home] Warnings: own icon (uses Link Health's for now)
-- [x] 2026-12-03 · Batch Export step 1 on the Model Audit tab, Export panel (D73): `exportplan.py` (pure, tested),
+- [x] 2026-12-03 · Batch Export step 1 on the Model Audit tab, Export panel (D82): `exportplan.py` (pure, tested),
   `exporter.py`, `exportrunner.py`; PDF/DWG per sheet, IFC/NWC per model; settings .json
 - [ ] [work] Batch Export: try PDF and DWG on two models, then IFC/NWC; work through its TESTING.md checks
 - [ ] [you] Batch Export: OK on the Model Audit tab (Export panel), or its own tab?
-- [x] 2026-12-03 · Batch Export step 2, overnight jobs (D74): `exportjob.py` (pure, tested), `exportjobrun.py`,
+- [x] 2026-12-03 · Batch Export step 2, overnight jobs (D83): `exportjob.py` (pure, tested), `exportjobrun.py`,
   `exportschedule.py`; "Schedule it" and "Scheduled exports" in the button; `pyrevit run` + Task Scheduler
 - [ ] [work] Batch Export overnight: schedule a 2-model PDF job, "Run it now", check last_run_cli.txt and
   last_run_log.txt; then a real night run with the PC locked; work through its TESTING.md checks
@@ -71,11 +71,11 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
   let the launcher skip it
 - [ ] [home] Batch Export overnight: email or Teams note when a run finishes (needs IT for mail/webhook)
 - [ ] [home] Batch Export: own icon (uses Build Dashboard's for now)
-- [x] 2026-12-03 · Family Batch button on Model Setup's Families panel (D72): `famplan.py` (pure, tested),
+- [x] 2026-12-03 · Family Batch button on Model Setup's Families panel (D81): `famplan.py` (pure, tested),
   `famedit.py`, `famrunner.py`; rules .json; Check only; output folder or overwrite with backup
 - [ ] [work] Family Batch: Check only, then changes, on a COPY of a family folder; work through its TESTING.md checks
 - [ ] [home] Family Batch: change a parameter's Properties group; set values on types; own icon
-- [x] 2026-12-03 · View Templates button on Model Setup's Views panel (D71): `vtplan.py` (pure, tested),
+- [x] 2026-12-03 · View Templates button on Model Setup's Views panel (D80): `vtplan.py` (pure, tested),
   `viewtemplates.py`, `vtrunner.py`
 - [ ] [work] View Templates: Check only, then Copy on a copy of a project; work through its TESTING.md checks
 - [ ] [home] View Templates: own icon (uses Project Info's for now)

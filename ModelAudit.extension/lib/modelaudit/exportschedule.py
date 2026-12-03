@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Batch Export overnight jobs: write a job folder and register it with Windows Task
-Scheduler (schtasks.exe), list jobs, run one now, remove one (D74). Uses .NET for the
+Scheduler (schtasks.exe), list jobs, run one now, remove one (D83). Uses .NET for the
 process; no Revit API, no UI."""
 import datetime
 import io

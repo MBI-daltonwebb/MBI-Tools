@@ -3,7 +3,7 @@
 names built from sheet and project parameters. The settings can be saved and loaded.
 Read-only: models are opened detached (all worksets, so everything prints) and closed
 without saving. Runs now in this Revit, or is scheduled overnight in its own Revit via
-`pyrevit run` and Windows Task Scheduler (D74)."""
+`pyrevit run` and Windows Task Scheduler (D83)."""
 __title__ = "Batch\nExport"
 __author__ = "Digital Delivery"
 

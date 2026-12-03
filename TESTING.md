@@ -284,7 +284,7 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Batch Export: DWG with a named export setup and with the default; one file per sheet, views merged
 - [ ] Batch Export: IFC (inside a rolled-back transaction) and NWC (exporter installed) from a detached model
 - [ ] Batch Export: a model without the sheet set is reported, the rest carry on; cloud models from a job file work
-- [ ] Batch Export overnight (D74): Schedule it makes the job folder and the task (schtasks imports task.xml,
+- [ ] Batch Export overnight (D83): Schedule it makes the job folder and the task (schtasks imports task.xml,
       UTF-16); Task Scheduler shows it under your login, "Run only when user is logged on", wake to run
 - [ ] Batch Export overnight: pyrevit.exe is found (else the .bat uses `pyrevit` from PATH)
 - [ ] Batch Export overnight: `pyrevit run run_export.py --revit=2023 --purge` with NO model starts Revit, runs

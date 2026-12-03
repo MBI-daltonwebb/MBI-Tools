@@ -253,7 +253,7 @@ def _never_set(m):
 
 def check_coordinates(models, reference_label):
     """Problems for models whose shared coordinates don't match the reference model's:
-    every model of a project shares one set of coordinates (D69)."""
+    every model of a project shares one set of coordinates (D78)."""
     ref = None
     for m in models:
         if m["label"] == reference_label:
