@@ -27,6 +27,8 @@
     <ToolBar DockPanel.Dock="Top" Padding="4,2">
       <Button x:Name="BtnNew"    Content="New"     Style="{StaticResource ToolbarButton}"/>
       <Button x:Name="BtnOpen"   Content="Open"    Style="{StaticResource ToolbarButton}"/>
+      <Button x:Name="BtnImportModel" Content="From Model" Style="{StaticResource ToolbarButton}"
+              ToolTip="Choose shared parameters from the active Revit project to add. The model is not changed."/>
       <Button x:Name="BtnSave"   Content="Save"    Style="{StaticResource ToolbarButton}"/>
       <Button x:Name="BtnSaveAs" Content="Save As" Style="{StaticResource ToolbarButton}"/>
       <Separator/>
@@ -96,13 +98,16 @@
                       CanUserDeleteRows="False"
                       GridLinesVisibility="Horizontal"
                       HeadersVisibility="Column"
-                      RowHeaderWidth="0">
+                      RowHeaderWidth="0"
+                      HorizontalScrollBarVisibility="Auto">
               <DataGrid.Columns>
                 <DataGridTextColumn Header="Name"        Binding="{Binding name}"        Width="180"/>
                 <DataGridTextColumn Header="Data Type"   Binding="{Binding TypeLabel}"   Width="90"/>
-                <DataGridTextColumn Header="Group"       Binding="{Binding group}"        Width="100"/>
-                <DataGridCheckBoxColumn Header="Visible" Binding="{Binding visible}"      Width="60"/>
-                <DataGridTextColumn Header="Description" Binding="{Binding description}"  Width="*"/>
+                <DataGridTextColumn Header="Group"       Binding="{Binding group}"        Width="140"/>
+                <DataGridCheckBoxColumn Header="Visible"       Binding="{Binding visible}"          Width="60"/>
+                <DataGridCheckBoxColumn Header="User Mod"      Binding="{Binding usermodifiable}"   Width="68"/>
+                <DataGridCheckBoxColumn Header="Hide No Value" Binding="{Binding hidewhennovalue}"  Width="90"/>
+                <DataGridTextColumn     Header="Description"   Binding="{Binding description}"      Width="260"/>
               </DataGrid.Columns>
             </DataGrid>
           </DockPanel>
@@ -141,14 +146,22 @@
                          Foreground="Gray" TextWrapping="Wrap"
                          Visibility="Collapsed" Margin="0,2,0,0" FontSize="11"/>
 
+              <TextBlock Text="Data Category" Margin="0,8,0,2"
+                         ToolTip="Only for Family Type parameters: the Revit family category the parameter filters to."/>
+              <TextBox x:Name="PropDatacategory"
+                       ToolTip="Only for Family Type parameters: the Revit family category the parameter filters to."/>
+
               <TextBlock Text="Group" Margin="0,8,0,2"/>
               <ComboBox x:Name="PropGroup" IsEditable="True"/>
 
-              <TextBlock Text="Description" Margin="0,8,0,2"/>
+              <TextBlock Text="Description (Tooltip)" Margin="0,8,0,2"/>
               <TextBox x:Name="PropDescription" TextWrapping="Wrap" AcceptsReturn="False"
                        Height="60" VerticalScrollBarVisibility="Auto"/>
 
-              <CheckBox x:Name="PropVisible" Content="Visible" Margin="0,10,0,0"/>
+              <CheckBox x:Name="PropUserModifiable" Content="User Modifiable" Margin="0,10,0,0"
+                        ToolTip="When unchecked, the parameter is read-only in the Properties palette."/>
+              <CheckBox x:Name="PropVisible" Content="Visible" Margin="0,4,0,0"/>
+              <CheckBox x:Name="PropHideWhenNoValue" Content="Hide When No Value" Margin="0,4,0,0"/>
 
               <Button x:Name="BtnApplyProps" Content="Apply" Margin="0,12,0,0"
                       Padding="10,4" HorizontalAlignment="Right"/>

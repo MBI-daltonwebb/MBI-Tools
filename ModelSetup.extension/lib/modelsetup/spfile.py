@@ -70,6 +70,25 @@ def datatype_known(datatype, file_types=()):
     return dt in file_types or dt.upper() in KNOWN_DATATYPES or bool(_SPEC_ID.match(dt))
 
 
+def shared_file_datatype(datatype):
+    """Convert supported Revit spec IDs to shared-parameter-file datatype tokens.
+
+    Unknown spec IDs aren't written; Revit may reject the entire file when it
+    encounters a type token it doesn't support.
+    """
+    dt = (datatype or u"").strip()
+    if not dt:
+        return None
+    if not dt.lower().startswith(u"autodesk."):
+        return dt
+    label = datatype_label(dt)
+    aliases = {u"STRING": u"TEXT", u"BOOL": u"YESNO", u"BOOLEAN": u"YESNO",
+               u"YES/NO": u"YESNO", u"INT": u"INTEGER"}
+    if label in aliases:
+        return aliases[label]
+    return label if label in KNOWN_DATATYPES else None
+
+
 def is_family_type(datatype):
     """Family Type parameters need a DATACATEGORY, which only Revit's own
     editor can set."""

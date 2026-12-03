@@ -453,7 +453,69 @@ otherwise), each model is opened (not detached, user worksets closed), re-read, 
 values set, synced/relinquished or saved per D35, and closed; then the links are loaded again
 and the host is changed last. Missing parameters are reported, not added (that's Shared
 Parameters' job). Why: one place to keep project name, number, client etc. consistent across
-every discipline model without opening each one.
+every discipline model without opening each one. Link processing is updated by D73; host
+finalization is updated by D70 and D72.
+
+**D68 · 2026-12-02 · Project Info can optionally add missing shared parameters.**
+Replaces D67's rule that missing parameters are only reported. The Project Info window has an
+off-by-default **Add missing shared parameters** option. For edited shared parameters missing
+from ticked models, Project Info binds the shared definition to Project Information (as an
+instance, retaining the source parameter's Properties group), then writes the edited value.
+It uses Revit's current shared parameter file when it contains the definition and otherwise asks
+for the file. Missing built-in and non-shared project parameters remain report-only; incompatible
+same-name or type bindings are not replaced. Why: let users bring Project Information into sync
+without running the separate Shared Parameters tool first.
+
+**D69 · 2026-12-02 · SP File Editor can recover shared parameters from the active project.**
+**From Model** presents an unchecked multi-select list of GUIDs not already in the editor.
+Selected parameters retain their names and data types and go in an **Imported from Model** group
+because the model does not retain the shared-parameter-file group. Existing GUIDs are never
+overwritten; unreadable data types and Family Type definitions without a recoverable category
+are reported and skipped. Import reads the model but never changes it. Why: a project may contain
+shared parameters whose original shared-parameter file has been lost, and users may only need a
+subset.
+
+**D70 · 2026-12-02 · Project Info finalizes the current host after linked model writes.**
+After linked models are saved/synced and closed, Project Info restores their loaded state.
+After host edits, a workshared current host is synced/relinquished last; when it has no edits
+(or was unticked), a final host sync/relinquish still runs. Non-workshared hosts are saved only
+when changed. The host sync includes any other pending host changes, per D35. Why: ensure no
+work remains borrowed at the end of the run.
+
+**D71 · 2026-12-02 · Project Info relies on restoring local unload status to refresh workshared links.**
+Revit documents `RevertLocalUnloadStatus()` as performing a full reload when the link is loaded
+in central. Avoid an additional `Reload()` call, which clears the document's Undo history.
+Non-workshared links are reloaded with `Load()`.
+
+**D72 · 2026-12-02 · Project Info final host sync stays inside warning suppression.**
+The additional no-edit host sync runs within the existing `SuppressWarnings` scope, matching the
+normal host-write sync path. A Revit 2025 crash was reported at this final sync; keeping both
+paths in the same API/failure-processing context is the narrowest mitigation to test. If it
+crashes again, disable the extra no-edit sync and collect the Revit journal/error details before
+trying another approach.
+
+**D73 · 2026-12-02 · Project Info unloads only models needing work and skips known matches.**
+Use each `RevitLinkType` instance's `UnloadLocally(None)` and `RevertLocalUnloadStatus()`
+methods; these are instance methods, not document/list static calls. Models whose displayed
+values already match are neither opened nor unloaded. Unknown models and those needing a write
+or an optional missing shared-parameter addition are still checked. Why: avoid needless model
+opens and refresh only links that are actually being changed.
+
+**D74 · 2026-12-02 · Project Info writes Issue Date and Status through ProjectInfo properties.**
+Revit exposes `ProjectInfo.IssueDate` and `ProjectInfo.Status` as writable properties even when
+their `Parameter.IsReadOnly` flags are true. Treat these two built-ins as writable and use the
+properties inside the existing transaction; other read-only parameters remain blocked.
+
+**D75 · 2026-12-02 · A linked copy's read-only flags don't determine source-model writability.**
+For planning only, clear `Parameter.IsReadOnly` on values read from linked documents; Revit
+marks the linked copy read-only even when its source model is editable. Re-check the actual
+parameter after opening the source model. Compare values before rejecting read-only parameters
+so an already-matching value reports as already set without an unnecessary open.
+
+**D76 · 2026-12-02 · Project Info discovers shared and project parameters from the host only.**
+Built-in parameters can be discovered across the host and links; shared and non-shared project
+parameters appear only when present in the current host. Matching shared GUIDs or project
+parameter names in a link still contribute their values to the host parameter's comparison row.
 
 ## Repo and workflow
 

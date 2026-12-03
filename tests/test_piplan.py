@@ -98,6 +98,38 @@ class RowTests(unittest.TestCase):
         self.assertEqual([r[u"name"] for r in pp.rows(models)],
                          [u"Project Name", u"Project Number", u"Design Phase", u"Alpha"])
 
+    def test_project_parameters_are_listed_only_from_host(self):
+        host_project = param(pp.PROJECT, u"HostOnly", u"Host Only", u"host")
+        same_project = param(pp.PROJECT, u"HostOnly", u"Host Only", u"link")
+        link_project = param(pp.PROJECT, u"LinkOnly", u"Link Only", u"link")
+        models = [
+            {u"label": u"HOST", u"host": True,
+             u"params": {host_project[u"key"]: host_project}},
+            {u"label": u"LINK", u"host": False,
+             u"params": {same_project[u"key"]: same_project,
+                         link_project[u"key"]: link_project}},
+        ]
+        rows = dict((r[u"name"], r) for r in pp.rows(models))
+        self.assertIn(u"Host Only", rows)
+        self.assertEqual(rows[u"Host Only"][u"values"], [u"host", u"link"])
+        self.assertNotIn(u"Link Only", rows)
+
+    def test_shared_parameters_are_listed_only_from_host(self):
+        host_shared = param(pp.SHARED, GUID, u"Host Shared", u"host")
+        same_shared = param(pp.SHARED, GUID, u"Host Shared", u"link")
+        link_shared = param(pp.SHARED, GUID + u"-other", u"Link Shared", u"link")
+        models = [
+            {u"label": u"HOST", u"host": True,
+             u"params": {host_shared[u"key"]: host_shared}},
+            {u"label": u"LINK", u"host": False,
+             u"params": {same_shared[u"key"]: same_shared,
+                         link_shared[u"key"]: link_shared}},
+        ]
+        rows = dict((r[u"name"], r) for r in pp.rows(models))
+        self.assertIn(u"Host Shared", rows)
+        self.assertEqual(rows[u"Host Shared"][u"values"], [u"host", u"link"])
+        self.assertNotIn(u"Link Shared", rows)
+
     def test_read_only_everywhere_is_hidden(self):
         ro = param(pp.BUILTIN, u"EDITED_BY", u"Edited by", u"me", readonly=True)
         self.assertEqual(pp.rows([model(u"HOST", ro)]), [])
@@ -139,6 +171,27 @@ class PlanTests(unittest.TestCase):
         edit, _ = pp.make_edit(phase_p(u"", pp.YESNO), u"y")
         self.assertEqual(edit[u"value"], u"Yes")
 
+    def test_shared_parameter_setup_adds_only_shared_edits_to_project_information(self):
+        edits = {
+            pp.key_for(pp.SHARED, GUID): {
+                u"name": u"Design Phase", u"kind": pp.SHARED, u"spec": pp.YESNO,
+                u"value": u"No", u"group": u"autodesk.parameter.group:identityData-1.0.0",
+                u"group_label": u"Identity Data",
+            },
+            name_p(u"")[u"key"]: {
+                u"name": u"Project Name", u"kind": pp.BUILTIN, u"spec": pp.TEXT,
+                u"value": u"Clinic",
+            },
+        }
+        setup = pp.shared_parameter_setup(edits)
+        self.assertEqual(len(setup[u"parameters"]), 1)
+        self.assertEqual(setup[u"parameters"][0], {
+            u"guid": GUID.lower(), u"name": u"Design Phase", u"datatype": u"YESNO",
+            u"instance": True, u"categories": [u"OST_ProjectInformation"],
+            u"group": u"autodesk.parameter.group:identityData-1.0.0",
+            u"group_label": u"Identity Data",
+        })
+
     def test_plan_actions(self):
         edits = self.edits((name_p(u""), u"Clinic"), (number_p(u""), u"PN1"),
                            (phase_p(u""), u"CD"))
@@ -149,6 +202,22 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(actions[u"Project Number"][u"old"], u"PN2")
         self.assertEqual(actions[u"Design Phase"][u"action"], pp.MISSING)
         self.assertEqual(len(pp.to_set(pp.plan_model(target, edits))), 1)
+
+    def test_matching_values_do_not_require_opening_model(self):
+        edits = self.edits((name_p(u""), u"Clinic"))
+        target = model(u"MECH", name_p(u"Clinic"))[u"params"]
+        self.assertFalse(pp.needs_model_open(target, edits))
+
+    def test_changed_or_unknown_model_requires_opening(self):
+        edits = self.edits((name_p(u""), u"Clinic"))
+        target = model(u"MECH", name_p(u"Old name"))[u"params"]
+        self.assertTrue(pp.needs_model_open(target, edits))
+        self.assertTrue(pp.needs_model_open(None, edits))
+
+    def test_missing_shared_parameter_requires_open_only_when_add_enabled(self):
+        edits = self.edits((phase_p(u""), u"DD"))
+        self.assertFalse(pp.needs_model_open({}, edits))
+        self.assertTrue(pp.needs_model_open({}, edits, add_missing_shared=True))
 
     def test_model_spec_decides(self):
         """A project parameter matched by name can be a number in another model."""
@@ -163,6 +232,20 @@ class PlanTests(unittest.TestCase):
         edits = self.edits((name_p(u""), u"B"))
         self.assertEqual(pp.plan_model({ro[u"key"]: ro}, edits)[0][u"action"], pp.READONLY)
 
+    def test_read_only_parameter_already_matching_is_already_set(self):
+        ro = param(pp.BUILTIN, u"PROJECT_NAME", u"Project Name", u"A", readonly=True)
+        edits = self.edits((name_p(u""), u"A"))
+        self.assertEqual(pp.plan_model({ro[u"key"]: ro}, edits)[0][u"action"], pp.SAME)
+
+    def test_linked_copy_readonly_flag_does_not_block_source_model_write_plan(self):
+        ro = param(pp.SHARED, GUID, u"Design Phase", u"DD", readonly=True)
+        edits = self.edits((phase_p(u""), u"CD"))
+        preview = pp.linked_write_preview({ro[u"key"]: ro})
+        self.assertTrue(ro[u"readonly"])
+        self.assertFalse(preview[ro[u"key"]][u"readonly"])
+        self.assertTrue(pp.needs_model_open(preview, edits))
+        self.assertEqual(pp.plan_model(preview, edits)[0][u"action"], pp.SET)
+
     def test_report_row(self):
         edits = self.edits((name_p(u""), u"Clinic"), (number_p(u""), u"PN1"),
                            (phase_p(u""), u"CD"))
@@ -173,6 +256,19 @@ class PlanTests(unittest.TestCase):
         row = pp.report_row(u"MECH", actions, u"no changes")
         self.assertEqual(row, [u"MECH", u"-", u"Project Name", u"Design Phase",
                                u"Project Number", u"no changes"])
+
+    def test_failed_missing_parameter_is_reported_as_could_not_set(self):
+        action = {u"key": pp.key_for(pp.SHARED, GUID), u"name": u"Design Phase",
+                  u"action": pp.MISSING, u"result": u"failed: name conflict"}
+        self.assertEqual(pp.report_row(u"MECH", [action], u"no changes"),
+                         [u"MECH", u"-", u"-", u"-", u"Design Phase", u"no changes"])
+
+    def test_added_parameter_is_reported_as_set_even_when_its_value_already_matches(self):
+        action = {u"key": pp.key_for(pp.SHARED, GUID), u"name": u"Design Phase",
+                  u"action": pp.SAME, u"old": u"No", u"new": u"No",
+                  u"binding_added": True}
+        self.assertEqual(pp.report_row(u"MECH", [action], u"saved"),
+                         [u"MECH", u"Design Phase", u"-", u"-", u"-", u"saved"])
 
     def test_summary(self):
         edits = self.edits((number_p(u""), u"PN1"), (phase_p(u""), u"CD"))

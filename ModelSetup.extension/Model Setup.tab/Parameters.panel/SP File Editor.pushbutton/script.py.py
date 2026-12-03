@@ -25,7 +25,8 @@ from System.Windows import MessageBox, MessageBoxButton, MessageBoxResult
 from pyrevit import HOST_APP, forms, script
 
 from modelsetup import shared  # noqa: F401
-from modelsetup import spfile, spwrite, spcompare, spaudit
+from modelsetup import spfile, spwrite, spcompare, spaudit, spmerge
+from formadeploy import ui as fd_ui
 
 app = HOST_APP.app
 
@@ -155,6 +156,14 @@ class ParamRow(object):
         return bool(self._p.get(u"visible", True))
 
     @property
+    def usermodifiable(self):
+        return self._p.get(u"usermodifiable", u"1") != u"0"
+
+    @property
+    def hidewhennovalue(self):
+        return self._p.get(u"hidewhennovalue") == u"1"
+
+    @property
     def description(self):
         return self._p.get(u"description") or u""
 
@@ -205,6 +214,7 @@ class SPEditorWindow(forms.WPFWindow):
     def _setup_events(self):
         self.BtnNew.Click    += self._on_new
         self.BtnOpen.Click   += self._on_open
+        self.BtnImportModel.Click += self._on_import_model
         self.BtnSave.Click   += self._on_save
         self.BtnSaveAs.Click += self._on_save_as
         self.BtnExport.Click += self._on_export_csv
@@ -408,6 +418,70 @@ class SPEditorWindow(forms.WPFWindow):
         path = _pick_txt()
         if path:
             self._load_file(path)
+
+    def _on_import_model(self, s, e):
+        if not _HAS_DOC:
+            _alert(u"Open a project model in Revit first.")
+            return
+        try:
+            model_params = spaudit.model_shared_params(doc)
+            base_data = self._data or {u"groups": {}, u"params": []}
+            _, candidates, existing, skipped = spmerge.merge_model_params(
+                base_data, model_params)
+        except Exception as ex:
+            _alert(u"Couldn't read shared parameters from the active model:\n{0}".format(ex))
+            return
+        if not candidates:
+            details = [u"No new parameters were imported.",
+                       u"Already in the editor: {0}.".format(len(existing)),
+                       u"Skipped because required data couldn't be recovered: {0}."
+                       .format(len(skipped))]
+            if skipped:
+                details.append(_short_list(
+                    [u"{0}: {1}".format(name, reason) for name, reason in skipped]))
+            _alert(u"\n".join(details))
+            return
+
+        candidates_by_label = {}
+        for param in candidates:
+            label = u"{0} | {1} | {2}".format(
+                param[u"name"], param[u"guid"], _datatype_label(param[u"datatype"]))
+            candidates_by_label[label] = param
+        labels = sorted(candidates_by_label, key=lambda label: label.lower())
+        picked = fd_ui.pick_checked(
+            labels, False, u"Select shared parameters to recover from {0}".format(
+                getattr(doc, u"Title", u"model")), "Import selected")
+        if picked is None:
+            return
+        selected_params = [candidates_by_label[label] for label in picked
+                           if label in candidates_by_label]
+        if not selected_params:
+            self._status(u"No parameters selected for import.")
+            return
+
+        merged, added, _, _ = spmerge.merge_model_params(base_data, selected_params)
+        preview = u"Import {0} shared parameter(s) from '{1}' into the editor?\n\n" \
+                  u"Existing GUIDs will be left unchanged. Imported parameters go into " \
+                  u"the '{2}' group. The active model will not be modified.".format(
+                      len(added), getattr(doc, u"Title", u"model"), spmerge.MODEL_GROUP)
+        if existing:
+            preview += u"\n\nAlready in the editor: {0}.".format(len(existing))
+        if skipped:
+            preview += u"\n\nSkipped: {0} (missing data or unsupported Family Type " \
+                       u"category).".format(len(skipped))
+            preview += u"\n" + _short_list(
+                [u"{0}: {1}".format(name, reason) for name, reason in skipped])
+        if not _confirm(preview):
+            return
+
+        self._data = merged
+        self._opened_types.update((p[u"guid"], p[u"datatype"]) for p in added)
+        self._removed_guids.difference_update(p[u"guid"] for p in added)
+        self._set_dirty()
+        self._refresh_all()
+        self._run_validate()
+        self._status(u"Imported {0} parameter(s); {1} already present, {2} skipped."
+                     .format(len(added), len(existing), len(skipped)))
 
     def _on_save(self, s, e):
         self._save(s, e)
@@ -648,13 +722,19 @@ class SPEditorWindow(forms.WPFWindow):
         self.PropPanel.IsEnabled = False
         self.PropName.IsReadOnly = False
         self.PropDatatype.IsEnabled = True
+        self.PropDatacategory.IsReadOnly = False
         self.PropDescription.IsReadOnly = False
+        self.PropUserModifiable.IsEnabled = True
         self.PropVisible.IsEnabled = True
         self.PropName.Text = u""
         self.PropGuid.Text = u""
         self.PropDatatype.Text = u""
+        self.PropDatacategory.Text = u""
         self.PropDescription.Text = u""
+        self.PropUserModifiable.IsChecked = True
         self.PropVisible.IsChecked = True
+        self.PropHideWhenNoValue.IsChecked = False
+        self.PropHideWhenNoValue.IsEnabled = True
         self.PropGroup.Text = u""
         self.TxtMultiSelect.Visibility = _collapsed()
         self.TxtGuidWarning.Visibility = _collapsed()
@@ -699,9 +779,16 @@ class SPEditorWindow(forms.WPFWindow):
         locked = self._type_locked(param)
         self.PropDatatype.IsEnabled = not locked
         self.TxtTypeLocked.Visibility = _visible() if locked else _collapsed()
+        is_family_type = spfile.is_family_type(param.get(u"datatype"))
+        self.PropDatacategory.Text = param.get(u"datacategory") or u""
+        self.PropDatacategory.IsReadOnly = not is_family_type
         self.PropDescription.Text = param.get(u"description") or u""
+        self.PropUserModifiable.IsEnabled = True
+        self.PropUserModifiable.IsChecked = param.get(u"usermodifiable", u"1") != u"0"
         self.PropVisible.IsEnabled = True
         self.PropVisible.IsChecked = bool(param.get(u"visible", True))
+        self.PropHideWhenNoValue.IsEnabled = True
+        self.PropHideWhenNoValue.IsChecked = param.get(u"hidewhennovalue") == u"1"
         # Populate combo FIRST, then set Text so it isn't wiped by Items.Clear()
         self._populate_group_combo()
         self.PropGroup.Text = param.get(u"group") or u""
@@ -712,10 +799,13 @@ class SPEditorWindow(forms.WPFWindow):
         self.PropPanel.IsEnabled = True
         self.TxtMultiSelect.Visibility = _visible()
         self.TxtMultiSelect.Text = (
-            u"{0} parameters selected.\nGroup and Visible apply to all.".format(len(selected)))
+            u"{0} parameters selected.\n"
+            u"Group, User Modifiable, Visible, and Hide When No Value apply to all.".format(len(selected)))
         self.PropName.IsReadOnly = True
         self.PropDatatype.IsEnabled = False
         self.TxtTypeLocked.Visibility = _collapsed()
+        self.PropDatacategory.Text = u""
+        self.PropDatacategory.IsReadOnly = True
         self.PropDescription.IsReadOnly = True
         self.PropName.Text = u""
         self.PropGuid.Text = u""
@@ -725,10 +815,16 @@ class SPEditorWindow(forms.WPFWindow):
         groups = set(r.raw.get(u"group") or u"" for r in selected)
         self._populate_group_combo()
         self.PropGroup.Text = list(groups)[0] if len(groups) == 1 else u""
-        # Common visible if unanimous, else indeterminate
+        # Common value if unanimous, else indeterminate (None)
+        umods = set(r.raw.get(u"usermodifiable", u"1") != u"0" for r in selected)
+        self.PropUserModifiable.IsEnabled = True
+        self.PropUserModifiable.IsChecked = list(umods)[0] if len(umods) == 1 else None
         visibles = set(bool(r.raw.get(u"visible", True)) for r in selected)
         self.PropVisible.IsEnabled = True
         self.PropVisible.IsChecked = list(visibles)[0] if len(visibles) == 1 else None
+        hwnvs = set(r.raw.get(u"hidewhennovalue") == u"1" for r in selected)
+        self.PropHideWhenNoValue.IsEnabled = True
+        self.PropHideWhenNoValue.IsChecked = list(hwnvs)[0] if len(hwnvs) == 1 else None
         self.TxtGuidWarning.Visibility = _collapsed()
         self._status(u"{0} parameters selected.".format(len(selected)))
 
@@ -750,9 +846,12 @@ class SPEditorWindow(forms.WPFWindow):
         # data type to TEXT and erase the description).
         # clean(): a tab or line break would split the row in the saved file.
         new_group = spwrite.clean(self.PropGroup.Text)
+        new_usermod = self.PropUserModifiable.IsChecked  # may be None (indeterminate)
         new_visible = self.PropVisible.IsChecked  # may be None (indeterminate)
+        new_hwnv = self.PropHideWhenNoValue.IsChecked  # may be None (indeterminate)
         new_name = spwrite.clean(self.PropName.Text)
         new_datatype = spwrite.clean(self.PropDatatype.Text)
+        new_datacategory = spwrite.clean(self.PropDatacategory.Text)
         new_description = spwrite.clean(self.PropDescription.Text)
         if len(selected) == 1:
             if not new_name:
@@ -796,9 +895,14 @@ class SPEditorWindow(forms.WPFWindow):
             if new_description != spwrite.clean(p.get(u"description")):
                 p[u"description"] = new_description
             p[u"datatype"] = new_datatype
+            if spfile.is_family_type(new_datatype):
+                p[u"datacategory"] = new_datacategory
             p[u"group"] = new_group
+            p[u"usermodifiable"] = u"1" if new_usermod else u"0"
             if new_visible is not None:
                 p[u"visible"] = bool(new_visible)
+            if new_hwnv is not None:
+                p[u"hidewhennovalue"] = u"1" if new_hwnv else u"0"
             if p == before and self._data[u"groups"] == groups_before:
                 self._status(u"Nothing changed: {0}".format(p[u"name"]))
                 return
@@ -816,8 +920,12 @@ class SPEditorWindow(forms.WPFWindow):
                 before = dict(p)
                 if new_group:
                     p[u"group"] = new_group
+                if new_usermod is not None:
+                    p[u"usermodifiable"] = u"1" if new_usermod else u"0"
                 if new_visible is not None:
                     p[u"visible"] = bool(new_visible)
+                if new_hwnv is not None:
+                    p[u"hidewhennovalue"] = u"1" if new_hwnv else u"0"
                 if p != before:
                     changed += 1
             if not changed and self._data[u"groups"] == groups_before:
@@ -972,6 +1080,7 @@ class SPEditorWindow(forms.WPFWindow):
 
     def _update_model_tab_state(self):
         self.TabModel.IsEnabled = _HAS_DOC
+        self.BtnImportModel.IsEnabled = _HAS_DOC
 
     def _on_refresh_model(self, s, e):
         if not _HAS_DOC:

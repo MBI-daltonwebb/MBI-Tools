@@ -5,7 +5,7 @@ A window (like the SP File Editor) shows each Project Information parameter
 against every model, with differences and missing ones coloured. Pick values
 (type one, use the host's, or another model's), tick the models to write to,
 then Write: each linked model is opened, changed, synced or saved and closed;
-the host is changed last and stays open (D67). Logic lives in
+links are reloaded, then the current host is synced/relinquished (D70). Logic lives in
 modelsetup.piplan (pure), projinfo and pirunner (Revit API).
 """
 __title__ = "Project\nInfo"
@@ -27,8 +27,9 @@ from System.Windows.Data import Binding
 from pyrevit import HOST_APP, forms, script
 
 from modelsetup import shared  # noqa: F401  (puts formadeploy and modelaudit on the path)
-from modelsetup import config, piplan, pirunner, projinfo
+from modelsetup import config, params as shared_params, piplan, pirunner, projinfo
 from modelsetup import ui as ms_ui
+from modelaudit.csvio import to_text
 from modelaudit.ui import open_file
 from formadeploy.log import Log
 
@@ -78,6 +79,46 @@ def _short_list(items, most=15):
     if len(items) > most:
         text += u"\n... and {0} more".format(len(items) - most)
     return text
+
+
+def _shared_parameter_path(edits, needed_keys):
+    wanted = dict((key[5:].lower(), edits[key][u"name"]) for key in needed_keys
+                  if key in edits and key.startswith(u"guid:"))
+    if not wanted:
+        return None
+    path = app.SharedParametersFilename
+    read_problem = None
+    if path and os.path.isfile(path):
+        try:
+            found = shared_params.load_definitions(app, path)
+            if set(wanted).issubset(found):
+                return path
+        except Exception as ex:
+            read_problem = to_text(ex)
+    elif path:
+        read_problem = u"the file doesn't exist"
+    param_list = _short_list([wanted[g] for g in sorted(wanted)])
+    if path:
+        reason = read_problem or u"it doesn't contain all the required definitions"
+        forms.alert(u"The current shared parameter file couldn't be used ({0}). Choose the file "
+                    u"that contains these parameters:\n\n{1}".format(reason, param_list))
+    else:
+        forms.alert(u"No shared parameter file is set in Revit. Choose the file "
+                    u"that contains these parameters:\n\n{0}".format(param_list))
+    path = forms.pick_file(file_ext="txt", title="Shared parameter file")
+    if not path:
+        script.exit()
+    try:
+        found = shared_params.load_definitions(app, path)
+    except Exception as ex:
+        forms.alert(u"Revit couldn't open the selected shared parameter file:\n{0}\n\n"
+                    u"{1}\n\nNo model was changed.".format(path, to_text(ex)),
+                    exitscript=True)
+    missing = [wanted[g] for g in sorted(wanted) if g not in found]
+    if missing:
+        forms.alert(u"These edited parameters aren't in that shared parameter file:\n\n{0}"
+                    .format(_short_list(missing)), exitscript=True)
+    return path
 
 
 # ---------------------------------------------------------------------------
@@ -161,7 +202,9 @@ class ProjectInfoWindow(forms.WPFWindow):
                 unknown += 1
                 continue
             try:
-                m[u"params"] = projinfo.read(m[u"doc"])
+                params = projinfo.read(m[u"doc"])
+                m[u"params"] = params if m[u"host"] else \
+                    piplan.linked_write_preview(params)
             except Exception:
                 unknown += 1
         self.entries = [forms.TemplateListItem(ModelEntry(m),
@@ -320,18 +363,32 @@ class ProjectInfoWindow(forms.WPFWindow):
         if not chosen:
             _alert(u"Tick at least one model to write to.")
             return
+        missing_shared = [
+            key for key, edit in self.edits.items()
+            if edit.get(u"kind") == piplan.SHARED and any(
+                en.item.m.get(u"params") is None or
+                key not in en.item.m[u"params"] for en in self.entries if en.checked)
+        ]
+        add_missing = bool(self.ChkAddMissing.IsChecked) and bool(missing_shared)
         lines = piplan.summary(self.models, self.edits, set(m[u"label"] for m in chosen))
         changes = [u"{0} = '{1}'".format(ed[u"name"], ed[u"value"])
                    for ed in sorted(self.edits.values(), key=lambda x: x[u"name"].lower())]
-        msg = (u"Write {0} change(s) to {1} model(s)?\n\n{2}\n\n{3}\n\n"
-               u"Linked models are unloaded (for you only in a workshared host), opened, "
-               u"changed, synced with central (everything relinquished) or saved, and closed; "
-               u"then the links are loaded again. The host is changed last and synced or "
-               u"saved too. Only values that differ are written.").format(
-            len(self.edits), len(chosen), _short_list(changes, 10), _short_list(lines, 20))
+        add_note = (u"Missing edited shared parameters will be added to Project Information "
+                    u"using the selected shared parameter file.\n\n" if add_missing else u"")
+        msg = (u"Write {0} change(s) to {1} model(s)?\n\n{2}{3}\n\n{4}\n\n"
+               u"Models shown as already matching aren't opened; unknown models and models "
+               u"that need edits are checked, changed if needed, synced/relinquished or saved, "
+               u"and closed. Links are unloaded only as needed (for you only in a workshared "
+               u"host), then restored so Revit reloads them. The host is changed last, then "
+               u"synced/relinquished if workshared or saved otherwise. "
+               u"A workshared host is synced at the end even if it has no edits; this can "
+               u"include other pending host changes. Only selected Project Info values that "
+               u"differ are written.").format(
+            len(self.edits), len(chosen), add_note, _short_list(changes, 10),
+            _short_list(lines, 20))
         if not _confirm(msg):
             return
-        self.result = (chosen, dict(self.edits))
+        self.result = (chosen, dict(self.edits), add_missing, missing_shared)
         self._writing = True
         self.Close()
 
@@ -356,7 +413,9 @@ window.ShowDialog()
 if not window.result:
     script.exit()
 
-chosen, edits = window.result
+chosen, edits, add_missing_shared, missing_shared = window.result
+shared_parameter_path = (_shared_parameter_path(edits, missing_shared)
+                         if add_missing_shared else None)
 try:
     _start_report()
 except Exception:
@@ -372,11 +431,13 @@ started = time.time()
 with forms.ProgressBar(title="Project Info...", cancellable=True) as pb:
     def progress(i, n, label):
         pb.title = u"{0} of {1}: {2}".format(i, n, label)
-        pb.update_progress(i - 1, n)
+        pb.update_progress(i, n)
 
     rows = pirunner.run(app, doc, chosen, edits, log, config.PROJECT_INFO_SYNC_COMMENT,
                         progress=progress, cancelled=lambda: pb.cancelled,
-                        open_unknown=open_unknown)
+                        open_unknown=open_unknown,
+                        add_missing_shared=add_missing_shared,
+                        shared_parameter_path=shared_parameter_path)
 
 say(u"## Summary")
 output.print_table(rows, columns=pirunner.HEADERS)

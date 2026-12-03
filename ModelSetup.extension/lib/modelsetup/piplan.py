@@ -123,17 +123,23 @@ def _order(param):
 
 
 def rows(models, edits=None):
-    """One row per parameter found in any model.
+    """One row per built-in parameter found in any model, and each shared or
+    non-shared project parameter found in the host.
 
     models: [{"label", "params": {key: param} or None (not loaded)}].
     Returns [{"key", "name", "kind", "spec", "values": [text, MISSING_MARK or
-    UNKNOWN_MARK per model], "status", "tone", "new"}], built-ins
-    first, then shared, then project parameters. Rows no model lets you set
+    UNKNOWN_MARK per model], "status", "tone", "new"}], built-ins first, then
+    host shared parameters, then host project parameters. Rows no model lets you set
     (read-only everywhere) are left out."""
     edits = edits or {}
+    host = next((m for m in models if m.get(u"host")), None)
+    if host is None and models and not any(u"host" in m for m in models):
+        host = models[0]
     first = {}
     for m in models:
         for key, p in (m.get(u"params") or {}).items():
+            if p[u"kind"] != BUILTIN and m is not host:
+                continue
             if key not in first:
                 first[key] = p
     out = []
@@ -169,6 +175,9 @@ def rows(models, edits=None):
         out.append({u"key": key, u"name": p[u"name"], u"kind": p[u"kind"],
                     u"spec": p[u"spec"], u"values": values, u"status": status,
                     u"tone": tone, u"new": edit[u"value"] if edit is not None else None})
+        for field in (u"group", u"group_label"):
+            if field in p:
+                out[-1][field] = p[field]
     return out
 
 
@@ -197,8 +206,34 @@ def make_edit(row, value):
     if problem:
         return None, u"{0}: {1}".format(row[u"name"], problem)
     value = normalize(row[u"spec"], value) if row[u"spec"] == YESNO else value
-    return {u"name": row[u"name"], u"kind": row[u"kind"], u"spec": row[u"spec"],
-            u"value": value}, None
+    edit = {u"name": row[u"name"], u"kind": row[u"kind"], u"spec": row[u"spec"],
+            u"value": value}
+    for field in (u"group", u"group_label"):
+        if field in row:
+            edit[field] = row[field]
+    return edit, None
+
+
+def shared_parameter_setup(edits):
+    """Setup entries for shared edits, bound to Project Information as instances."""
+    parameters = []
+    for key in sorted(edits):
+        edit = edits[key]
+        if edit.get(u"kind") != SHARED or not key.startswith(u"guid:"):
+            continue
+        parameter = {
+            u"guid": key[5:].strip().lower(),
+            u"name": edit[u"name"],
+            u"datatype": u"YESNO" if edit[u"spec"] == YESNO else u"",
+            u"instance": True,
+            u"categories": [u"OST_ProjectInformation"],
+            u"group": edit.get(u"group", u""),
+            u"group_label": edit.get(u"group_label", u""),
+        }
+        parameters.append(parameter)
+    return {u"version": 1, u"shared_parameter_file": u"",
+            u"category_names": {u"OST_ProjectInformation": u"Project Information"},
+            u"parameters": parameters}
 
 
 def plan_model(params, edits):
@@ -216,12 +251,12 @@ def plan_model(params, edits):
         else:
             a[u"old"] = p[u"value"]
             problem = check_value(p[u"spec"], e[u"value"])
-            if p.get(u"readonly"):
+            if same(p[u"spec"], p[u"value"], e[u"value"]):
+                a[u"action"] = SAME
+            elif p.get(u"readonly"):
                 a[u"action"] = READONLY
             elif problem:
                 a[u"action"], a[u"note"] = BAD, problem
-            elif same(p[u"spec"], p[u"value"], e[u"value"]):
-                a[u"action"] = SAME
             else:
                 a[u"action"] = SET
                 a[u"spec"] = p[u"spec"]
@@ -229,8 +264,31 @@ def plan_model(params, edits):
     return out
 
 
+def linked_write_preview(params):
+    """Treat linked-copy read-only flags as unknown for source-model planning.
+
+    The runner checks actual writability again after opening the source model.
+    """
+    if params is None:
+        return None
+    return dict((key, dict(param, readonly=False)) for key, param in params.items())
+
+
 def to_set(actions):
     return [a for a in actions if a[u"action"] == SET]
+
+
+def needs_model_open(params, edits, add_missing_shared=False):
+    """Whether writing requires opening a model with the values currently known."""
+    if params is None:
+        return True
+    actions = plan_model(params, edits)
+    if to_set(actions):
+        return True
+    if add_missing_shared:
+        return any(a[u"action"] == MISSING and
+                   edits[a[u"key"]].get(u"kind") == SHARED for a in actions)
+    return False
 
 
 def describe(action):
@@ -244,6 +302,8 @@ def describe(action):
         line = u"{0}: not set, {1}".format(a[u"name"], a[u"note"])
     else:
         line = u"{0}: {1}".format(a[u"name"], a[u"action"])
+    if a.get(u"binding_added"):
+        line += u" (shared parameter added)"
     if a.get(u"result"):
         line += u" ({0})".format(a[u"result"])
     return line
@@ -255,14 +315,20 @@ def report_row(label, actions, saved):
         return u", ".join(a[u"name"] for a in actions if pred(a)) or u"-"
 
     def done(a):
-        return a[u"action"] == SET and a.get(u"result", u"set") == u"set"
+        return (a[u"action"] == SET and a.get(u"result", u"set") == u"set") or \
+            a.get(u"binding_added")
 
     def failed(a):
         return (a[u"action"] in (READONLY, BAD) or
-                (a[u"action"] == SET and a.get(u"result", u"set") != u"set"))
+                (a[u"action"] == SET and a.get(u"result", u"set") != u"set") or
+                (a[u"action"] == MISSING and
+                 a.get(u"result", u"").startswith(u"failed")))
 
-    return [label, names(done), names(lambda a: a[u"action"] == SAME),
-            names(lambda a: a[u"action"] == MISSING), names(failed), saved]
+    return [label, names(done),
+            names(lambda a: a[u"action"] == SAME and not a.get(u"binding_added")),
+            names(lambda a: a[u"action"] == MISSING and
+                  not a.get(u"result", u"").startswith(u"failed")),
+            names(failed), saved]
 
 
 def summary(models, edits, chosen):

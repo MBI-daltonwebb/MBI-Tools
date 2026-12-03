@@ -63,6 +63,8 @@
             <Button x:Name="BtnAll"  Content="All"  Padding="8,3" Margin="0,0,4,0"/>
             <Button x:Name="BtnNone" Content="None" Padding="8,3"/>
           </StackPanel>
+          <CheckBox x:Name="ChkAddMissing" Content="Add missing shared parameters"
+                    Margin="0,6,0,0" ToolTip="Add edited shared parameters to Project Information in models that don't have them."/>
           <TextBlock x:Name="TxtSkipped" TextWrapping="Wrap" Foreground="DarkRed"
                      Margin="0,6,0,0" Text=""/>
           <TextBlock TextWrapping="Wrap" Foreground="Gray" FontStyle="Italic" Margin="0,6,0,0"
