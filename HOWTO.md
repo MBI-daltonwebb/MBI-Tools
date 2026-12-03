@@ -339,7 +339,18 @@ Read-only: models are opened detached with all worksets open, exported and close
 2. Pick the models (same choices as Standards Audit) and confirm.
 
 `batch_export_report.csv` in the output folder lists every file and anything that failed.
-NWC needs the Navisworks exporter installed. Overnight runs (Task Scheduler) are next; see TASKS.md.
+NWC needs the Navisworks exporter installed.
+
+**Overnight:** after picking the models, choose **Schedule it** instead of **Export now**:
+1. Give the job a name, pick **Once**, **Every night** or **Every week** (and the day), and a
+   start time (24-hour, e.g. `22:00`).
+2. Confirm. A Windows Task Scheduler task is made under your login. At that time Revit starts by
+   itself (pyRevit's `pyrevit run`), exports and closes. Say **Yes** to a test run now to check it.
+3. For it to run: leave the PC on and stay signed in to Windows (locked is fine; the task can
+   wake it from sleep). Forma models need you signed in to Autodesk. Models open from their saved
+   files, so sync first.
+4. **Scheduled exports** (the third choice when you start the button) lists the jobs with their
+   next and last run: run one now, open its folder (`last_run_log.txt`), or remove it.
 
 ---
 

@@ -63,8 +63,13 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
   `exporter.py`, `exportrunner.py`; PDF/DWG per sheet, IFC/NWC per model; settings .json
 - [ ] [work] Batch Export: try PDF and DWG on two models, then IFC/NWC; work through its TESTING.md checks
 - [ ] [you] Batch Export: OK on the Model Audit tab (Export panel), or its own tab?
-- [ ] [home] Batch Export step 2: overnight runs from a saved settings file + model list via `pyrevit run` and
-  Windows Task Scheduler (or Revit Batch Processor); needs a logged-in PC with Revit and Forma access
+- [x] 2026-12-03 · Batch Export step 2, overnight jobs (D74): `exportjob.py` (pure, tested), `exportjobrun.py`,
+  `exportschedule.py`; "Schedule it" and "Scheduled exports" in the button; `pyrevit run` + Task Scheduler
+- [ ] [work] Batch Export overnight: schedule a 2-model PDF job, "Run it now", check last_run_cli.txt and
+  last_run_log.txt; then a real night run with the PC locked; work through its TESTING.md checks
+- [ ] [home] Batch Export overnight: if `pyrevit run` needs a model, pass the first model (or a blank one) and
+  let the launcher skip it
+- [ ] [home] Batch Export overnight: email or Teams note when a run finishes (needs IT for mail/webhook)
 - [ ] [home] Batch Export: own icon (uses Build Dashboard's for now)
 - [x] 2026-12-03 · Family Batch button on Model Setup's Families panel (D72): `famplan.py` (pure, tested),
   `famedit.py`, `famrunner.py`; rules .json; Check only; output folder or overwrite with backup

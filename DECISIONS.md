@@ -237,6 +237,20 @@ File names from a pattern of sheet then Project Information parameters plus {Mod
 call (the tab question was open); move it if another tab fits better. Why: a local, free option
 next to Clarity for routine sets.
 
+**D74 · 2026-12-03 · Batch Export step 2: overnight jobs via `pyrevit run` + Windows Task Scheduler.**
+The button's "Schedule it" saves a job folder (`%LOCALAPPDATA%\FirmScripts\Batch Export jobs\<name>`,
+or `EXPORT_JOBS_FOLDER`): `job.json` (settings + models + Revit version + schedule), a generated
+`run_export.py` with the job and lib paths written in, `run_export.bat` (`pyrevit run <launcher>
+--revit=<year> --purge`, no model) and `task.xml`, imported with `schtasks /Create /XML` (XML, not
+/SD, because schtasks' date format follows the PC's locale). The task runs only while the user is
+logged on (InteractiveToken: Revit and the Autodesk sign-in need the desktop), wakes the PC, and does
+NOT run late if the PC was off (a Revit starting mid-morning would be worse than a missed run). The
+launcher opens the models itself through `exportrunner.run`, so overnight runs behave exactly like
+"Export now". Results: the usual report in the output folder, plus `last_run.json`/log in the job
+folder; "Scheduled exports" lists, runs now, or removes jobs. Not Revit Batch Processor: one less
+install, and pyRevit is already on every PC. Unverified until tested (TESTING.md): `pyrevit run`
+without a model. Why: the user asked for a local option next to Clarity for routine overnight sets.
+
 ## Model Setup
 
 **D32 · 2026-11-13 · Shared Parameters: picked by hand from the shared parameter file, kept as a

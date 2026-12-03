@@ -254,6 +254,7 @@ In `ModelAudit.extension/lib/modelaudit/config.py`:
 | `LINK_CHECK_CLOSE_WORKSETS` | `True` | Links and Coordinates opens models with user worksets closed, so links don't load. Set to `False` if it says "no copies" for links that are placed. |
 | `WARNINGS_CLOSE_WORKSETS` | `True` | Warnings opens models with user worksets closed. Set to `False` if the counts are lower than Manage > Warnings shows. |
 | `EXPORT_CLOSE_WORKSETS` | `False` | Batch Export opens models with every workset open, so everything prints. |
+| `EXPORT_JOBS_FOLDER` | `""` | Where scheduled Batch Export jobs are kept. Empty = `%LOCALAPPDATA%\FirmScripts\Batch Export jobs`. |
 | `LINK_ATTACHMENT` | `"Overlay"` | The standard link type; links of the other type are reported. `""` turns that check off. |
 
 The Forma region and the APS credentials file come from Forma Deploy's
@@ -353,4 +354,32 @@ the model. NWC needs the Navisworks exporter installed on the PC.
 
 `batch_export_report.csv` in the output folder lists every file exported and anything that
 failed, with the reason. The pyRevit window shows only the problems.
+
+### Overnight (scheduled) exports
+
+After picking the models, **When?** offers **Export now, in this Revit** or **Schedule it**.
+Scheduling asks for a name, **Once** / **Every night** / **Every week** (and the day) and a start
+time (24-hour). It then:
+- makes a job folder in `%LOCALAPPDATA%\FirmScripts\Batch Export jobs\<name>` (or
+  `EXPORT_JOBS_FOLDER`): `job.json` (the settings and the models), `run_export.py` (what Revit
+  runs), `run_export.bat` (what Windows runs) and `task.xml`;
+- makes a Windows Task Scheduler task, **Firm Scripts - Batch Export - <name>**, under your login.
+
+At the start time the task runs `pyrevit run run_export.py --revit=<your Revit version>`: a new
+Revit starts with no model, opens each model exactly as **Export now** would, exports, and
+closes. Results go to the output folder as usual; the job folder gets `last_run.json` (the
+summary), `last_run_log.txt` and `last_run_cli.txt` (pyRevit's own output; look here if Revit
+never started).
+
+What it needs:
+- The PC on, and you signed in to Windows (a locked screen is fine). The task wakes the PC from
+  sleep but doesn't run late if the PC was off.
+- For Forma models, Revit signed in to your Autodesk account (it uses your saved sign-in).
+- The models' saved files: unsaved or unsynced changes aren't exported.
+- One Revit license: a second Revit runs alongside yours if you leave Revit open.
+
+**Scheduled exports** (the third choice when the button starts) lists this PC's jobs with their
+schedule, next run and last result. Pick one to **run it now** (good for a first check), **open
+its folder**, or **remove it** (the task and the folder; exported files stay). To change a job,
+set it up again with the same name; it's replaced.
 

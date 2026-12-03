@@ -33,3 +33,5 @@ WARNINGS_CLOSE_WORKSETS = True
 # Exports need every workset open: elements on closed worksets don't print or export.
 # Models are still opened detached (workshared) and never saved.
 EXPORT_CLOSE_WORKSETS = False
+# Overnight jobs (D74): each job is a folder here. Empty = %LOCALAPPDATA%\FirmScripts\Batch Export jobs.
+EXPORT_JOBS_FOLDER = ""

@@ -284,6 +284,15 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Batch Export: DWG with a named export setup and with the default; one file per sheet, views merged
 - [ ] Batch Export: IFC (inside a rolled-back transaction) and NWC (exporter installed) from a detached model
 - [ ] Batch Export: a model without the sheet set is reported, the rest carry on; cloud models from a job file work
+- [ ] Batch Export overnight (D74): Schedule it makes the job folder and the task (schtasks imports task.xml,
+      UTF-16); Task Scheduler shows it under your login, "Run only when user is logged on", wake to run
+- [ ] Batch Export overnight: pyrevit.exe is found (else the .bat uses `pyrevit` from PATH)
+- [ ] Batch Export overnight: `pyrevit run run_export.py --revit=2023 --purge` with NO model starts Revit, runs
+      the launcher and closes Revit. If it needs a model, note the exact error from last_run_cli.txt
+- [ ] Batch Export overnight: in the launcher `__revit__` is the UIApplication (else the Application fallback works);
+      dialogs are dismissed; PDF export works in that Revit; last_run.json and last_run_log.txt are written
+- [ ] Batch Export overnight: Forma models open in the scheduled Revit (Autodesk sign-in kept); a run at night
+      with the screen locked works; Scheduled exports lists next/last run; Run now and Remove work
 - [ ] Links and Coordinates: button loads (IronPython) and its run finishes on the open model and on a folder of 3+ models
 - [ ] Links and Coordinates: with user worksets closed (`LINK_CHECK_CLOSE_WORKSETS`), placed links are still found
       (no false "no copies"); status reads `InClosedWorkset`; pinned and workset values are right
