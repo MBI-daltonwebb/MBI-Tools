@@ -97,12 +97,14 @@ def _shared_parameter_path(edits, needed_keys):
             read_problem = to_text(ex)
     elif path:
         read_problem = u"the file doesn't exist"
+    param_list = _short_list([wanted[g] for g in sorted(wanted)])
     if path:
         reason = read_problem or u"it doesn't contain all the required definitions"
-        message = (u"The current shared parameter file couldn't be used ({0}). Choose the file "
-                   u"that contains these parameters:\n\n{1}".format(
-                       reason, _short_list([wanted[g] for g in sorted(wanted)])))
-        forms.alert(message)
+        forms.alert(u"The current shared parameter file couldn't be used ({0}). Choose the file "
+                    u"that contains these parameters:\n\n{1}".format(reason, param_list))
+    else:
+        forms.alert(u"No shared parameter file is set in Revit. Choose the file "
+                    u"that contains these parameters:\n\n{0}".format(param_list))
     path = forms.pick_file(file_ext="txt", title="Shared parameter file")
     if not path:
         script.exit()
@@ -429,7 +431,7 @@ started = time.time()
 with forms.ProgressBar(title="Project Info...", cancellable=True) as pb:
     def progress(i, n, label):
         pb.title = u"{0} of {1}: {2}".format(i, n, label)
-        pb.update_progress(i - 1, n)
+        pb.update_progress(i, n)
 
     rows = pirunner.run(app, doc, chosen, edits, log, config.PROJECT_INFO_SYNC_COMMENT,
                         progress=progress, cancelled=lambda: pb.cancelled,

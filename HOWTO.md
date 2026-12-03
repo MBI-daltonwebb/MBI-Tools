@@ -584,11 +584,13 @@ name.
    central (everything relinquished) or saved, and closed. The links are then restored; Revit
    reloads them as their load status is restored. The host is changed last and synced/relinquished
    if workshared (or saved if not); it stays open.
-   A workshared host is synced at the end even when no host values changed. As with any sync,
-   this can include other pending host changes.
+   A workshared host is synced at the end even when no host values changed, and even if you
+   cancelled mid-run. As with any sync, this can include other pending host changes.
 
 - Only values that differ are written. A missing parameter is reported as **not in model** unless
   **Add missing shared parameters** is ticked for an edited shared parameter.
+- The confirmation popup reflects the current display values. If a parameter turns out to be
+  read-only in the source model when it's opened, the result table will report it as not set.
 - A model where someone else is editing Project Information is skipped and named in the report.
 - Models from another Revit version are skipped; cloud models whose name doesn't give the year
   get the same skip / open anyway choice as **Shared Parameters**.

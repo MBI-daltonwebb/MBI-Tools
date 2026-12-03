@@ -72,7 +72,10 @@ def _change(doc, edits, log, definitions=None, add_missing_shared=False):
                 elif a.get(u"result", u"").startswith(u"failed"):
                     add_errors[key] = a[u"result"][len(u"failed: "):]
                 else:
-                    add_errors[key] = u"Revit did not bind it to Project Information"
+                    # apply ran and reported success, but the parameter still isn't
+                    # on the Project Information element (unexpected Revit state)
+                    add_errors[key] = (u"Revit reported it was added but it doesn't appear "
+                                       u"on Project Information")
                 detail = a[u"action"] if a is not None else u"missing setup action"
                 if a is not None and a.get(u"result"):
                     detail += u" -> " + a[u"result"]
