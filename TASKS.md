@@ -41,17 +41,43 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [work] Ask IT/ACC admin about an APS app (needed for the "folder path" option)
 - [ ] [home] Design Automation for Revit: APS documents `SaveAsCloudModel` (workshared) since Revit 2022; the hands-on spike is in ProjectStartup/TASKS.md
 
+## New tools (picked 2026-12-02)
+Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Ideate covers them).
+- [x] 2026-12-02 · Links and Coordinates button on the Model Audit tab (D68): `linkcheck.py` (pure, 21 tests),
+  `linkcollect.py`, `linkrunner.py`; CSVs + pyRevit window. Replaces the backlog "link health across a folder"
+  and "coordinate drift".
+- [ ] [work] Links and Coordinates: run it on the open model, then on a project's models (folder or job file);
+  work through its TESTING.md checks, especially the closed-worksets one and the coordinate numbers
+- [ ] [home] Links and Coordinates: its own icon (uses Link Health's for now)
+- [ ] [home] Links and Coordinates: findings into the dashboard / Power BI, if the CSVs aren't enough
+- [x] 2026-12-03 · Links and Coordinates answers: Overlay is typical (Attachment stays a Check); coordinates that
+  differ from the reference are Problems (D69); stays on the Model Audit tab for now
+- [ ] [you] Retire Link Health now that Links and Coordinates covers it? (Link Health is quicker for one model)
+- [ ] [home] Warnings (Model Audit tab): open model → warnings grouped by type with counts; pick a group → select and
+  zoom to its elements; CSV. Across models via the picker → counts per type for the dashboard. Later, careful fixes
+  for safe types only (room separation lines over walls, identical marks), each one previewed.
+- [ ] [home] Batch Export: sheet set + export setup names → PDF (native API, 2022+), DWG (named export setup), IFC
+  and NWC (need their exporters installed); file names from a pattern of sheet/project parameters (pure, tested).
+  Step 1: a button that runs it in your open Revit across picked models. Step 2: overnight runs from a job file via
+  `pyrevit run` + Windows Task Scheduler (or Revit Batch Processor). Replaces the backlog "batch NWC/IFC export".
+- [ ] [you] Batch Export: which tab? (A new Publish tab, or a panel on Model Setup)
+- [ ] [home] Family Batch (Model Setup tab): reuse Upgrade Files' folder walk, output mirroring and open/save-as;
+  add a rules `.json` → add shared parameters (reuse `spfile`), rename, remove, set formula, change group, purge;
+  dry-run report first; never overwrite the source unless asked (dated backup). Absorbs "add shared parameters to families".
+- [ ] [home] View Templates (Model Setup tab): pick a source (firm template or any model, opened in the background)
+  → tick templates → preview per target: new / same name, identical / same name, different (what differs) → copy
+  with `ElementTransformUtils.CopyElements`; "replace" moves views to the new copy, deletes the old one, keeps the
+  name. Flag filters that exist in the target under the same name but with different rules. Compare builds on
+  Model Audit's `view_templates` collector (needs view range, V/G and filter overrides added).
+
 ## Backlog: script ideas
 - Create building folders automatically (built and removed, see D24/D25); revisit with the Clarity trigger
-- Link health across all models in a folder (not just the open one)
-- Coordinate drift check (links that moved or had their coordinates reset)
 - Standard worksets setup; move links/grids/levels onto them
 - Project info filler from the job file
 - Grids/levels copy-monitor from ARCH into consultant models
 - Model health dashboard (warnings, size, CAD imports, in-place families) → Power BI
 - Local cloud cache cleaner
 - Relink after a model is moved or renamed in Forma (by GUID via APS)
-- Batch NWC/IFC export from cloud models
 - Archive back to local for closeout
 
 ## Done

@@ -259,6 +259,19 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Dashboard opens in the browser after the run; time to build it from IronPython on ~10 models
 - [ ] Cancel on the progress bar stops after the current model
 - [ ] Forma folder link (needs the APS app): lists cloud models, subfolders option works
+- [ ] Links and Coordinates: button loads (IronPython) and its run finishes on the open model and on a folder of 3+ models
+- [ ] Links and Coordinates: with user worksets closed (`LINK_CHECK_CLOSE_WORKSETS`), placed links are still found
+      (no false "no copies"); status reads `InClosedWorkset`; pinned and workset values are right
+- [ ] Links and Coordinates: shared coordinates read right: compare `coordinates.csv` with Manage > Coordinates >
+      Report Shared Coordinates at the internal origin, and true north with Project Position (sign may be flipped)
+- [ ] Links and Coordinates: a link placed by Shared Coordinates shows "Shared coordinates"; one moved 10 ft
+      shows "Off by 10.00 ft"; a rotated one is flagged; works from the loaded link (open model) and from
+      the link's own record (folder run)
+- [ ] Links and Coordinates: detached cloud and local models are matched to the links that point at them
+      (placement isn't "Not checked" when the linked model is in the run)
+- [ ] Links and Coordinates: a missing local link, an unloaded link, an Attachment link, two copies at the same
+      spot, an unpinned link and a link on the wrong workset are each reported once
+- [ ] Links and Coordinates: older local link reports its Revit version (BasicFileInfo on a linked file)
 
 ---
 

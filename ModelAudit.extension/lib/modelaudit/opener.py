@@ -18,18 +18,20 @@ from formadeploy import config as fd_config
 from formadeploy import relink, revit_utils
 
 
-def _worksets():
-    option = (WorksetConfigurationOption.CloseAllWorksets if config.CLOSE_WORKSETS
+def _worksets(close_worksets=None):
+    if close_worksets is None:
+        close_worksets = config.CLOSE_WORKSETS
+    option = (WorksetConfigurationOption.CloseAllWorksets if close_worksets
               else WorksetConfigurationOption.OpenAllWorksets)
     return WorksetConfiguration(option)
 
 
-def _options(detach):
+def _options(detach, close_worksets=None):
     opts = OpenOptions()
     opts.Audit = False
     if detach:
         opts.DetachFromCentralOption = DetachFromCentralOption.DetachAndPreserveWorksets
-        opts.SetOpenWorksetsConfiguration(_worksets())
+        opts.SetOpenWorksetsConfiguration(_worksets(close_worksets))
     return opts
 
 
@@ -61,8 +63,9 @@ def _local_is_workshared(path):
         return False
 
 
-def open_for_audit(app, target):
-    """(doc, opened_here). Close the doc afterwards only if opened_here."""
+def open_for_audit(app, target, close_worksets=None):
+    """(doc, opened_here). Close the doc afterwards only if opened_here.
+    close_worksets: None uses config.CLOSE_WORKSETS."""
     doc = _already_open(app, target)
     if doc is not None:
         return doc, False
@@ -71,14 +74,14 @@ def open_for_audit(app, target):
         path = revit_utils.cloud_path(c.get("region") or fd_config.REGION,
                                       c["project_guid"], c["model_guid"])
         try:
-            return app.OpenDocumentFile(path, _options(detach=True)), True
+            return app.OpenDocumentFile(path, _options(True, close_worksets)), True
         except Exception:
             # Single-user (non-workshared) cloud models can't be detached.
-            return app.OpenDocumentFile(path, _options(detach=False)), True
+            return app.OpenDocumentFile(path, _options(False)), True
     path = target["path"]
     workshared = path.lower().endswith(".rvt") and _local_is_workshared(path)
     mp = ModelPathUtils.ConvertUserVisiblePathToModelPath(path)
-    return app.OpenDocumentFile(mp, _options(detach=workshared)), True
+    return app.OpenDocumentFile(mp, _options(workshared, close_worksets)), True
 
 
 def source_label(doc, target):

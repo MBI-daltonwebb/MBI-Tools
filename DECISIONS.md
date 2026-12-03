@@ -164,6 +164,30 @@ empty template, not dashboards with data.
 - The repo may hold made-up example data (`examples/`); D30's "no dashboards with data" is about
   real project data.
 
+**D68 · 2026-12-02 · Links and Coordinates: a read-only link and shared-coordinate check across models.**
+A button on the Model Audit tab, using the same model picker and detached, never-saved opening
+as Standards Audit (D28, D29); Link Health stays as the quick check of the open model. User
+worksets stay closed so links don't load (`LINK_CHECK_CLOSE_WORKSETS`). Two levels: **Problem**
+(not found, a cloud model linking a local/network file, a C: drive link in a model that isn't on
+C:, two copies at the same spot) and **Check** (unloaded, Attachment when the standard is Overlay,
+a local link saved in an older Revit, loaded but not placed, not pinned, not on its D44/D51
+`Link_...` workset except the host's own discipline, not placed by shared coordinates, and a model
+whose true north, internal-origin position or elevation differs from a reference model). The
+reference is picked before the run (ARCH suggested). Placement is compared at three points (so
+rotation counts) in shared coordinates, internal → shared by `ActiveProjectLocation.GetTotalTransform().Inverse`:
+the copy's points in the host against the link's own, from the loaded link or from the linked
+model's record in the same run (matched by cloud model GUID or path); otherwise "Not checked".
+Tolerances 0.01 ft and 0.01°. Coordinate differences are Checks, not Problems: they're fine when
+links are placed by shared coordinates. Nested links are listed, not checked. Output is CSVs and
+the pyRevit window, not the dashboard. Why: link and coordinate mistakes are found one model at
+a time today, usually late. Coordinate differences replaced by D69.
+
+**D69 · 2026-12-03 · Coordinates that differ from the reference model are Problems.** Replaces
+that part of D68. Every model of a project shares one set of shared coordinates (the reference,
+usually ARCH), so a different true north, internal-origin position or elevation is a Problem.
+Links not placed by shared coordinates stay a Check. Overlay stays the standard link type
+("typically"), so Attachment stays a Check.
+
 ## Model Setup
 
 **D32 · 2026-11-13 · Shared Parameters: picked by hand from the shared parameter file, kept as a

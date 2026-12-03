@@ -16,9 +16,9 @@ from .inventories import (DOCUMENT_INFO_FILE, DOCUMENT_INFO_HEADERS, ERRORS_FILE
 from formadeploy import revit_utils
 
 
-def new_run_folder(out_root, now=None):
+def new_run_folder(out_root, now=None, prefix=RUN_FOLDER_PREFIX):
     now = now or datetime.datetime.now()
-    base = os.path.join(out_root, RUN_FOLDER_PREFIX + now.strftime("%Y%m%d_%H%M%S"))
+    base = os.path.join(out_root, prefix + now.strftime("%Y%m%d_%H%M%S"))
     path, i = base, 2
     while os.path.exists(path):
         path = "{0}_{1}".format(base, i)

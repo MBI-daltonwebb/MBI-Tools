@@ -15,6 +15,7 @@ It uses Forma Deploy's lib (cloud paths, job files, APS), so keep both extension
 | Button | What it does |
 |---|---|
 | **Standards Audit** | Pick the models → pick where results go → each model is opened, read and closed without saving → CSVs + `dashboard.html` in a new `ModelAudit_<date>_<time>` folder, and the dashboard opens. |
+| **Links and Coordinates** | Pick the models and a reference model → each is opened, read and closed without saving → `link_findings.csv`, `links.csv`, `coordinates.csv` in a new `LinkCheck_<date>_<time>` folder. Broken/local/attached/duplicate/unpinned links, link worksets, placement by shared coordinates, and coordinates that differ from the reference (D68, D69). |
 | **Build Dashboard** | Pick a run folder, or a folder of runs and tick which ones. Builds one dashboard from them, e.g. your templates from one run against a project's cloud models from another. Also reads the old Dynamo run folders. |
 
 ## Where the models come from
@@ -65,4 +66,4 @@ exports all occurrences in one selected inventory, including identical duplicate
 
 ## Tests
 `python -m unittest discover tests` covers CSV reading/writing, file finding, job files,
-Forma folder parsing and the dashboard builder. Everything that opens or reads a model needs Revit.
+Forma folder parsing, the dashboard builder and the link checks (`linkcheck`). Everything that opens or reads a model needs Revit.

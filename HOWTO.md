@@ -52,6 +52,7 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 | Check a model is really workshared in the cloud and has no local links left | **Link Health** |
 | Upgrade our templates or standard models to a newer Revit version | **Upgrade Files** |
 | Compare standards (line styles, filters, templates...) across models/templates | **Standards Audit**, **Build Dashboard** |
+| Check every model's links (broken, local, attached, duplicated, unpinned, wrong workset) and that their shared coordinates line up | **Links and Coordinates** |
 | Add shared parameters to a model, our templates, or a project's Forma models | **Shared Parameters** |
 | Move existing shared parameters to a different Properties group | **Parameter Groups** |
 | Create link worksets and organize existing linked model instances | **Linked Model Worksets** |
@@ -284,6 +285,28 @@ clean-up candidates from the names, and the details. It's made for review or for
 see [Model Audit's how-to](ModelAudit.extension/HOWTO.md#export-findings).
 **Export results** downloads every record and exported setting for one chosen inventory as CSV,
 including matching records and records beyond the dashboard's display limit.
+
+### Links and Coordinates
+Checks the links and shared coordinates of many models at once. Read-only, like Standards Audit.
+1. Pick the models (same choices as Standards Audit: open model, local folder, Forma folder,
+   job file, or the models linked in the open model). Checking all of a project's models
+   together gives the most: each link's placement is checked against that model's own coordinates.
+2. Pick the **reference** model for coordinates (the ARCH model is suggested).
+3. Pick where results go. A new `LinkCheck_<date>_<time>` folder gets `link_findings.csv`,
+   `links.csv` (every link and placed copy), `coordinates.csv` (every model), a log and
+   `errors.log`. The findings and coordinates also show in the pyRevit window, and the folder opens.
+
+**Problem** (fix it): link not found, a cloud model linking a local/network file, a link on a C:
+drive in a shared model, two copies of a link at the same spot, or a model whose true north,
+origin or elevation differs from the reference (every model shares its coordinates).
+**Check** (look at it): unloaded, Attachment instead of Overlay, saved in an older Revit, loaded
+but not placed, not pinned, not on its standard `Link_...` workset, not placed by shared
+coordinates.
+
+Links aren't loaded during the check (user worksets stay closed), so placement is checked
+against the linked model's own record when it's in the same run, or against the loaded link
+for the open model. Otherwise it says *Not checked*. Fix links with **Relink Active**, worksets
+with **Linked Model Worksets**, old versions with **Upgrade Files**.
 
 ---
 

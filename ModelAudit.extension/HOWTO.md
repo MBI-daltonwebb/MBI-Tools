@@ -18,7 +18,8 @@ It only reads models. It never saves or syncs anything.
 3. In Revit: **pyRevit** tab → **Settings** → **Custom Extension Directories** → **Add folder**
    → pick the repo folder (the one that holds `ModelAudit.extension` and
    `FormaDeploy.extension`) → **Save Settings and Reload**.
-4. A **Model Audit** tab appears with two buttons: **Standards Audit** and **Build Dashboard**.
+4. A **Model Audit** tab appears with three buttons: **Build Dashboard**, **Links and
+   Coordinates** and **Standards Audit**.
 
 Keep both extensions together. Model Audit borrows Forma Deploy's code for cloud models.
 
@@ -249,6 +250,50 @@ In `ModelAudit.extension/lib/modelaudit/config.py`:
 |---|---|---|
 | `CLOSE_WORKSETS` | `True` | Opens models with user worksets closed: faster, and links on those worksets don't load. Set to `False` if the counts look lower than expected. |
 | `DISMISS_DIALOGS` | `True` | Closes pop-ups automatically while models open. |
+| `LINK_CHECK_CLOSE_WORKSETS` | `True` | Links and Coordinates opens models with user worksets closed, so links don't load. Set to `False` if it says "no copies" for links that are placed. |
+| `LINK_ATTACHMENT` | `"Overlay"` | The standard link type; links of the other type are reported. `""` turns that check off. |
 
 The Forma region and the APS credentials file come from Forma Deploy's
 `FormaDeploy.extension/lib/formadeploy/config.py`.
+
+---
+
+## 8. Check links and coordinates (Links and Coordinates)
+
+1. Click **Links and Coordinates** and pick the models, the same way as Standards Audit.
+   Pick all of a project's models together if you can: a link's placement can only be checked
+   when the linked model is in the same run (or loaded in the open model).
+2. Pick the **reference** model. Every model's shared coordinates (true north, where its
+   internal origin sits, elevation) are compared with it. The ARCH model is suggested.
+3. Pick where results go and confirm. Each model is opened detached, read and closed without
+   saving.
+
+The pyRevit window shows the coordinates of every model and the findings; the
+`LinkCheck_<date>_<time>` folder opens with:
+
+| File | What it is |
+|---|---|
+| `link_findings.csv` | One row per finding: Problem or Check, model, link, what it means, element id |
+| `links.csv` | Every link in every model and each placed copy: where it points, status, Overlay/Attachment, pinned, workset and the standard one, placement, file version |
+| `coordinates.csv` | Every model: site name, internal origin in shared coordinates, true north, project base point, survey point |
+| `errors.log`, `link_check_log.txt` | Models that couldn't be read; everything that happened |
+
+**What's checked**
+
+| Finding | Level | Fix with |
+|---|---|---|
+| Link not found / broken, or the file isn't there | Problem | Manage Links, **Relink Active** |
+| Cloud model linking a local or network file | Problem | **Relink Active** |
+| Shared model linking a file on someone's C: drive | Problem | Manage Links |
+| Two copies of a link at the same spot | Problem | Delete the extra (element id given) |
+| Unloaded for everyone | Check | Reload or remove |
+| Attachment instead of Overlay | Check | Manage Links → Reference Type |
+| Link saved in an older Revit (local links) | Check | **Upgrade Files** |
+| In the model but no copy placed | Check | Place it or remove it |
+| Not pinned | Check | Pin it |
+| Not on its standard `Link_...` workset (workshared models) | Check | **Linked Model Worksets** |
+| Not placed by shared coordinates | Check | Only a problem if it wasn't on purpose |
+| True north, origin or elevation differs from the reference | Problem | Every model shares the reference's coordinates: the model or its coordinates moved. Acquire or publish coordinates from the reference |
+
+Lengths are in feet. Nested links are listed but not checked (they're checked in the model
+that links them directly).
