@@ -75,7 +75,11 @@ def _link_one(doc, target, placement, region):
         raise Exception("link not loaded ({0})".format(res.LoadResult))
     _set_overlay(doc.GetElement(type_id))
     where = ImportPlacement.Shared if placement == SHARED else ImportPlacement.Origin
-    RevitLinkInstance.Create(doc, type_id, where)
+    instance = RevitLinkInstance.Create(doc, type_id, where)
+    try:
+        instance.Pinned = True
+    except Exception:
+        pass
 
 
 def _workset_ids(doc, targets, log, only_needed=False):

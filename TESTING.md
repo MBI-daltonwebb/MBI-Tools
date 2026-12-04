@@ -3,6 +3,43 @@
 Newest entry at the top. One entry per test session at work. Keep it short:
 what was run, what happened, the exact error text, and what to try next.
 
+### 2026-12-03: Deploy Models, new worksets stayed owned after sync
+- Result: Cobie_Testing deployment: all 8 models uploaded, linked, reported RELINKED and
+  "Finished: 8 of 8 models fully set up." Opening model 2 (ELEC) afterwards, the seven new
+  `Link_*` worksets still showed Owner = `dalton.webbW`; `Linked_Models` (pre-existing) was not
+  owned. Log had no sync error.
+- Cause: `sync_and_relinquish` relied on `SynchronizeWithCentralOptions.SetRelinquishOptions`,
+  but per the Revit API, "newly added and modified elements cannot be relinquished until they
+  have been synchronized with central." The sync pushed the fresh worksets to central, but the
+  relinquish pass inside the same call couldn't release them because they weren't in central
+  yet when it ran.
+- Fix (unverified): `revit_utils.sync_and_relinquish` now calls `WorksharingUtils.RelinquishOwnership`
+  via `relinquish_all` after the sync, matching the Save + RelinquishOwnership pattern already used
+  by `creator.create_central`. Affects every caller of `sync_and_relinquish` and `save_and_relinquish`
+  (Deploy, Link setup, Relink Active, Shared Parameters, Project Info, View Templates, Parameter
+  Groups, Linked Model Worksets, Upload Files). 321 unit tests still pass.
+- Next: Resume the same Cobie_Testing job (or redeploy a sandbox), open each cloud model, and
+  confirm the Opening Worksets dialog shows no owner on the new `Link_*` worksets. Also confirm
+  Relink Active, Shared Parameters, and Linked Model Worksets still sync without errors on a
+  workshared cloud model.
+
+### 2026-12-03: Deploy / Link Models pin new link instances
+- Change (unverified): `linker._link_one` sets `instance.Pinned = True` on every newly-created
+  `RevitLinkInstance`. Affects Deploy's same-building link additions and the Link Models button
+  (cloud, ACC folder, and local folder). Relink Active and Deploy's relink path use
+  `RevitLinkType.LoadFrom`, which preserves the existing instance's pinned state and is unchanged.
+- Next: after any new deployment or Link Models run, select a newly-added link in Revit and
+  confirm the pin icon is on (and that Links and Coordinates no longer flags it as unpinned).
+
+### 2026-12-03: View Templates schedule retest
+- Result: User confirmed the schedule-copy fix worked.
+- Next: Finish the remaining View Templates checks.
+
+### 2026-12-03: View Templates, Revit 2025
+- Result: Elevation templates copied across the eight SANDBOX models. The two schedule templates
+  failed in each destination: `The view type does not support Visibility/Graphics Overriddes.`
+- Next: Rerun the schedule copies to confirm they succeed.
+
 ### 2026-12-03: Model Audit exports
 - Result: User confirmed Export findings and Export results were tested and work as expected.
 - Next: none.
@@ -314,6 +351,8 @@ what was run, what happened, the exact error text, and what to try next.
       spot, an unpinned link and a link on the wrong workset are each reported once
 - [ ] Links and Coordinates: older local link reports its Revit version (BasicFileInfo on a linked file)
 - [ ] Links and Coordinates: still runs after the shared open/read/close loop moved to `runner.read_models`
+- [ ] Links and Coordinates: `links_and_coordinates.html` opens and shows coordinates, findings,
+      link placements and failures; model filters and finding-level filter narrow the right rows
 - [ ] Warnings: button loads; on the open model the counts per type match Manage > Warnings
 - [ ] Warnings: Select links in the pyRevit window select and zoom to the elements (pyRevit linkify)
 - [ ] Warnings: picking a type at the end selects all its elements and zooms to them

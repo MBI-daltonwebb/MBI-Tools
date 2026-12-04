@@ -139,7 +139,7 @@ preload local models into templates. The preview shows how many source links wil
 and how many same-building links will be added. Cross-building links and links to unticked,
 missing, or outside-job models are not preserved. When there is more than one model in a building,
 choose how new links are placed: **Origin to origin** or **Shared coordinates**. New links are
-Overlay and go on the preferred `Link_...` workset; Deploy creates missing worksets.
+Overlay, pinned, and go on the preferred `Link_...` workset; Deploy creates missing worksets.
 Cloud copies retain only the standard `Link_...` worksets needed for other selected models in
 that building; the source files and templates keep their existing worksets. A combined MP link
 uses `Link_Mechanical`.
@@ -202,8 +202,8 @@ use this button for local model sets or when you want to link models separately.
    coordinates** (only if they already share coordinates).
 3. Check the preview and confirm. ACC-folder previews show potential links; existing links are
    checked in Revit and skipped when each model opens.
-4. Each model is opened, linked, synced or saved, and closed. In workshared models each link
-   goes on its preferred discipline workset (created if missing).
+4. Each model is opened, linked, synced or saved, and closed. New links are pinned. In
+   workshared models each link goes on its preferred discipline workset (created if missing).
 
 Close the models first. Existing links are never duplicated.
 
@@ -297,8 +297,9 @@ Checks the links and shared coordinates of many models at once. Read-only, like 
    together gives the most: each link's placement is checked against that model's own coordinates.
 2. Pick the **reference** model for coordinates (the ARCH model is suggested).
 3. Pick where results go. A new `LinkCheck_<date>_<time>` folder gets `link_findings.csv`,
-   `links.csv` (every link and placed copy), `coordinates.csv` (every model), a log and
-   `errors.log`. The findings and coordinates also show in the pyRevit window, and the folder opens.
+   `links.csv` (every link and placed copy), `coordinates.csv` (every model),
+   `links_and_coordinates.html`, a log and `errors.log`. The findings and coordinates also show
+   in the pyRevit window; the HTML report opens automatically with filterable findings and links.
 
 **Problem** (fix it): link not found, a cloud model linking a local/network file, a link on a C:
 drive in a shared model, two copies of a link at the same spot, or a model whose true north,
@@ -317,11 +318,12 @@ Revit's warnings, grouped by type, most common first, with what to do about the 
 (duplicate instances, overlapping walls/floors/lines, room separation lines over walls, off axis,
 unenclosed rooms, duplicate marks...). Read-only.
 1. Pick the models (same choices as Standards Audit). **This open model only** is the one to
-   use while fixing: each type gets a **Select** link in the pyRevit window, and at the end you
-   can pick one type to select and zoom to its elements.
+   use while fixing: choose a warning type, then select individual or multiple instances in
+   a complete list labeled by category, name and Element ID.
 2. Pick where results go. A `Warnings_<date>_<time>` folder gets `warning_types.csv` (one row
    per type, one count column per model), `warning_models.csv` (totals per model) and
-   `warnings.csv` (every warning with its element ids).
+   `warnings.csv` (every warning with its element ids), plus `warnings.html`. The HTML report
+   opens automatically and has Model and Warning type filters for the every-warning detail.
 
 ### Batch Export
 On the **Export** panel. Exports from many models in one go, in your Revit (keep it running).

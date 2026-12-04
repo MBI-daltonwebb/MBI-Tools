@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.join(_root, "FormaDeploy.extension", "lib"))
 sys.path.insert(0, os.path.join(_root, "ModelAudit.extension", "lib"))
 
 from modelaudit import warncheck as wc  # noqa: E402
+from modelaudit import warnreport  # noqa: E402
 
 DUP = u"There are identical instances in the same place. This will result in double counting in schedules."
 WALLS = u"Highlighted walls overlap. One of them may be ignored when Revit finds room boundaries."
@@ -78,6 +79,25 @@ class GroupTests(unittest.TestCase):
     def test_no_warnings(self):
         self.assertEqual(wc.group([model(u"A")]), [])
         self.assertEqual(wc.model_rows([model(u"A")])[0][:4], [u"A", 0, 0, u""])
+
+
+class ReportTests(unittest.TestCase):
+    def test_html_is_escaped_and_contains_every_section(self):
+        a = model(u"<A>", w(u"Warning <with> text", u"X", [1]))
+        html = warnreport.build_html([a], [(u"<A>", u"<error>", u"")])
+        self.assertIn(u"Revit Warnings", html)
+        self.assertIn(u"Warnings by type", html)
+        self.assertIn(u"Warnings by model", html)
+        self.assertIn(u"Every warning", html)
+        self.assertIn(u"&lt;A&gt;", html)
+        self.assertIn(u"&lt;with&gt;", html)
+        self.assertNotIn(u"<A>", html)
+        self.assertIn(u'id="model-filter"', html)
+        self.assertIn(u'id="type-filter"', html)
+        self.assertIn(u'data-model="&lt;A&gt;"', html)
+        self.assertIn(u'data-type="', html)
+        self.assertIn(u'table-layout:fixed', html)
+        self.assertIn(u'warning-detail-wrap', html)
 
 
 if __name__ == "__main__":

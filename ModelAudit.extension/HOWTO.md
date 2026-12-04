@@ -280,7 +280,10 @@ The pyRevit window shows the coordinates of every model and the findings; the
 | `link_findings.csv` | One row per finding: Problem or Check, model, link, what it means, element id |
 | `links.csv` | Every link in every model and each placed copy: where it points, status, Overlay/Attachment, pinned, workset and the standard one, placement, file version |
 | `coordinates.csv` | Every model: site name, internal origin in shared coordinates, true north, project base point, survey point |
+| `links_and_coordinates.html` | Summary, shared coordinates, findings, every link placement, and model failures; filter findings and links by model and findings by level |
 | `errors.log`, `link_check_log.txt` | Models that couldn't be read; everything that happened |
+
+The HTML report opens automatically when the run finishes.
 
 **What's checked**
 
@@ -310,14 +313,20 @@ that links them directly).
    them; use a folder, job file or linked models to compare a whole project.
 2. Pick where results go (for several models, confirm).
 
+The run creates a self-contained `warnings.html` report and opens it automatically.
+Use the Model and Warning type filters in the Every warning section to narrow the detail
+list. Clear filters returns the complete list.
+
 The pyRevit window lists the warning types, most common first, with a count, how many models
 have it, and what to do. Common types get a short name and advice (duplicate instances, walls
 or floors overlapping, room separation lines over walls, slightly off axis, rooms not enclosed,
 duplicate Mark/Number values, tags outside their room, joined elements that don't touch...);
 others show Revit's own text.
 
-For the open model, each type has a **Select N** link (up to 200 elements; click it to select and
-zoom). At the end you can pick one type and all its elements are selected and shown.
+For the open model, choose a warning type from the popup, then see every instance for that type
+in a multi-select list labeled by category/name and Element ID. Tick individual instances or
+use the list's existing select controls, then click **Select and zoom**. The popup returns to
+the type list so you can address the next type.
 
 | File | What it is |
 |---|---|

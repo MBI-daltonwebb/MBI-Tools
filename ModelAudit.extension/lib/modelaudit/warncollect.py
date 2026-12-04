@@ -44,3 +44,32 @@ def element_ids(numbers):
         except Exception:
             out.Add(ElementId(int(n)))
     return out
+
+
+def element_label(doc, number):
+    """A useful human-readable label for one warning instance."""
+    from Autodesk.Revit.DB import ElementId
+    try:
+        el = doc.GetElement(ElementId(number))
+    except Exception:
+        try:
+            el = doc.GetElement(ElementId(int(number)))
+        except Exception:
+            el = None
+    if el is None:
+        return u"Element ID {0}".format(number)
+    parts = []
+    try:
+        if el.Category is not None and el.Category.Name:
+            parts.append(to_text(el.Category.Name))
+    except Exception:
+        pass
+    try:
+        name = revit_utils.element_name(el)
+        if name:
+            parts.append(to_text(name))
+    except Exception:
+        pass
+    if not parts:
+        parts.append(el.GetType().Name)
+    return u"{0} - Element ID {1}".format(u" / ".join(parts), number)

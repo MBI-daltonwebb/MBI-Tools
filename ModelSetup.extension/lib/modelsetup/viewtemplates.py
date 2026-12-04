@@ -111,7 +111,7 @@ def _param_names(v):
 
 def _view_range(doc, v, sig):
     from Autodesk.Revit.DB import PlanViewPlane
-    vr = _try(v.GetViewRange)
+    vr = _try(lambda: v.GetViewRange())
     if vr is None:
         return
     for plane, label in ((PlanViewPlane.TopClipPlane, u"Top"),
@@ -236,8 +236,9 @@ def _do_one(source_doc, source_views, doc, here, action):
     new = _copy(source_doc, source_views[name], doc)
     if to_text(element_name(new)) != name:
         new.Name = name
-    here_filters = [_name(doc, i) for i in new.GetFilters()]
-    renamed = [f for f in (_name(source_doc, i) for i in source_views[name].GetFilters())
+    here_filters = [_name(doc, i) for i in _try(lambda: new.GetFilters(), [])]
+    renamed = [f for f in (_name(source_doc, i)
+                           for i in _try(lambda: source_views[name].GetFilters(), []))
                if f not in here_filters]
     if old is None:
         result = u"copied"

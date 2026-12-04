@@ -58,6 +58,12 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
 - [ ] [you] Retire Link Health now that Links and Coordinates covers it? (Link Health is quicker for one model)
 - [x] 2026-12-03 · Warnings button on the Model Audit tab (D79): `warncheck.py` (pure, tested), `warncollect.py`,
   `warnrunner.py`; per type / per model / every warning CSVs; open model: Select links + select-and-zoom
+- [x] 2026-12-03 · Warnings HTML report: `warnreport.py`; summary and detailed tables in `warnings.html`,
+  opened automatically with the run folder CSVs; filter every warning by model and warning type
+- [x] 2026-12-03 · Links and Coordinates HTML report: `linkreport.py`; coordinates, findings,
+  links/placements, failures and model/level filters in `links_and_coordinates.html`, opened after the run
+- [x] 2026-12-03 · Warnings Revit picker: warning type first, then a multi-select list of every
+  instance for that type with category/name and Element ID
 - [ ] [work] Warnings: test on the open model and a folder; work through its TESTING.md checks
 - [ ] [home] Warnings: careful fixes for safe types (room separation lines over walls, duplicate instances),
   each one previewed; add names for any common types the first runs show without one

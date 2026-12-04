@@ -194,6 +194,10 @@ Model Audit tab with the same picker and detached opening (user worksets closed,
 type), named and given advice from a short list of common types in `warncheck.KNOWN`, else
 Revit's first sentence. CSVs: per type (a count column per model), per model, every warning.
 For the open model only: pyRevit Select links per type and a pick-one-type select-and-zoom.
+The Revit picker is type-first: choose a warning type, then choose one or more of every instance
+in that type from a multi-select list; selection and zoom use only the picked instances.
+It also writes and opens a self-contained `warnings.html` report with summary cards,
+type/model/every-warning tables, and Model + Warning type filters over the every-warning detail.
 No automatic fixes yet: deleting or moving elements needs its own preview and decision.
 `runner.read_models` is the shared open/read/close loop for Links and Coordinates and Warnings.
 
@@ -250,6 +254,11 @@ launcher opens the models itself through `exportrunner.run`, so overnight runs b
 folder; "Scheduled exports" lists, runs now, or removes jobs. Not Revit Batch Processor: one less
 install, and pyRevit is already on every PC. Unverified until tested (TESTING.md): `pyrevit run`
 without a model. Why: the user asked for a local option next to Clarity for routine overnight sets.
+
+**D84 · 2026-12-03 · Links and Coordinates writes and opens a self-contained HTML report.**
+`links_and_coordinates.html` includes the shared-coordinate table, all findings, link placements
+and model failures, with filters by model and finding level. CSVs remain available for use outside
+the report. This follows the Warnings report pattern (D79) and does not change what the checks flag.
 
 ## Model Setup
 

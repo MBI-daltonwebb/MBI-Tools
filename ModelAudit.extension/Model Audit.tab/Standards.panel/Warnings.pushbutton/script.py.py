@@ -98,22 +98,41 @@ if groups:
 elif records:
     output.print_md("**No warnings.**")
 
-output.print_md(u"Results: `{0}` ({1}, {2}, {3})".format(
-    folder, warnrunner.TYPES_FILE, warnrunner.MODELS_FILE, warnrunner.WARNINGS_FILE))
+output.print_md(u"Results: `{0}` ({1}, {2}, {3}, {4})".format(
+    folder, warnrunner.HTML_FILE, warnrunner.TYPES_FILE, warnrunner.MODELS_FILE,
+    warnrunner.WARNINGS_FILE))
 
-# 6. Open model: select one warning type -----------------------------------------
+# 6. Open model: choose a warning type, then every instance of that type ----------
 if CURRENT and groups and HOST_APP.uidoc is not None:
-    names = [u"{0} ({1})".format(g["type"], g["count"]) for g in groups if g["elements"]]
-    by_name = dict(zip(names, [g for g in groups if g["elements"]]))
-    picked = forms.SelectFromList.show(
-        names, multiselect=False, button_name="Select them",
-        title="Select the elements of which warning type? (close to skip)")
-    if picked:
-        ids = warncollect.element_ids(by_name[picked]["elements"])
+    groups_with_instances = [g for g in groups if g["elements"]]
+    type_names = [u"{0} ({1} instances)".format(g["type"], len(g["elements"]))
+                  for g in groups_with_instances]
+    by_type_name = dict(zip(type_names, groups_with_instances))
+
+    while True:
+        picked_type = forms.SelectFromList.show(
+            type_names, multiselect=False, button_name="Show instances",
+            title="Warning type (close to finish)")
+        if not picked_type:
+            break
+
+        group = by_type_name[picked_type]
+        numbers = sorted(set(group["elements"]),
+                         key=lambda n: int(n) if str(n).isdigit() else str(n))
+        labels = ui.unique_labels([warncollect.element_label(HOST_APP.doc, n) for n in numbers])
+        by_label = dict(zip(labels, numbers))
+
+        picked_instances = forms.SelectFromList.show(
+            labels, multiselect=True, button_name="Select and zoom",
+            title="{0}: all instances".format(group["type"]))
+        if not picked_instances:
+            continue
+
+        picked_numbers = [by_label[label] for label in picked_instances]
+        ids = warncollect.element_ids(picked_numbers)
         HOST_APP.uidoc.Selection.SetElementIds(ids)
         try:
             HOST_APP.uidoc.ShowElements(ids)
         except Exception as ex:
-            output.print_md(u"Selected them, but couldn't zoom to them: {0}".format(ex))
-else:
-    ui.open_file(folder)
+            output.print_md(u"Selected the instances, but couldn't zoom to them: {0}".format(ex))
+ui.open_file(os.path.join(folder, warnrunner.HTML_FILE))

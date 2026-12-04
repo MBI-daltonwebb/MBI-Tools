@@ -158,10 +158,15 @@ def open_cloud(app, cloud, region):
 
 
 def sync_and_relinquish(doc, comment):
+    # Revit can only relinquish items that already exist in central, so the
+    # sync's own relinquish pass skips worksets created this session. Push
+    # them to central first, then explicitly relinquish so fresh Link_
+    # worksets don't stay owned by the current user.
     swc = SynchronizeWithCentralOptions()
     swc.SetRelinquishOptions(RelinquishOptions(True))
     swc.Comment = comment
     doc.SynchronizeWithCentral(TransactWithCentralOptions(), swc)
+    relinquish_all(doc)
 
 
 def open_document_paths(app):

@@ -5,7 +5,6 @@ output goes to another folder, or the originals are overwritten after a backup."
 __title__ = "Family\nBatch"
 __author__ = "Digital Delivery"
 
-import ntpath
 import os
 import time
 
@@ -135,7 +134,7 @@ if not sub:
 files = upgrade.find_files(folder, (".rfa",), subfolders=(sub == SUB))
 if not files:
     stop(u"No families (.rfa) in:\n{0}".format(folder))
-labels = [ntpath.relpath(f, folder) for f in files]
+labels = [os.path.relpath(f, folder) for f in files]
 picked = fd_ui.pick_checked(labels, True, u"Families ({0} found)".format(len(files)),
                             "Change these")
 if not picked:

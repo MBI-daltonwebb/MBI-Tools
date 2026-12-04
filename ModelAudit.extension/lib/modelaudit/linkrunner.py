@@ -4,12 +4,13 @@ coordinates, close it; then check and write the CSVs. No UI here.
 """
 import os
 
-from . import config, csvio, linkcheck, linkcollect, runner, shared  # noqa: F401
+from . import config, csvio, linkcheck, linkcollect, linkreport, runner, shared  # noqa: F401
 
 RUN_FOLDER_PREFIX = "LinkCheck_"
 FINDINGS_FILE = "link_findings.csv"
 LINKS_FILE = "links.csv"
 COORDINATES_FILE = "coordinates.csv"
+HTML_FILE = "links_and_coordinates.html"
 LOG_FILE = "link_check_log.txt"
 
 
@@ -26,7 +27,7 @@ def new_folder(out_root, log):
 
 
 def write_results(folder, records, reference, running_year, failures, log):
-    """Check the records and write the CSVs into folder. Returns the findings."""
+    """Check the records and write the report and CSVs. Returns the findings."""
     findings = linkcheck.check_all(records, reference, running_year, config.LINK_ATTACHMENT)
     csvio.write_csv(os.path.join(folder, FINDINGS_FILE), linkcheck.FINDING_HEADERS,
                     linkcheck.finding_rows(findings))
@@ -34,6 +35,7 @@ def write_results(folder, records, reference, running_year, failures, log):
                     linkcheck.link_rows(records))
     csvio.write_csv(os.path.join(folder, COORDINATES_FILE), linkcheck.COORD_HEADERS,
                     linkcheck.coordinate_rows(records, reference))
+    linkreport.write_report(folder, records, findings, reference, failures, name=HTML_FILE)
     runner.write_errors(folder, failures)
     problems, checks = linkcheck.summary(findings)
     log.info(u"Finished: {0} model(s) read, {1} failed; {2} problem(s), {3} to check.".format(

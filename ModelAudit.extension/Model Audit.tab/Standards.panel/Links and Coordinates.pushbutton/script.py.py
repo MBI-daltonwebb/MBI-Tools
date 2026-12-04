@@ -113,6 +113,7 @@ if findings:
 elif records:
     output.print_md("**No link or coordinate problems found.**")
 
-output.print_md(u"Results: `{0}` ({1}, {2}, {3})".format(
-    folder, linkrunner.FINDINGS_FILE, linkrunner.LINKS_FILE, linkrunner.COORDINATES_FILE))
-ui.open_file(folder)
+output.print_md(u"Results: `{0}` ({1}, {2}, {3}, {4})".format(
+    folder, linkrunner.HTML_FILE, linkrunner.FINDINGS_FILE, linkrunner.LINKS_FILE,
+    linkrunner.COORDINATES_FILE))
+ui.open_file(os.path.join(folder, linkrunner.HTML_FILE))
