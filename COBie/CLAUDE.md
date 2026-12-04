@@ -1,7 +1,7 @@
 # COBie
 
 How the firm deploys COBie on projects, including the VA's condensed requirement.
-Status: planning. No code yet.
+Status: planning. First code: `cobieplan.py` (pure planning logic) with tests.
 
 ## Start here
 - PLAN.md: the approach, setup steps, VA profile, open issues, references.
@@ -12,6 +12,8 @@ Status: planning. No code yet.
 - Ideate BIMLink: bulk fill by Excel round-trip
 - Autodesk Interoperability Tools: COBie Extension (setup + export), Model Checker (validation)
 - `ModelSetup.extension` Shared Parameters button: puts the COBie parameter set into every model (to confirm)
+- `ModelSetup.extension` COBie Data button (planned): fills classification and room values from the crosswalk. Plan logic in `lib/modelsetup/cobieplan.py` (pure, tested); Revit side not built yet
+- Not used: the Interoperability Tools' Shared Parameters Tool and Standardized Data Tool (Model Setup covers both)
 
 ## Rules
 - One COBie parameter superset in every model. The VA is an export profile, never a second parameter set.

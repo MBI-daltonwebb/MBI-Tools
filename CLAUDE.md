@@ -23,7 +23,7 @@ tested at work in Revit.
     `picker` (which models: open, folder, Forma, job file, linked) is shared with Model Setup.
 - `ModelSetup.extension/` — pyRevit extension: put standards into models (writes and syncs).
   Shared Parameters button: shared param file → setup `.json` → open model / folder / Forma models.
-  - `lib/modelsetup/` — `spfile spsetup spplan config piplan vtplan famplan` are pure (unit-tested); `params runner
+  - `lib/modelsetup/` — `spfile spsetup spplan config piplan vtplan famplan cobieplan` are pure (unit-tested); `params runner
     projinfo pirunner viewtemplates vtrunner famedit famrunner` use the Revit API. Project Info button: Project Information across linked models. Reuses `formadeploy` and `modelaudit` via `shared.py`.
 - `HOWTO.md` — user guide for every button on both tabs; update it when a button's steps change.
 - `tests/` — `python -m unittest discover tests` (no Revit needed).

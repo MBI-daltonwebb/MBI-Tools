@@ -558,6 +558,18 @@ Built-in parameters can be discovered across the host and links; shared and non-
 parameters appear only when present in the current host. Matching shared GUIDs or project
 parameter names in a link still contribute their values to the host parameter's comparison row.
 
+## COBie
+
+**D88 · 2026-12-04 · COBie values: Model Setup fills rule-based data, BIMLink people-entered data;
+two Interoperability Tools are not used.** A planned Model Setup button (COBie Data, logic in
+`cobieplan`) writes values that follow a rule: OmniClass 13/23 from the SEPS room code or JSN via one
+approved crosswalk CSV, and the room each component sits in, read from the architectural link. BIMLink
+stays for data people type or review (type data, manufacturer/model, contractor fields). The COBie
+Extension (export) and Model Checker (stage gates) stay. The Shared Parameters Tool and Standardized
+Data Tool are not used: Model Setup's Shared Parameters and SP File Editor buttons cover parameters, and
+the crosswalk covers classification. Why: one codebase that already opens linked models, writes only
+what differs and syncs (D33, D35); the DDL owns COBie data, so writing into linked models is expected.
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**
