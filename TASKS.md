@@ -37,7 +37,11 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [home] Model Audit: fix whatever the first run turns up
 - [ ] [work] Model Audit: try "Forma folder link" once the APS app exists
 - [ ] [home] Fix whatever the SANDBOX run turns up
-- [ ] [you] Blocked models in the preview: keep the hard stop, or offer "skip them and deploy the rest"?
+- [x] 2026-12-04 · Blocked models: flag and skip, the rest deploy, Resume picks them up (D86)
+- [ ] [home] Build D86: `manifest.build_models` splits per-model blocks from whole-run stops; *blocked*
+  status in the job; discipline picker in the Deploy preview for names that don't parse; Resume Job
+  re-checks blocked models (asks for a renamed file), uploads, links both ways; tests; HOWTO step 8
+- [ ] [work] D86: deploy a set with one badly named model; deploy the rest; rename it; Resume Job
 - [ ] [you] Multi-building job with a model that has no building: stop the run (current) or just warn?
 - [ ] [you] Replace the popup chain with one Deploy window? (Decide after using the popups)
 - [ ] [you] Create Models: multi-building projects (a set of models per building)?
@@ -55,7 +59,18 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
 - [ ] [home] Links and Coordinates: findings into the dashboard / Power BI, if the CSVs aren't enough
 - [x] 2026-12-03 · Links and Coordinates answers: Overlay is typical (Attachment stays a Check); coordinates that
   differ from the reference are Problems (D78); stays on the Model Audit tab for now
-- [ ] [you] Retire Link Health now that Links and Coordinates covers it? (Link Health is quicker for one model)
+- [x] 2026-12-04 · Link Health retired; its cloud worksharing check is now a Links and Coordinates
+  finding, open model only (D85). HOWTO, README, PLAN updated
+- [x] 2026-12-04 · Deleted `FormaDeploy.extension/.../Link Health.pushbutton/`
+- [ ] [home] `report.worksharing_line`/`link_rows` and the "Link Health" icon in
+  `tools/make_icons.py` are now unused (Links and Coordinates and Warnings borrow that icon: give them their own)
+- [x] 2026-12-04 · Links and Coordinates pins unpinned links in the open model (asks first) and
+  reports every unpinned link and what was done (D87): `linkpin.py`, `link_pinning.csv`, Pinning section
+- [ ] [work] D87: on a copy of a model with an unpinned link, run Links and Coordinates on the open
+  model, answer Yes; work through its TESTING.md checks
+- [ ] [you] D87: also pin links across a folder / Forma models (open, pin, sync like Model Setup)?
+- [ ] [work] D85: Links and Coordinates on an open cloud model shows no Cloud worksharing problem; on a
+  folder of Forma models it says nothing about worksharing (Not checked)
 - [x] 2026-12-03 · Warnings button on the Model Audit tab (D79): `warncheck.py` (pure, tested), `warncollect.py`,
   `warnrunner.py`; per type / per model / every warning CSVs; open model: Select links + select-and-zoom
 - [x] 2026-12-03 · Warnings HTML report: `warnreport.py`; summary and detailed tables in `warnings.html`,
@@ -71,7 +86,8 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
 - [x] 2026-12-03 · Batch Export step 1 on the Model Audit tab, Export panel (D82): `exportplan.py` (pure, tested),
   `exporter.py`, `exportrunner.py`; PDF/DWG per sheet, IFC/NWC per model; settings .json
 - [ ] [work] Batch Export: try PDF and DWG on two models, then IFC/NWC; work through its TESTING.md checks
-- [ ] [you] Batch Export: OK on the Model Audit tab (Export panel), or its own tab?
+- [ ] [you] Final tab/panel layout for every tool (2026-12-04: Batch Export stays where it is
+  until this is settled)
 - [x] 2026-12-03 · Batch Export step 2, overnight jobs (D83): `exportjob.py` (pure, tested), `exportjobrun.py`,
   `exportschedule.py`; "Schedule it" and "Scheduled exports" in the button; `pyrevit run` + Task Scheduler
 - [ ] [work] Batch Export overnight: schedule a 2-model PDF job, "Run it now", check last_run_cli.txt and
@@ -89,7 +105,15 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
 - [ ] [work] View Templates: Check only, then Copy on a copy of a project; work through its TESTING.md checks
 - [ ] [home] View Templates: own icon (uses Project Info's for now)
 
+- [ ] [home] Upgrade QA Compare (picked 2026-12-04): before/after a Revit upgrade, compare the
+  Standards Audit runs and the shared coordinates of each model and flag what changed; reuses
+  Upgrade Files, Standards Audit and Links and Coordinates. Design first (DECISIONS entry)
+- [ ] [you] Upgrade QA Compare: what else must match after an upgrade? (sheet/view counts, warnings,
+  schedules, Dynamo graphs?)
+
 ## Backlog: script ideas
+- COBie Readiness Audit: OmniClass/SEPS fill rates per category across a project's models, HTML
+  report. Tabled 2026-12-04 until the COBie parameters are worked out (see COBie/)
 - Create building folders automatically (built and removed, see D24/D25); revisit with the Clarity trigger
 - Standard worksets setup; move links/grids/levels onto them
 - Project info filler from the job file

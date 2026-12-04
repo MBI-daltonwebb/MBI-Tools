@@ -4,7 +4,10 @@
 linkcollect (Revit API) reads one model record per model checked:
   {"label", "source", "kind": "cloud"|"local", "key", "path", "workshared": bool,
    "site", "origin": [e, n, z], "angle": degrees, "pbp": [e, n, z] or None,
-   "survey": [x, y, z] or None, "samples": [[e, n, z], ...], "links": [link record]}
+   "survey": [x, y, z] or None, "samples": [[e, n, z], ...], "links": [link record],
+   "cloud_worksharing": None | WS_OK | WS_NOT_CHECKED | what's wrong (text)}
+  cloud_worksharing is None for a model that isn't in the cloud. A cloud model opened
+  detached can't show its central model, so it is WS_NOT_CHECKED (D85).
   origin / pbp / samples are shared coordinates (E/W, N/S, elevation); survey is the
   survey point's position in the model's own (internal) coordinates.
   samples are the shared coordinates of SAMPLE_POINTS (internal points).
@@ -37,6 +40,10 @@ PROBLEM = u"Problem"
 CHECK = u"Check"
 
 CLOUD, NETWORK, LOCAL = u"Cloud", u"Network", u"Local"
+
+# Cloud worksharing of the model itself (was the Link Health button; D85).
+WS_OK = u"OK"
+WS_NOT_CHECKED = u"Not checked"
 
 # Linked file states (Revit's LinkedFileStatus) that mean the link is broken.
 BROKEN = ("NotFound", "Invalid")
@@ -296,6 +303,16 @@ def check_coordinates(models, reference_label):
     return out
 
 
+def check_cloud_worksharing(model):
+    """A Problem if a cloud model's worksharing isn't really set up (D85)."""
+    state = model.get("cloud_worksharing")
+    if not state or state in (WS_OK, WS_NOT_CHECKED):
+        return []
+    return [_finding(PROBLEM, model["label"], u"", u"Cloud worksharing",
+                     u"Cloud worksharing problem: {0}. Fix it in Revit (Collaborate > "
+                     u"Collaborate in Cloud), then check again.".format(to_text(state)))]
+
+
 _LEVEL_ORDER = {PROBLEM: 0, CHECK: 1}
 
 
@@ -304,6 +321,7 @@ def check_all(models, reference_label, running_year=None, attachment=u"Overlay")
     by_key = index_models(models)
     out = check_coordinates(models, reference_label)
     for m in models:
+        out.extend(check_cloud_worksharing(m))
         out.extend(check_model_links(m, by_key, running_year, attachment))
     out.sort(key=lambda f: (_LEVEL_ORDER.get(f["level"], 9), f["model"].lower(),
                             f["link"].lower(), f["check"]))
@@ -345,7 +363,8 @@ def link_rows(models):
             if not instances:
                 rows.append(base + [u"", u"", u"", expected or u"", u""] + tail)
             for inst in instances:
-                rows.append(base + [to_text(inst.get("id")), _yes(inst.get("pinned")),
+                pinned = u"Yes (this run)" if inst.get("pinned_now") else _yes(inst.get("pinned"))
+                rows.append(base + [to_text(inst.get("id")), pinned,
                                     inst.get("workset") or u"", expected or u"",
                                     placement(inst, link, by_key)[0]] + tail)
     return rows
@@ -369,3 +388,73 @@ def summary(findings):
     """(problems, checks)."""
     problems = sum(1 for f in findings if f["level"] == PROBLEM)
     return problems, len(findings) - problems
+
+
+# --- Pinning (D87) -----------------------------------------------------------------
+# Only the open model can be changed: other models are opened detached and closed
+# without saving, so a pin there would be thrown away.
+PINNED_NOW = u"Pinned"
+PIN_FAILED = u"Not pinned"
+PIN_SKIPPED = u"Not changed"
+PIN_HEADERS = ["Model", "Link", "ElementId", "Result", "Reason"]
+
+WHY_READ_ONLY = (u"Opened read-only (detached); run Links and Coordinates on this model "
+                 u"while it's open to pin it")
+WHY_DECLINED = u"You chose not to pin"
+
+
+def unpinned(model):
+    """[(link name, instance id)] of every placed copy in the model that isn't pinned."""
+    out = []
+    for link in model.get("links", []):
+        for inst in link.get("instances") or []:
+            if inst.get("pinned") is False and inst.get("id") is not None:
+                out.append((link["name"], inst["id"]))
+    return out
+
+
+def pin_results(models, pinnable_label=None, outcome=None, declined=False):
+    """One result per unpinned copy: [{"model", "link", "id", "result", "reason"}].
+
+    pinnable_label: the open model's label (the only one that can be pinned).
+    outcome: {instance id: None (pinned) or why it wasn't} from the Revit side.
+    declined: the user said no to pinning the open model."""
+    outcome = outcome or {}
+    rows = []
+    for m in models:
+        for name, iid in unpinned(m):
+            if m["label"] != pinnable_label:
+                result, reason = PIN_SKIPPED, WHY_READ_ONLY
+            elif declined:
+                result, reason = PIN_SKIPPED, WHY_DECLINED
+            elif iid not in outcome:
+                result, reason = PIN_FAILED, u"Not tried"
+            elif outcome[iid] is None:
+                result, reason = PINNED_NOW, u""
+            else:
+                result, reason = PIN_FAILED, to_text(outcome[iid])
+            rows.append({"model": m["label"], "link": name, "id": iid,
+                         "result": result, "reason": reason})
+    return rows
+
+
+def apply_pins(models, results):
+    """Mark copies pinned by this run as pinned, so they drop out of the findings."""
+    done = set((r["model"], r["id"]) for r in results if r["result"] == PINNED_NOW)
+    for m in models:
+        for link in m.get("links", []):
+            for inst in link.get("instances") or []:
+                if (m["label"], inst.get("id")) in done:
+                    inst["pinned"] = True
+                    inst["pinned_now"] = True
+
+
+def pin_rows(results):
+    return [[r["model"], r["link"], to_text(r["id"]), r["result"], r["reason"]]
+            for r in results]
+
+
+def pin_summary(results):
+    """(pinned now, failed, not changed)."""
+    count = lambda kind: sum(1 for r in results if r["result"] == kind)  # noqa: E731
+    return count(PINNED_NOW), count(PIN_FAILED), count(PIN_SKIPPED)

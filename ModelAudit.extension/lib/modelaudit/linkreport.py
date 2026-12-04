@@ -68,9 +68,16 @@ def _filtered_table(headers, rows, table_id, attributes, model_values, level_val
                    attributes=attributes))
 
 
-def build_html(records, findings, reference, failures, now=None):
+def build_html(records, findings, reference, failures, now=None, pins=None):
     now = now or datetime.datetime.now()
+    pins = pins or []
     model_values = [model["label"] for model in records]
+    pin_rows = linkcheck.pin_rows(pins)
+    pinned_now, pin_failed, pin_skipped = linkcheck.pin_summary(pins)
+    pins_html = (_filtered_table(linkcheck.PIN_HEADERS, pin_rows, "pin-detail",
+                                 [{"model": r["model"]} for r in pins], model_values)
+                 if pin_rows else
+                 u'<p class="empty">Every placed link copy was already pinned.</p>')
     finding_rows = linkcheck.finding_rows(findings)
     finding_attributes = [{"model": finding["model"], "level": finding["level"]}
                           for finding in findings]
@@ -142,11 +149,14 @@ def build_html(records, findings, reference, failures, now=None):
       <div class="metric"><strong>{check_count}</strong><span>Checks</span></div>
       <div class="metric"><strong>{link_count}</strong><span>Link records</span></div>
       <div class="metric"><strong>{copy_count}</strong><span>Placed copies</span></div>
+      <div class="metric"><strong>{pinned_now}</strong><span>Pinned this run</span></div>
+      <div class="metric"><strong>{pin_left}</strong><span>Still not pinned</span></div>
       <div class="metric"><strong>{model_count}</strong><span>Models read</span></div>
       <div class="metric"><strong>{failure_count}</strong><span>Failed models</span></div>
     </div>
     <section><h2>Shared coordinates</h2>{coordinates_html}</section>
     <section><h2>Findings</h2>{findings_html}</section>
+    <section><h2>Pinning</h2>{pins_html}</section>
     <section><h2>Links and placements</h2>{links_html}</section>
     <section><h2>Model failures</h2>{failures_html}</section>
   </main>
@@ -202,12 +212,16 @@ def build_html(records, findings, reference, failures, now=None):
         coordinates_html=coordinates_html,
         findings_html=findings_html,
         links_html=links_html,
-        failures_html=failures_html)
+        failures_html=failures_html,
+        pinned_now=escape(pinned_now),
+        pin_left=escape(pin_failed + pin_skipped),
+        pins_html=pins_html)
 
 
 def write_report(folder, records, findings, reference, failures,
-                 name="links_and_coordinates.html", now=None):
+                 name="links_and_coordinates.html", now=None, pins=None):
     path = os.path.join(folder, name)
     with io.open(path, "w", encoding="utf-8") as report:
-        report.write(csvio.to_text(build_html(records, findings, reference, failures, now=now)))
+        report.write(csvio.to_text(build_html(records, findings, reference, failures,
+                                              now=now, pins=pins)))
     return path

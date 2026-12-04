@@ -271,6 +271,10 @@ The Forma region and the APS credentials file come from Forma Deploy's
    internal origin sits, elevation) are compared with it. The ARCH model is suggested.
 3. Pick where results go and confirm. Each model is opened detached, read and closed without
    saving.
+4. **Open model only:** if any link copies aren't pinned, they're listed and you're asked
+   **Pin them now?** Yes pins them; copies owned by someone else are left (the owner is named).
+   The model isn't saved: save or sync to keep the pins. Other models can't be pinned here
+   (they're opened detached); their unpinned links are listed as *Not changed*.
 
 The pyRevit window shows the coordinates of every model and the findings; the
 `LinkCheck_<date>_<time>` folder opens with:
@@ -280,7 +284,8 @@ The pyRevit window shows the coordinates of every model and the findings; the
 | `link_findings.csv` | One row per finding: Problem or Check, model, link, what it means, element id |
 | `links.csv` | Every link in every model and each placed copy: where it points, status, Overlay/Attachment, pinned, workset and the standard one, placement, file version |
 | `coordinates.csv` | Every model: site name, internal origin in shared coordinates, true north, project base point, survey point |
-| `links_and_coordinates.html` | Summary, shared coordinates, findings, every link placement, and model failures; filter findings and links by model and findings by level |
+| `link_pinning.csv` | Every link copy that wasn't pinned: Pinned (this run), Not pinned (and why), or Not changed (and why) |
+| `links_and_coordinates.html` | Summary, shared coordinates, findings, pinning, every link placement, and model failures; filter findings and links by model and findings by level |
 | `errors.log`, `link_check_log.txt` | Models that couldn't be read; everything that happened |
 
 The HTML report opens automatically when the run finishes.
@@ -293,11 +298,12 @@ The HTML report opens automatically when the run finishes.
 | Cloud model linking a local or network file | Problem | **Relink Active** |
 | Shared model linking a file on someone's C: drive | Problem | Manage Links |
 | Two copies of a link at the same spot | Problem | Delete the extra (element id given) |
+| Cloud worksharing isn't really set up (open model only; detached copies can't show it) | Problem | Collaborate > Collaborate in Cloud, or redeploy with **Resume Job** |
 | Unloaded for everyone | Check | Reload or remove |
 | Attachment instead of Overlay | Check | Manage Links → Reference Type |
 | Link saved in an older Revit (local links) | Check | **Upgrade Files** |
 | In the model but no copy placed | Check | Place it or remove it |
-| Not pinned | Check | Pin it |
+| Not pinned | Check | Run on the open model and answer Yes to pin, or pin it by hand |
 | Not on its standard `Link_...` workset (workshared models) | Check | **Linked Model Worksets** |
 | Not placed by shared coordinates | Check | Only a problem if it wasn't on purpose |
 | True north, origin or elevation differs from the reference | Problem | Every model shares the reference's coordinates: the model or its coordinates moved. Acquire or publish coordinates from the reference |

@@ -102,6 +102,18 @@ class LinkCheckTests(unittest.TestCase):
                                          (ARCH, STRU, u"Not found")])
         self.assertEqual(found[0]["level"], lc.PROBLEM)
 
+    def test_cloud_worksharing(self):
+        bad = model(ARCH, GUID_A)
+        bad["cloud_worksharing"] = u"worksharing isn't enabled"
+        found = lc.check_all([bad], ARCH)
+        self.assertEqual(checks(found), [(ARCH, u"", u"Cloud worksharing")])
+        self.assertEqual(found[0]["level"], lc.PROBLEM)
+        self.assertIn(u"worksharing isn't enabled", found[0]["message"])
+        for state in (lc.WS_OK, lc.WS_NOT_CHECKED, None):
+            ok = model(ARCH, GUID_A)
+            ok["cloud_worksharing"] = state
+            self.assertEqual(lc.check_all([ok], ARCH), [])
+
     def test_cloud_model_with_local_link(self):
         host = model(ARCH, GUID_A, links=[
             link(MECH, where=lc.NETWORK, path=u"\\\\srv\\M.rvt", instances=[inst(1)])])
@@ -222,6 +234,47 @@ class RowTests(unittest.TestCase):
         found = lc.check_all([host, mech], ARCH)
         self.assertTrue(all(len(r) == len(lc.FINDING_HEADERS) for r in lc.finding_rows(found)))
         self.assertEqual(lc.summary(found), (0, len(found)))
+
+
+class PinTests(unittest.TestCase):
+    def _models(self):
+        host = model(ARCH, GUID_A, links=[link(MECH, GUID_M, [inst(1, pinned=False), inst(2)]),
+                                          link(STRU, instances=[inst(3, pinned=False)])])
+        other = model(MECH, GUID_M, links=[link(ARCH, GUID_A, [inst(7, pinned=False)])])
+        return host, other
+
+    def test_unpinned(self):
+        host, _ = self._models()
+        self.assertEqual(lc.unpinned(host), [(MECH, 1), (STRU, 3)])
+
+    def test_only_the_open_model_is_pinned(self):
+        host, other = self._models()
+        res = lc.pin_results([host, other], ARCH, {1: None, 3: u"Owned by bob"})
+        got = [(r["model"], r["id"], r["result"]) for r in res]
+        self.assertEqual(got, [(ARCH, 1, lc.PINNED_NOW), (ARCH, 3, lc.PIN_FAILED),
+                               (MECH, 7, lc.PIN_SKIPPED)])
+        self.assertEqual(res[1]["reason"], u"Owned by bob")
+        self.assertEqual(res[2]["reason"], lc.WHY_READ_ONLY)
+        self.assertEqual(lc.pin_summary(res), (1, 1, 1))
+        self.assertTrue(all(len(r) == len(lc.PIN_HEADERS) for r in lc.pin_rows(res)))
+
+    def test_declined_and_not_tried(self):
+        host, _ = self._models()
+        res = lc.pin_results([host], ARCH, declined=True)
+        self.assertEqual([r["reason"] for r in res], [lc.WHY_DECLINED] * 2)
+        res = lc.pin_results([host], ARCH, {1: None})
+        self.assertEqual(res[1]["result"], lc.PIN_FAILED)
+        self.assertEqual(res[1]["reason"], u"Not tried")
+
+    def test_pinned_copies_drop_out_of_findings(self):
+        host, other = self._models()
+        res = lc.pin_results([host, other], ARCH, {1: None, 3: u"Owned by bob"})
+        lc.apply_pins([host, other], res)
+        pins = [(f["model"], f["id"]) for f in lc.check_all([host, other], ARCH)
+                if f["check"] == u"Not pinned"]
+        self.assertEqual(sorted(pins), [(ARCH, 3), (MECH, 7)])
+        pinned_col = [r[9] for r in lc.link_rows([host]) if r[8] == u"1"]
+        self.assertEqual(pinned_col, [u"Yes (this run)"])
 
 
 if __name__ == "__main__":

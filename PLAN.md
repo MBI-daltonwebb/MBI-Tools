@@ -44,7 +44,8 @@ Parse rule (project name may contain underscores, so the middle is greedy):
 5. **Link in place** — in each cloud host, add Overlay links to every selected model in the
    same building that is not already linked. Cross-building, unticked, and outside-job links
    are not preserved. Sync with central.
-6. **Verify** — link health report: no remaining local/UNC paths, no "Not Found" links.
+6. **Verify** — Links and Coordinates (D85): no remaining local/UNC paths, no "Not Found" links,
+   cloud worksharing set up.
 
 ## Decisions, tasks and test results
 - Decisions: [DECISIONS.md](DECISIONS.md)

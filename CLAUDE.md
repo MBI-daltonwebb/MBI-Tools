@@ -18,7 +18,7 @@ tested at work in Revit.
 - `ModelAudit.extension/` — pyRevit extension: read-only standards audit of local or Forma models
   → CSVs → comparison dashboard. Replaces the Dynamo `reference/dynamo/File review.dyn`. Usage in its README.md.
   - `lib/modelaudit/` — `inventories csvio dashboard sources formafolder linkcheck warncheck exportplan exportjob` are pure (unit-tested);
-    `collect opener runner ui picker linkcollect linkrunner warncollect warnrunner exporter exportrunner exportjobrun exportschedule`
+    `collect opener runner ui picker linkcollect linkpin linkrunner warncollect warnrunner exporter exportrunner exportjobrun exportschedule`
     use Revit/pyRevit. Reuses `formadeploy` via `shared.py`.
     `picker` (which models: open, folder, Forma, job file, linked) is shared with Model Setup.
 - `ModelSetup.extension/` — pyRevit extension: put standards into models (writes and syncs).

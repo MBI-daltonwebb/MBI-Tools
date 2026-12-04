@@ -3,6 +3,32 @@
 Newest entry at the top. One entry per test session at work. Keep it short:
 what was run, what happened, the exact error text, and what to try next.
 
+### 2026-12-04: Links and Coordinates pins links in the open model (D87)
+- Change (unverified): after reading the open model, unpinned link copies are listed and
+  "Pin them now?" is asked. Yes: `linkpin.pin` sets `Pinned = True` in one transaction "Pin links",
+  skipping copies owned by another user (`WorksharingUtils.GetCheckoutStatus`), then re-reads each
+  to confirm the pin stuck. Not saved. Folder/Forma/job-file runs pin nothing; their unpinned
+  links are listed as *Not changed*. Results in the window's Pinning table, the HTML report and
+  `link_pinning.csv`. Link Health button folder deleted. 327 unit tests pass on Windows.
+- Next, on a COPY of a model with two unpinned links:
+  - Run on the open model, answer Yes: both pinned (pin icon on), Pinning table says Pinned, no
+    Not pinned findings, `links.csv` says "Yes (this run)". Undo (Ctrl+Z) removes the pins as one step.
+  - Run again: "Every placed link copy was already pinned"; no prompt.
+  - Answer No: rows say Not changed / You chose not to pin.
+  - Workshared: have someone else own a link's workset; that copy is Not pinned with their name.
+  - Run on a folder: no prompt; unpinned links listed as Not changed (opened read-only).
+  - Confirm the Link Health button is gone from the Forma Deploy tab after reloading pyRevit.
+
+### 2026-12-04: Links and Coordinates, cloud worksharing check (from Link Health, D85)
+- Change (unverified): `linkcollect` records `cloud_worksharing` per model; `linkcheck` makes a
+  **Problem** `Cloud worksharing` finding when an open cloud model fails
+  `cloud_worksharing_problem`. Detached cloud copies are *Not checked* (no finding).
+  Relies on `Document.IsDetached`. 322 unit tests; the 4 Upgrade Files errors on Linux are the
+  Windows-path tests (not yet confirmed on Windows).
+- Next: open a deployed cloud model, run Links and Coordinates on the open model: no Cloud
+  worksharing finding. Run it on a Forma folder: no worksharing findings at all. If an
+  error mentions `IsDetached`, note the Revit version.
+
 ### 2026-12-03: Deploy Models, new worksets stayed owned after sync
 - Result: Cobie_Testing deployment: all 8 models uploaded, linked, reported RELINKED and
   "Finished: 8 of 8 models fully set up." Opening model 2 (ELEC) afterwards, the seven new

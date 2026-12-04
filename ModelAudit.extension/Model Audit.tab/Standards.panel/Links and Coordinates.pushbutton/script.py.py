@@ -2,7 +2,8 @@
 """Check the links and shared coordinates of a set of models (local or Forma): broken or
 local links, attach vs overlay, duplicate copies, pins, link worksets, links not placed by
 shared coordinates, and models whose shared coordinates differ from a reference model.
-Read-only: models are opened detached and closed without saving."""
+Other models are opened detached and closed without saving. In the open model it offers to
+pin links that aren't pinned (not saved); every unpinned link is reported (D87)."""
 __title__ = "Links and\nCoordinates"
 __author__ = "Digital Delivery"
 
@@ -11,7 +12,7 @@ import os
 from pyrevit import HOST_APP, forms, script
 
 from modelaudit import shared  # noqa: F401  (puts formadeploy on the path)
-from modelaudit import linkcheck, linkrunner, picker, ui
+from modelaudit import linkcheck, linkpin, linkrunner, picker, ui
 from formadeploy.log import Log
 
 output = script.get_output()
@@ -56,13 +57,15 @@ script.save_config()
 
 if source == picker.CURRENT:
     question = ("Check the links and coordinates of {0}?\n\nIt's read as it is now and left "
-                "open. Nothing is saved. Results go in a new folder in:\n{1}").format(
+                "open. If any links aren't pinned, you're asked whether to pin them; nothing "
+                "is saved. Results go in a new folder in:\n{1}").format(
                     targets[0]["label"], out_root)
 else:
     question = ("Check the links and coordinates of {0} model(s)?\n\nEach one is opened "
                 "(workshared models detached, so the central is never touched), read, and "
-                "closed without saving. Coordinates are compared against {1}. Results go in "
-                "a new folder in:\n{2}").format(len(targets), reference, out_root)
+                "closed without saving, so links aren't pinned (unpinned ones are listed). "
+                "Coordinates are compared against {1}. Results go in a new folder in:\n{2}"
+                ).format(len(targets), reference, out_root)
 if not forms.alert(question, yes=True, no=True):
     script.exit()
 
@@ -80,8 +83,29 @@ with forms.ProgressBar(title="Reading models...", cancellable=True) as pb:
 
 if reference not in [r["label"] for r in records]:
     reference = linkcheck.default_reference(records)
+
+# 5b. Pin links in the open model (D87) ------------------------------------------
+open_label = targets[0]["label"] if source == picker.CURRENT else None
+todo = []
+for r in records:
+    if r["label"] == open_label:
+        todo = linkcheck.unpinned(r)
+outcome, declined = {}, False
+if todo:
+    listing = u"\n".join(u"- {0} (id {1})".format(name, iid) for name, iid in todo[:15])
+    if len(todo) > 15:
+        listing += u"\n- ...and {0} more".format(len(todo) - 15)
+    if forms.alert(u"{0} link copy(ies) in {1} aren't pinned:\n{2}\n\nPin them now? The model "
+                   u"isn't saved; save or sync when you're ready.".format(
+                       len(todo), open_label, listing), yes=True, no=True):
+        outcome = linkpin.pin(HOST_APP.doc, [iid for _, iid in todo], log)
+    else:
+        declined = True
+pins = linkcheck.pin_results(records, open_label, outcome, declined)
+linkcheck.apply_pins(records, pins)
+
 findings = linkrunner.write_results(folder, records, reference, app.VersionNumber,
-                                    failures, log)
+                                    failures, log, pins=pins)
 
 # 6. Report --------------------------------------------------------------------
 problems, checks = linkcheck.summary(findings)
@@ -113,7 +137,20 @@ if findings:
 elif records:
     output.print_md("**No link or coordinate problems found.**")
 
-output.print_md(u"Results: `{0}` ({1}, {2}, {3}, {4})".format(
+if records:
+    output.print_md("### Pinning")
+    if pins:
+        pinned_now, pin_failed, pin_skipped = linkcheck.pin_summary(pins)
+        output.print_md(u"**{0} pinned now, {1} couldn't be pinned, {2} not changed.**".format(
+            pinned_now, pin_failed, pin_skipped))
+        if pinned_now:
+            output.print_md("The pins are in the open model but not saved: save or sync to keep "
+                            "them.")
+        output.print_table(linkcheck.pin_rows(pins[:MAX_ROWS]), columns=linkcheck.PIN_HEADERS)
+    else:
+        output.print_md("Every placed link copy was already pinned.")
+
+output.print_md(u"Results: `{0}` ({1}, {2}, {3}, {4}, {5})".format(
     folder, linkrunner.HTML_FILE, linkrunner.FINDINGS_FILE, linkrunner.LINKS_FILE,
-    linkrunner.COORDINATES_FILE))
+    linkrunner.COORDINATES_FILE, linkrunner.PINS_FILE))
 ui.open_file(os.path.join(folder, linkrunner.HTML_FILE))

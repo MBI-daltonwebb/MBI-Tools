@@ -85,6 +85,16 @@ class LinkReportTests(unittest.TestCase):
         self.assertIn("No links were found.", html)
         self.assertIn("Failed model", html)
 
+    def test_pinning_section(self):
+        html = linkreport.build_html([self.record], self.findings, self.reference, [])
+        self.assertIn("Every placed link copy was already pinned.", html)
+        pins = linkcheck.pin_results([self.record], self.reference, {42: u"Owned by <bob>"})
+        html = linkreport.build_html([self.record], self.findings, self.reference, [],
+                                     pins=pins)
+        self.assertIn("Pinning", html)
+        self.assertIn("Owned by &lt;bob&gt;", html)
+        self.assertIn('id="pin-detail"', html)
+
     def test_write_report_creates_html(self):
         path = linkreport.write_report(self.temp, [self.record], self.findings,
                                        self.reference, self.failures)

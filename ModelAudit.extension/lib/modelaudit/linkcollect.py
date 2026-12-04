@@ -68,7 +68,7 @@ def _link_record(doc, lt, instances, to_shared):
     is_cloud = bool(mp is not None and _try(lambda: mp.CloudPath, False))
     guid = _try(lambda: str(mp.GetModelGUID()), u"") if is_cloud else u""
     if not guid:
-        # A loaded cloud link whose stored path doesn't say so (see Link Health).
+        # A loaded cloud link whose stored path doesn't say so (was Link Health; D85).
         for inst in instances:
             ldoc = _try(inst.GetLinkDocument)
             if ldoc is not None and _try(lambda: ldoc.IsModelInCloud, False):
@@ -89,6 +89,17 @@ def _link_record(doc, lt, instances, to_shared):
             "nested": bool(_try(lambda: lt.IsNestedLink, False)),
             "file_exists": file_exists, "file_version": file_version,
             "instances": [_instance_record(doc, i, to_shared) for i in instances]}
+
+
+def _cloud_worksharing(doc, target):
+    """None (not a cloud model), WS_OK, WS_NOT_CHECKED or what's wrong (D85).
+    A detached copy has no central model to check."""
+    if _try(lambda: doc.IsDetached, False):
+        return linkcheck.WS_NOT_CHECKED if target["kind"] == "cloud" else None
+    if not _try(lambda: doc.IsModelInCloud, False):
+        return None
+    problem = _try(lambda: revit_utils.cloud_worksharing_problem(doc), linkcheck.WS_NOT_CHECKED)
+    return to_text(problem) if problem else linkcheck.WS_OK
 
 
 def collect(doc, target, source):
@@ -117,4 +128,5 @@ def collect(doc, target, source):
             "path": target.get("path") or u"", "workshared": bool(doc.IsWorkshared),
             "site": _try(lambda: to_text(loc.Name), u""),
             "origin": _xyz(to_shared(XYZ.Zero)), "angle": angle, "pbp": pbp,
-            "survey": survey, "samples": _samples(to_shared), "links": links}
+            "survey": survey, "samples": _samples(to_shared), "links": links,
+            "cloud_worksharing": _cloud_worksharing(doc, target)}

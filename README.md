@@ -24,7 +24,6 @@ technical overview: [ModelAudit.extension/README.md](ModelAudit.extension/README
 | **Deploy Models** | Pick a folder of local models → tick which models to deploy (all ticked; untick disciplines the project doesn't need) → enter the new PN and name (the year is this Revit's version) → pick the Forma folder → preview → upload all → rebuild same-building links. |
 | **Resume Job** | Continue a run that stopped or had errors. Skips anything already done. |
 | **Relink Active** | Relink the already-placed links in the open model using a job file. Keeps placement and overrides. |
-| **Link Health** | Checks that cloud worksharing is really set up, and lists links still on local or network paths. |
 | **Create Models** | New project from the team's Revit templates: tick the disciplines → enter PN and name → each template becomes a workshared central `.rvt` with standard worksets and local links. Deploy Models replaces those links with same-building cloud links. |
 | **Upgrade Files** | Upgrades local Revit templates (`.rte`) and models (`.rvt`) to this Revit version. Each file is opened and saved as a new file in an output folder (a Revit year in the name is changed); originals are never changed. Local files only. |
 | **Link Models** | For models that were never linked (e.g. built from the same template): each model gets an Overlay link to every other model it doesn't link yet. Works on cloud models from a job file or on local models in a folder. You pick origin-to-origin or shared coordinates each run. |
@@ -121,7 +120,7 @@ The job pickers open in Downloads by default. You can browse elsewhere to open a
 These can't be confirmed without Revit and a real hub:
 - [ ] The cloud name comes out as `PN..._ARCH` (not `.rvt.rvt` or missing `.rvt`).
       If it's wrong, flip `CLOUD_NAME_WITH_EXTENSION` in config.
-- [ ] Workshared source models end up properly workshared in the cloud (Link Health says OK).
+- [ ] Workshared source models end up properly workshared in the cloud (Links and Coordinates on the open model shows no Cloud worksharing problem).
 - [ ] A non-workshared source model ends up workshared in the cloud.
 - [ ] Links keep their position, pinning and attachment/overlay type after relinking.
 - [ ] An older-version model upgrades and uploads.

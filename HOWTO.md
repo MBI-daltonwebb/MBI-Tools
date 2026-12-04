@@ -49,10 +49,9 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 | Link models that were never linked to each other | **Link Models** |
 | Finish a Deploy run that stopped or had errors | **Resume Job** |
 | Repoint the links in the model I have open to their Forma copies | **Relink Active** |
-| Check a model is really workshared in the cloud and has no local links left | **Link Health** |
 | Upgrade our templates or standard models to a newer Revit version | **Upgrade Files** |
 | Compare standards (line styles, filters, templates...) across models/templates | **Standards Audit**, **Build Dashboard** |
-| Check every model's links (broken, local, attached, duplicated, unpinned, wrong workset) and that their shared coordinates line up | **Links and Coordinates** |
+| Check every model's links (broken, local, attached, duplicated, unpinned, wrong workset), that their shared coordinates line up, and that cloud models are really workshared | **Links and Coordinates** |
 | See a model's (or a project's) warnings by type, what to do about each, and select them | **Warnings** |
 | Export sheets to PDF/DWG (or models to IFC/NWC) from many models at once, named from sheet parameters | **Batch Export** |
 | Add shared parameters to a model, our templates, or a project's Forma models | **Shared Parameters** |
@@ -74,14 +73,14 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 3. **Deploy Models** on that folder: they're uploaded to Forma with their final names. The
    source links are removed from the detached upload copies, then the selected cloud models
    are linked within each building.
-4. **Link Health** on one or two of the cloud models to confirm.
+4. **Links and Coordinates** with **the open model** (one or two of the cloud models) to confirm.
 
 ### B. Existing local project to Forma
 1. Create the Forma folder(s) in ACC and keep the page open: you'll paste the address.
 2. Close the models in Revit.
 3. **Deploy Models** on the folder of local models.
 4. If it reports errors, fix the cause and run **Resume Job** (it skips what's already done).
-5. **Link Health** to confirm.
+5. **Links and Coordinates** with **the open model** to confirm.
 
 ### C. Multi-building project
 Same as A or B. When Deploy asks **"Is this a multi-building project?"**, say **Yes**, enter
@@ -249,10 +248,6 @@ placement, overrides and overlay/attachment.
 3. The tool saves or syncs the changes automatically and relinquishes ownership. On a
    workshared model, this sync also includes any other pending changes in the open document.
 
-### Link Health
-Checks the **open** model: is it really workshared in the cloud, and which links still point
-to local or network paths, or aren't found. Output only; changes nothing.
-
 ---
 
 ## 5. Model Audit tab
@@ -291,19 +286,29 @@ see [Model Audit's how-to](ModelAudit.extension/HOWTO.md#export-findings).
 including matching records and records beyond the dashboard's display limit.
 
 ### Links and Coordinates
-Checks the links and shared coordinates of many models at once. Read-only, like Standards Audit.
+Checks the links and shared coordinates of many models at once. Read-only, like Standards Audit,
+except that it offers to pin unpinned links in the open model.
 1. Pick the models (same choices as Standards Audit: open model, local folder, Forma folder,
    job file, or the models linked in the open model). Checking all of a project's models
    together gives the most: each link's placement is checked against that model's own coordinates.
 2. Pick the **reference** model for coordinates (the ARCH model is suggested).
 3. Pick where results go. A new `LinkCheck_<date>_<time>` folder gets `link_findings.csv`,
    `links.csv` (every link and placed copy), `coordinates.csv` (every model),
-   `links_and_coordinates.html`, a log and `errors.log`. The findings and coordinates also show
-   in the pyRevit window; the HTML report opens automatically with filterable findings and links.
+   `link_pinning.csv`, `links_and_coordinates.html`, a log and `errors.log`. The findings and
+   coordinates also show in the pyRevit window; the HTML report opens automatically with
+   filterable findings and links.
+4. **Open model:** if any links aren't pinned, it lists them and asks **Pin them now?** Yes
+   pins them (ones owned by someone else are skipped, with the owner named). It doesn't save:
+   save or sync to keep the pins. Other models are opened detached, so their unpinned links are
+   only listed (*Not changed*). Every unpinned link and what happened to it is in the Pinning
+   table (window, HTML report and `link_pinning.csv`).
 
 **Problem** (fix it): link not found, a cloud model linking a local/network file, a link on a C:
-drive in a shared model, two copies of a link at the same spot, or a model whose true north,
-origin or elevation differs from the reference (every model shares its coordinates).
+drive in a shared model, two copies of a link at the same spot, a model whose true north,
+origin or elevation differs from the reference (every model shares its coordinates), or a cloud
+model whose worksharing isn't really set up. That last one (it replaced the Link Health button)
+is checked only on **the open model**: other cloud models are opened detached, which hides their
+central model.
 **Check** (look at it): unloaded, Attachment instead of Overlay, saved in an older Revit, loaded
 but not placed, not pinned, not on its standard `Link_...` workset, not placed by shared
 coordinates.

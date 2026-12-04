@@ -118,6 +118,17 @@ Opening and saving family templates through the Revit API must be verified in Re
 
 **D62 · 2026-11-25 · Upgrade Files always preserves subfolder structure relative to the scan root.** Supersedes D59's "place all outputs directly in the output root" option. When subfolders are scanned, files in subfolders are always placed in matching subfolders under the output root (relative to the selected batch folder). The "No" answer to the folder-mirroring question now means "keep the internal subfolder structure but don't add the structure-root path above the batch folder." Why: placing files from multiple subfolders flat in one output folder is confusing and causes name collisions; users who pick "include subfolders" expect subfolder structure in the output.
 
+**D86 · 2026-12-04 · Deploy: a blocked model is flagged and skipped, the rest deploy; Resume Job
+picks it up once fixed.** Replaces the hard stop for problems with one model: a name that isn't
+`PN######_..._DISC` or an invalid discipline choice. That model goes into the job as *blocked* with
+the reason; it isn't uploaded or linked. In the preview the DDL can **pick the discipline** for a
+model whose name doesn't parse (sometimes a different name is needed on purpose), so most of
+these never block. Resume Job re-checks blocked models; if the file was renamed it asks for the new
+one, uploads it, then adds the missing same-building links both ways. Still a hard stop for the
+whole run: a source in a **newer** Revit (a cloud model can't be made from a newer file), two models
+for one discipline in a building, overlapping models, and folders in different Forma projects
+(the tool can't tell which is right, and PLAN says never guess). Not built yet.
+
 ## Model Audit
 
 **D27 · 2026-11-13 · Model Audit is its own extension and reuses Forma Deploy's lib.**
@@ -259,6 +270,27 @@ without a model. Why: the user asked for a local option next to Clarity for rout
 `links_and_coordinates.html` includes the shared-coordinate table, all findings, link placements
 and model failures, with filters by model and finding level. CSVs remain available for use outside
 the report. This follows the Warnings report pattern (D79) and does not change what the checks flag.
+
+**D85 · 2026-12-04 · Link Health is retired; its cloud worksharing check moved into Links and
+Coordinates.** Replaces D77's "Link Health stays as the quick check of the open model". Links and
+Coordinates already covered every link check Link Health made, across many models. The one missing
+piece, "is this cloud model really workshared" (`revit_utils.cloud_worksharing_problem`), is now a
+**Problem** finding (`Cloud worksharing`). It's checked on the open model only: other cloud models
+are opened detached, which hides their central model, so they're recorded as *Not checked* and get
+no finding. Why: fewer buttons to pick from (Dalton). Cost: one more pick than Link Health's one
+click. Deploy still runs the same check after each upload.
+
+**D87 · 2026-12-04 · Links and Coordinates pins unpinned links in the open model and reports
+every unpinned link.** Changes D77/D85's "read-only" for one thing: when the open model has link
+copies that aren't pinned, it lists them and asks "Pin them now?". Yes pins them in one
+transaction (`linkpin.py`); copies owned by another user, or that Revit refuses, are left and the
+reason given. The model is not saved or synced: the user does that. Other models are opened
+detached and closed without saving, so a pin there would be lost: their unpinned links are listed
+as *Not changed*. Every unpinned copy gets a row in `link_pinning.csv`, a Pinning section in the
+HTML report and the pyRevit window: Pinned / Not pinned (why) / Not changed (why). Copies pinned
+this run show "Yes (this run)" in `links.csv` and no longer get a Not pinned finding. Why: Dalton
+asked for it to pin and report. Pinning across a folder of models would need the Model Setup
+open-change-sync pattern (D33); not done.
 
 ## Model Setup
 
