@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Plan which models to link into which, for models that were never linked
-(e.g. built from the same template). Pure Python: no Revit API.
+(e.g. made separately from seed models). Pure Python: no Revit API.
 
 A model here is a dict with at least "id" and "label", plus "path" for
 local models and "cloud" ({"model_guid": ...}) for cloud models.
@@ -34,52 +34,6 @@ def models_from_acc_folder(found):
         models.append({"id": str(item["model_guid"]).lower(), "label": label,
                        "cloud": cloud, "disc": naming.discipline_of(name)})
     return models
-
-
-def _discipline_components(disc):
-    return set(config.DISCIPLINE_COMPONENTS.get(disc, (disc,)))
-
-
-def plan_templates(templates, pn, name, year, out_folder, exists=None, letters=False):
-    """Plan new models from templates.
-
-    templates: [(template path, discipline code)].
-    Returns (items, blocking). Each item: template, disc, name, path, and the
-    worksets the new model gets (own discipline + LINK_ for every other one).
-    """
-    items, blocking = [], []
-    discs = [d for _, d in templates]
-    for i, (tpl, disc) in enumerate(templates):
-        fname = ntpath.basename(tpl)
-        components = _discipline_components(disc)
-        if any(components & _discipline_components(other) for j, other in enumerate(discs)
-               if i != j):
-            blocking.append("More than one {0} or overlapping discipline template ({1}).".format(
-                disc, fname))
-            continue
-        try:
-            model_name = naming.build_name(pn, name, year, disc, letter=letters)
-        except naming.InvalidNameError as ex:
-            blocking.append("{0}: {1}".format(fname, ex))
-            continue
-        path = ntpath.join(out_folder, model_name + ".rvt")
-        if exists and exists(path):
-            blocking.append("{0} already exists; move it or pick another folder.".format(path))
-            continue
-        own_disciplines = set(config.DISCIPLINE_COMPONENTS.get(disc, (disc,)))
-        preferred = [code for code, _ in config.PREFERRED_LINK_WORKSETS
-                     if code not in own_disciplines]
-        other_codes = [d for d in discs if d != disc and d not in
-                       [code for code, _ in config.PREFERRED_LINK_WORKSETS]]
-        link_worksets = []
-        for code in preferred + other_codes:
-            workset = link_workset(code)
-            if workset not in link_worksets:
-                link_worksets.append(workset)
-        items.append({"template": tpl, "disc": disc, "name": model_name, "path": path,
-                      "worksets": [config.LEVELS_GRIDS_WORKSET, disc] +
-                                  link_worksets})
-    return items, sorted(set(blocking), key=blocking.index)
 
 
 def _norm(path):

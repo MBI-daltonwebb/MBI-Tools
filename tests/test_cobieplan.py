@@ -169,5 +169,69 @@ class StarterTests(unittest.TestCase):
         self.assertEqual(probs, [u"1 row(s) with a code but no Status were not used"])
 
 
+class RoomLookupOffTests(unittest.TestCase):
+    def test_no_room_not_reported_when_lookup_off(self):
+        el = comp(u"10", u"T1", u"M7850")
+        el["room_lookup"] = False
+        p = cp.plan([el], TABLE)
+        self.assertEqual(p.exceptions, [])
+        self.assertEqual([e[1] for e in p.edits], [cp.TYPE])
+
+    def test_room_ignored_when_lookup_off(self):
+        el = comp(u"10", u"T1", u"M7850", RM)
+        el["room_lookup"] = False
+        p = cp.plan([el], TABLE)
+        self.assertEqual([e for e in p.edits if e[1] == cp.INSTANCE], [])
+
+
+class ReportTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = cp.plan([room(u"1", u"USCL1"), comp(u"10", u"T1", u"M7850", RM),
+                             room(u"2", u"ZZZ9")], TABLE)
+
+    def test_check_only_counts_planned(self):
+        row = cp.summary_row(u"ARCH", self.plan, {}, u"check only", True)
+        self.assertEqual(row, [u"ARCH", 1, 1, 1, 4, 1, u"check only"])
+
+    def test_written_counts_only_written(self):
+        results = {(u"1", F["room_category"]): cp.WRITTEN,
+                   (u"T1", F["type_category"]): cp.OWNED}
+        row = cp.summary_row(u"ARCH", self.plan, results, u"synced", False)
+        self.assertEqual(row[1:5], [1, 0, 0, 1])
+
+    def test_edit_rows(self):
+        rows = cp.edit_report_rows(u"M", self.plan, {}, True)
+        self.assertEqual(rows[0][0], u"M")
+        self.assertEqual(rows[0][-1], cp.WOULD_WRITE)
+        self.assertEqual(len(rows[0]), len(cp.EDIT_REPORT_HEADERS))
+        rows = cp.edit_report_rows(u"M", self.plan, {}, False)
+        self.assertEqual(rows[0][-1], u"not tried")
+
+    def test_exception_rows(self):
+        rows = cp.exception_report_rows(u"M", self.plan)
+        self.assertEqual(rows, [[u"M", u"2", cp.UNMATCHED, u"SEPS ZZZ9"]])
+        self.assertEqual(len(rows[0]), len(cp.EXCEPTION_REPORT_HEADERS))
+
+
+class RoomMatchTests(unittest.TestCase):
+    def test_extended_writes_and_flags(self):
+        el = comp(u"10", u"T1", u"M7850", RM)
+        el["room_match"], el["room_detail"] = u"extended", u"1.50 ft above the room"
+        p = cp.plan([el], TABLE)
+        self.assertIn((u"10", cp.INSTANCE, F["component_space"], u"", u"101"), p.edits)
+        self.assertEqual(p.exceptions, [(u"10", cp.ROOM_EXTENDED, u"101: 1.50 ft above the room")])
+
+    def test_inside_not_flagged(self):
+        el = comp(u"10", u"T1", u"M7850", RM)
+        el["room_match"] = u"inside"
+        self.assertEqual(cp.plan([el], TABLE).exceptions, [])
+
+    def test_ambiguous(self):
+        el = comp(u"10", u"T1", u"M7850")
+        el["room_match"], el["room_detail"] = u"ambiguous", u"0.25 ft from two rooms"
+        p = cp.plan([el], TABLE)
+        self.assertEqual(p.exceptions, [(u"10", cp.ROOM_AMBIGUOUS, u"0.25 ft from two rooms")])
+
+
 if __name__ == "__main__":
     unittest.main()

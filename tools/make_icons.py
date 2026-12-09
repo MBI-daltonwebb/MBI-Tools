@@ -93,14 +93,6 @@ def link_models(d, ink):
         d.ellipse(p(x - r, y - r, x + r, y + r), fill=c)
 
 
-def create(d, ink):
-    # stacked model layers + Beni plus
-    for i, y in enumerate((30, 48, 66)):
-        d.polygon(p(10, y, 42, y - 14, 74, y, 42, y + 14), outline=ink, width=LW)
-    line(d, (76, 14, 76, 42), BENI)
-    line(d, (62, 28, 90, 28), BENI)
-
-
 def audit(d, ink):
     # clipboard with checklist rows + Beni tick
     d.rounded_rectangle(p(18, 14, 78, 86), radius=6 * S, outline=ink, width=LW)
@@ -143,7 +135,6 @@ ICONS = {
     "Relink Active": relink,
     "Link Health": health,
     "Link Models": link_models,
-    "Create Models": create,
     "Upgrade Files": upgrade_files,
     "Standards Audit": audit,
     "Build Dashboard": build_dashboard,

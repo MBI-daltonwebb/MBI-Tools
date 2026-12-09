@@ -43,7 +43,7 @@ Status per target: **Blocked** (lists the missing fields) → **Ready** → **Ru
 - **Revit (ACC):** a real workshared cloud model can only be made by Revit (`SaveAsCloudModel`
   + `EnableCloudWorksharing`). An `.rvt` uploaded through the API is just a file in Docs.
   This goes through **Design Automation for Revit** (PS7). See "Revit via Design Automation" below.
-  Until that works, the pyRevit tools (Create Models, Deploy, Link Models) are the manual path.
+  Until that works, the pyRevit tools (Deploy, Link Models) are the manual path.
 - **AutoCAD (ACC):** copy the seed `.dwg`/`.dwt`, rename it to the standard, and upload it with the
   Data Management API (storage → signed S3 upload → item). No desktop software needed. Writing project
   data into title blocks comes later (AutoCAD Design Automation).
@@ -63,8 +63,8 @@ and a desktop Revit button for testing at work with your own ACC sign-in (PS9).
 building, team template, name), ACC account/project GUIDs, the folder URN per building, Revit version.
 Reuse `formadeploy` naming and `linkplan`. Same idea as the Deploy job file (root D10).
 
-**Step 1 · Create (one work item per model, all in parallel).** Open the team template, fill in project info,
-set up worksets as Create Models does (root D21), then `SaveAsCloudModel(accountId, projectId, folderUrn, name)`
+**Step 1 · Create (one work item per model, all in parallel).** Open the team's seed model, fill in project info,
+set up worksets as Deploy does (root D95), then `SaveAsCloudModel(accountId, projectId, folderUrn, name)`
 and `EnableCloudWorksharing()` where needed. Output: `result.json` with the model's cloud GUID.
 
 **Step 2 · Link (one work item per host, in parallel, after every Step 1 has finished).** Open the host cloud model

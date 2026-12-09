@@ -44,20 +44,24 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 
 | I want to... | Use |
 |---|---|
-| Start a new project from our discipline templates | **Create Models**, then **Deploy Models** |
+| Start a new project from our seed models | **Deploy Models** (or **Deploy to Folder** for a file-based project) |
 | Move an existing set of local models to Forma | **Deploy Models** |
+| Same as Deploy Models, but for a file-based project (centrals on the file server, no Forma) | **Deploy to Folder** |
 | Link models that were never linked to each other | **Link Models** |
 | Finish a Deploy run that stopped or had errors | **Resume Job** |
 | Repoint the links in the model I have open to their Forma copies | **Relink Active** |
+| Copy a project's Forma models (and everything they link) into a new folder for a translated drawing set | **Translation Copy** |
 | Upgrade our templates or standard models to a newer Revit version | **Upgrade Files** |
 | Compare standards (line styles, filters, templates...) across models/templates | **Standards Audit**, **Build Dashboard** |
 | Check every model's links (broken, local, attached, duplicated, unpinned, wrong workset), that their shared coordinates line up, and that cloud models are really workshared | **Links and Coordinates** |
 | See a model's (or a project's) warnings by type, what to do about each, and select them | **Warnings** |
+| Check what a Revit upgrade changed: elements moved or missing, dimensions, tags, schedules, sheets, rooms, links | **Upgrade QA** |
 | Export sheets to PDF/DWG (or models to IFC/NWC) from many models at once, named from sheet parameters | **Batch Export** |
 | Add shared parameters to a model, our templates, or a project's Forma models | **Shared Parameters** |
 | Move existing shared parameters to a different Properties group | **Parameter Groups** |
 | Create link worksets and organize existing linked model instances | **Linked Model Worksets** |
 | See and set Project Information (name, number, client, address...) in a model and all its links | **Project Info** |
+| Fill COBie OmniClass categories (from SEPS room codes and JSNs) and component rooms in a project's models | **COBie Data** |
 | Pull certain view templates from our template (or any model) into models, and see what differs | **View Templates** |
 | Change a folder of families: add shared parameters, rename/remove parameters, set formulas, purge | **Family Batch** |
 
@@ -65,15 +69,13 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 
 ## 3. Common workflows
 
-### A. New project from templates
+### A. New project from seed models
 1. Create the project's folders in Forma/ACC (one per building if it has several).
-2. **Create Models**: pick the templates folder, tick the disciplines this project needs,
-   enter the project number and name. New workshared models are saved to a folder you pick
-   and linked to each other.
-3. **Deploy Models** on that folder: they're uploaded to Forma with their final names. The
-   source links are removed from the detached upload copies, then the selected cloud models
-   are linked within each building.
-4. **Links and Coordinates** with **the open model** (one or two of the cloud models) to confirm.
+2. **Deploy Models** on the seed models folder: tick the disciplines this project needs and
+   enter the project number and name. Detached copies are uploaded to Forma with their final
+   names (the seed files aren't changed), then the cloud models are linked within each building.
+   For a file-based project, use **Deploy to Folder** instead.
+3. **Links and Coordinates** with **the open model** (one or two of the cloud models) to confirm.
 
 ### B. Existing local project to Forma
 1. Create the Forma folder(s) in ACC and keep the page open: you'll paste the address.
@@ -165,26 +167,33 @@ Deploy writes the job file only after you confirm the preview. If it stopped at 
 run Deploy Models again. Each confirmed run gets new files and no longer blocks another run
 from the same source folder.
 
-### Create Models
-Makes workshared models from the team's discipline templates (`.rte`). Templates are only
-the starting point; they're never deployed or linked themselves.
-1. Pick the templates folder and tick the disciplines this project needs.
-2. If a template's discipline can't be read from its file name (e.g. `Firm Mechanical 2025.rte`
-   → MECH), pick it from the list.
-   For an `MP` template, choose combined MP, MECH only, PLUM only, or separate `_MECH` and
-   `_PLUM` models made from that same template. For an `ET` template, choose one combined ET
-   model or separate ELECT and TELE models. Combined models represent both disciplines and
-   can't be selected alongside either separate discipline for the same building.
-3. Project number, project name, and the name ending (full code or one letter).
-4. Pick the folder to save the new models in. Existing files are never overwritten.
-5. Check the preview (template → new model → worksets), pick how links are placed
-   (origin to origin, or shared coordinates), confirm.
-6. Each model gets `Shared Levels and Grids`, its own discipline (e.g. `MECH`, the default
-   workset), and the preferred link worksets for the other disciplines:
-   `Link_Architecture`, `Link_Electrical`, `Link_Fire`, `Link_General`, `Link_Interiors`,
-   `Link_Mechanical`, `Link_Plumbing`, `Link_Structural`, and `Link_Telecom`. The workset for
-   the model's own discipline is omitted. Links go on the matching workset.
-7. Next: **Deploy Models** on that output folder.
+### Deploy to Folder
+For projects kept on the file server instead of Forma. Same steps as **Deploy Models**, from the
+same folder of local models, but each model is saved as a new workshared **central** in a folder
+you pick, with its new name. Then the same-building links are added.
+
+**Before you start:** close the models; create the project's Revit folder on the file server;
+know the new project number and name. Run it in the Revit version the project will use.
+
+1. Choose **New deployment** (or **Resume a Deploy to Folder job**, see below).
+2. Project name, then the **folder with the template files** (`.rvt`, e.g.
+   `MBI Project Template-2023-A.rvt`; the same folder Deploy Models uses), models to tick, outside links, ET/MP choices, project number,
+   name ending and multi-building: exactly as Deploy Models steps 1 to 6.
+3. **Target folder:** pick the folder to save the centrals in (one per building on a
+   multi-building project; buildings can share a folder). Use the file server, not C:.
+4. **Check the preview:** current name → new central path. **Blocked** items must be fixed first;
+   a file that already exists is never overwritten.
+5. Pick how new links are placed, confirm, and don't use Revit until it finishes.
+6. **Result table** at the end.
+
+Each source is copied with its links unloaded, opened detached, its existing links removed, and
+saved as a central. A source that isn't workshared gets worksharing (Shared Levels and Grids, and
+its discipline as the default workset). Links are Overlay, pinned, relative paths, on the
+preferred `Link_...` workset; ownership is relinquished. The source files are not changed.
+
+Job and log files go to Downloads, named `..._folder_deploy_...`. To continue a run that stopped
+or had errors, run **Deploy to Folder** again and choose **Resume**; **Resume Job** is only for
+Forma deployments.
 
 ### Link Models
 Links models that were never linked to each other: every model gets an Overlay link to
@@ -247,6 +256,50 @@ placement, overrides and overlay/attachment.
 2. Check the preview, confirm.
 3. The tool saves or syncs the changes automatically and relinquishes ownership. On a
    workshared model, this sync also includes any other pending changes in the open document.
+
+### Translation Copy
+Copies the open model and every Forma model it links, including models linked inside those
+links, into a **new** Forma folder with the **same names**, then points the copies' links at
+each other. Use it for a translated (other-language) drawing set: text from linked models
+comes from the translated copies, and every link keeps its placement, so exports line up
+with the originals. Two steps, because the copies are made with the originals closed.
+
+Before you start: make the new, empty folder in Forma Docs. Use the same Revit version as the
+project.
+
+**Step 1 (in the host model)**
+1. Open the host model (usually the G sheets model) from Forma with its links loaded.
+2. Click **Translation Copy**, pick **Step 1**.
+3. Step 1 never opens other models. It copies the open model, every model it links, and
+   links loaded inside those. Models linked only inside other models are listed under
+   **Not copied**: their links are unloaded in the copies and put in the link report.
+4. Read the list in the output window, especially **Check these**: local links stay on the
+   original file; models from another ACC project are still copied into the new folder.
+   Two different models with the same name block the run.
+5. Untick any model you don't want copied yet. Links to it keep pointing at the original
+   until you copy it: running Step 2 again on the same record lists the models left out, and
+   copying them then moves the earlier copies' links to the new copies.
+6. Paste the new folder's address (open it in Forma Docs, copy the whole address bar).
+7. Confirm. A record `.json` is saved in Downloads. Nothing is copied yet.
+
+**Step 2 (with those models closed)**
+1. Close the host model so none of the listed models is open or loaded as a link.
+2. Close other models (Revit needs the memory). Click **Translation Copy**, pick **Step 2**,
+   pick the record.
+3. Confirm. Each original is opened, saved to a temporary local file and closed without
+   saving or syncing, so the original isn't changed. That file is saved to the new folder
+   (still workshared, synced). Then each copy's links are repointed to the copies. Links
+   that were unloaded in the original stay unloaded; the rest are loaded.
+4. The link report opens in your browser when Step 2 finishes (`..._links_report.html` next
+   to the record in Downloads; a `.csv` for Excel sits beside it). Sections: **Not copied**
+   (one row per model outside the copy set, which copies link it, and whether it was loaded in
+   the original; highlighted = reload it where those sheets need it), **Links to fix**,
+   **Still pointing at the original**, and **Unloaded in the original too** (collapsed;
+   nothing to do).
+5. If anything failed, fix it and run Step 2 again on the same record. Finished models are
+   skipped and nothing is copied twice. The log sits next to the record.
+
+CAD, IFC, image and keynote links in the copies still point at the original files.
 
 ---
 
@@ -330,17 +383,49 @@ unenclosed rooms, duplicate marks...). Read-only.
    `warnings.csv` (every warning with its element ids), plus `warnings.html`. The HTML report
    opens automatically and has Model and Warning type filters for the every-warning detail.
 
+### Upgrade QA
+Checks what a Revit upgrade changed. Run it once on the models before the upgrade and once on
+the upgraded models, then compare the two runs. Read-only: models are opened detached with
+**all worksets open** (so every element loads), read and closed without saving.
+1. **Audit models**: pick the models (same choices as Standards Audit) and where runs go. A new
+   `UpgradeQA_<date>_<time>` folder gets one `.json` per model and `run.json`. With the open
+   model, close it first if it has closed worksets: their elements would read as missing.
+2. After the second audit you're asked **Compare this run with an earlier run now?** Or later:
+   **Compare two audit runs**, pick the folder, then the later and the earlier run. Models pair
+   by name with the Revit year ignored (`..._2023_ARCH` with `..._2026_ARCH`).
+3. A `UpgradeCompare_<date>_<time>` folder (next to the later run) gets `upgrade_qa.html` (opens
+   automatically; filter by Model, Area and Level), `upgrade_findings.csv` (every difference),
+   `upgrade_summary.csv` (instances by category and type) and `upgrade_counts.csv`.
+
+What's compared: family instances (model families), dimensions, tags and text notes, matched by
+element (UniqueId): missing, new, moved, changed; element counts per category (walls, floors and
+other system families too); sheets and viewport positions; every schedule cell; room, area and
+space values; links and shared coordinates; warning types. The usual Links and Coordinates
+findings also run on the later run.
+**Problem**: anything missing, moved or changed. Tolerance is 0.001 ft (about 1/64") and 0.001°.
+**Check**: new elements, more elements, new warning types, and room/area/volume changes (Revit's
+room calculation changed, so those are expected: the difference is shown so you can judge it).
+**Have every linked model loaded in both runs.** A tag or dimension on an element inside a link
+reads differently when that link isn't loaded, so it can't be checked. If a link was loaded in one run and not the other, the
+report says so (`Links loaded differently`) and those tags and dimensions are Check, not Problem.
+
 ### Batch Export
 On the **Export** panel. Exports from many models in one go, in your Revit (keep it running).
 Read-only: models are opened detached with all worksets open, exported and closed unsaved.
 1. **Set up an export** or **Load saved export settings**. Setting up:
    - Tick the formats: **PDF** and **DWG** export sheets; **IFC** and **NWC** export the model.
-   - Which sheets: a sheet set (picked from the open model's sets; every model needs a set with
-     that name) or every sheet.
+   - Which sheets: every sheet, or a sheet set by name. The list shows the open model's sets;
+     each model then exports its own set with that name (a model without one is listed as
+     failed in the report).
    - File names: sheet or Project Information parameters in braces, plus `{Model}` and `{Date}`,
      e.g. `{Project Number}_{Sheet Number} - {Sheet Name}`. Repeats get ` (2)`.
-   - PDF: one per sheet, or one combined PDF per model. DWG: one of the open model's export
-     setups, or Revit's default (views are merged, so no xref per viewport).
+   - PDF: one per sheet, or one combined PDF per model; then one of the open model's PDF export
+     setups (saved in Revit's Export PDF dialog: paper, quality, colour) or Revit's default.
+     The file names always come from the pattern, not the setup's naming rule.
+   - DWG: one of the open model's export setups, or Revit's default (views are merged, so no
+     xref per viewport).
+   - Each model needs the PDF and DWG setups with the same names; a model without one is listed
+     as failed for that format, and the other formats carry on.
    - The output folder, and whether each model gets its own folder. Save the settings to run
      the same export again.
 2. Pick the models (same choices as Standards Audit) and confirm.
@@ -672,6 +757,43 @@ name.
 - If a model is still loaded as a link (e.g. a nested link that couldn't be unloaded), it's
   skipped with a note: unload it in Manage Links, then run again.
 
+### COBie Data
+> Built 2026-12-08, not yet confirmed in Revit (see TESTING.md). Plan: `COBie/PLAN.md`.
+
+Fills values that follow a rule, from the firm's crosswalk CSV: OmniClass 13 on Rooms (from the
+SEPS room code), OmniClass 23 on component types (from the JSN), and, once the room lookup is
+turned on, each component's room from the architectural link. It never adds parameters: run
+**Shared Parameters** with the COBie setup first; a parameter a model hasn't got is listed as
+**parameter not in model**.
+
+1. Click **COBie Data** and pick the crosswalk CSV (`COBie/classifications/VA COBie Crosswalk
+   Starter.csv` or the project's copy). Only rows with Status **Approved** are used; the output
+   window lists rows waiting for review and codes approved two different ways (left out).
+2. Pick the models (open model, folder, Forma folder, job file). Linked models can't be changed
+   while they're loaded in the open host: use a job file or Forma folder, or close the host.
+3. **Check only** first. It opens each model, plans, and closes it without saving.
+4. Open the two CSVs it saves to Downloads:
+   - **COBie Data edits ...csv**: model, element, instance/type, parameter, old, new, result.
+   - **COBie Data exceptions ...csv**: no code, code not in the crosswalk, no room, instances of
+     one type with different JSNs, a different value already there (kept), parameter missing,
+     element being edited by someone else.
+5. Fix the crosswalk (or the codes in the models), then run again with **Write the values**.
+   Choose **Keep values already filled in** (safe) or **Replace them**. Each model is changed,
+   then synced with central (everything relinquished) or saved, and closed; models already open
+   stay open.
+
+- Rooms: the SEPS code is read from the Room parameter in `COBIE_ROOM_CODE_PARAM`. Components: the
+  JSN is read from the element, or else its type (`COBIE_JSN_PARAM`). The categories read are in
+  `COBIE_COMPONENT_CATEGORIES`. All of these are in `ModelSetup.extension/lib/modelsetup/config.py`.
+- OmniClass 23 goes on the type, once per type. If instances of one type carry different JSNs,
+  the type is listed instead of guessed.
+- The room lookup is off (`COBIE_ROOM_LOOKUP = False`) until it's been tested. When on, rooms from the
+  model and its loaded links are extended up, down and out (`COBIE_ROOM_EXTEND_*_FT`) so elements above
+  the ceiling or in a wall still find their room; those matches are written and listed in the exceptions
+  CSV as **room found only by extending it (check)**. An element in a wall between two rooms gets none.
+- Models from another Revit version are skipped; cloud models whose name doesn't give the year
+  get the same skip / open anyway choice as **Shared Parameters**.
+
 ### View Templates
 On the **Views** panel. Copies the view templates you pick from one template or model into
 other models.
@@ -695,6 +817,33 @@ Filters come with the template. If a model already has a filter with the same na
 model's own filter is kept; when its rules differ from the source's, the report lists it
 under **Filters to check**. The report (`view_templates_<date>_<time>.csv`) and the log go to
 Downloads.
+
+### Titleblocks
+On the **Families** panel. Two steps in each model: **load or update** the standard titleblock
+family (sheets already using it update at once), then **move sheets** from the other families you
+pick onto it.
+1. Pick the standard titleblock **.rfa** (saved in Revit 2023). Its file name is the family name.
+2. Pick the models (open model, folder, Forma, job file or linked models).
+3. Choose where the list of titleblocks comes from: **look in the picked models first** (slower,
+   complete) or **the model that's open** (copies such as `Name 3` in other models are added
+   automatically).
+4. Tick the titleblock families to replace. Numbered copies of the standard (`Name1`, `Name 2`,
+   `Name (2)`) are ticked for you; consultant or client titleblocks are not. Untick anything to
+   leave alone.
+5. If some of those titleblocks have a type with no same-named type in the standard (for example
+   the standard has `Border` and `Cover` and the old one has `MBI`), choose where they go: all to
+   one standard type, one at a time, or leave them (reported).
+6. Pick whose **type parameter values** win when the family reloads (the .rfa's or the model's),
+   and whether to **delete the replaced families** once nothing uses them.
+7. **Check only** first, then **Update the models**. Each sheet's titleblock moves to the type you
+   mapped it to, or else the standard type with the same name; anything left is reported, not guessed.
+
+The window shows, per model, how many sheets were **updated with the family** (they already used
+it, so they changed when it reloaded) and how many were **moved** to it, then lists the moved
+sheets to check by eye. The report (`titleblocks_<date>_<time>.csv`, one row per sheet) and the log
+go to Downloads; filter its Action column on *updated with family* and *moved* for every affected
+sheet. The window also lists what needs a look: titleblocks not picked, no matching type, checked out by someone,
+sheets with no titleblock or with two.
 
 ### Family Batch
 On the **Families** panel. Makes the same changes to every family in a folder.
@@ -769,7 +918,7 @@ Links always go to the model in the host's own building.
 | **Blocked:** more than one ARCH model | Keep one per discipline (per building); untick the extra one. |
 | "Close these models in Revit first" | Close them and run again. |
 | **needs attention** in the result | Cloud worksharing couldn't be confirmed. Check it in Revit, then Resume Job and say Yes to retry. |
-| "Need at least two .rvt models" (Link Models) | The folder only has templates: use **Create Models** first. |
+| "Need at least two .rvt models" (Link Models) | The folder has fewer than two models (templates aren't read). Pick the folder with the project's `.rvt` models. |
 | A link wasn't relinked | It may point to another project, or match more than one model. Check the preview notes, or use **Relink Active**. |
 | Shared Parameters: "a different parameter named ... is already in the model" | The model has its own parameter with that name. Decide which one to keep and fix it by hand (Manage → Project Parameters). |
 | Shared Parameters: "The setup's shared parameter file isn't there" | The file moved or you're on another PC. Pick it; parameters are matched by GUID. |

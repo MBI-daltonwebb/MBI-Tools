@@ -166,15 +166,18 @@ else:
     settings["formats"] = formats
     open_model = doc is not None and not doc.IsFamilyDocument
     if any(f in exportplan.SHEET_FORMATS for f in formats):
-        ALL = "Every sheet"
+        ALL = "Every sheet in each model"
         sets = exporter.sheet_set_names(doc) if open_model else []
         if sets:
-            choice = pick_one([ALL] + sets, "Which sheets? (sheet sets from {0})".format(doc.Title))
+            choice = pick_one([ALL] + sets, "Which sheet set?")
             settings["sheet_set"] = u"" if choice == ALL else choice
         else:
+            found = ("The open model has no sheet sets." if open_model
+                     else "No model is open to list sheet sets from.")
             name = forms.ask_for_string(
-                prompt="Sheet set name (each model needs one with this name). Leave empty for "
-                       "every sheet.", title="Which sheets?", default="")
+                prompt=found + " Type a sheet set name; each model exports its set with that "
+                       "name. Leave blank to export every sheet.",
+                title="Which sheet set?", default="")
             if name is None:
                 script.exit()
             settings["sheet_set"] = name.strip()
@@ -189,6 +192,11 @@ else:
         ONE, EACH = "One PDF per sheet", "One combined PDF per model"
         settings["combine_pdf"] = forms.CommandSwitchWindow.show(
             [ONE, EACH], message="PDF files:") == EACH
+        DEFAULT = "Revit's default PDF settings"
+        setups = exporter.pdf_setup_names(doc) if open_model else []
+        if setups:
+            choice = pick_one([DEFAULT] + setups, "PDF export setup")
+            settings["pdf_setup"] = u"" if choice == DEFAULT else choice
     if exportplan.DWG in formats:
         DEFAULT = "Revit's default DWG settings"
         setups = exporter.dwg_setup_names(doc) if open_model else []
@@ -241,8 +249,6 @@ with forms.ProgressBar(title="Exporting...", cancellable=True) as pb:
     rows = exportrunner.run(app, uiapp, targets, settings, log, progress=progress,
                             cancelled=lambda: pb.cancelled)
 
-ok = sum(1 for r in rows if r[4] == u"exported")
-output.print_md(u"**{0} file(s) exported; {1} problem(s).**".format(ok, len(rows) - ok))
 problems = [r for r in rows if r[4] != u"exported"]
 if problems:
     output.print_table(problems[:MAX_ROWS], columns=exportplan.REPORT_HEADERS)

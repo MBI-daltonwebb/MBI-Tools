@@ -116,8 +116,8 @@ else:
     busy = [m["label"] for m in models if m["cloud"]["model_guid"].lower() in open_guids]
 
 if len(models) < 2:
-    stop("Need at least two .rvt models to link together.\n\nRevit templates (.rte) can't be "
-         "linked: use Create Models to make workshared models from them first.")
+    stop("Need at least two .rvt models to link together.\n\nRevit templates (.rte) aren't "
+         "read: pick the folder with the project's .rvt models.")
 if busy:
     stop("Close these models in Revit first:\n\n" + "\n".join(busy))
 

@@ -4,7 +4,8 @@
 Settings (saved as .json so the same export can be run again, later overnight):
   {"version": 1, "formats": ["PDF", "DWG", "IFC", "NWC"], "sheet_set": name or "" (all
    sheets), "pattern": "{Sheet Number} - {Sheet Name}", "combine_pdf": bool,
-   "dwg_setup": name or "" (Revit's default), "subfolder_per_model": bool, "out_folder": path}
+   "pdf_setup": name or "" (Revit's default PDF options), "dwg_setup": name or "" (Revit's
+   default), "subfolder_per_model": bool, "out_folder": path}
 Pattern tokens are parameter names in braces: the sheet's own parameters first, then
 Project Information's. Also {Model} (the model's name), {Date} (yyyy-mm-dd) and {Format}.
 PDF and DWG are one file per sheet (or one combined PDF per model); IFC and NWC are one
@@ -31,7 +32,7 @@ _ILLEGAL = re.compile(u'[\\\\/:*?"<>|\x00-\x1f]')
 
 def new_settings():
     return {"version": VERSION, "formats": [PDF], "sheet_set": u"", "pattern": DEFAULT_PATTERN,
-            "combine_pdf": False, "dwg_setup": u"", "subfolder_per_model": True,
+            "combine_pdf": False, "pdf_setup": u"", "dwg_setup": u"", "subfolder_per_model": True,
             "out_folder": u""}
 
 
@@ -73,8 +74,10 @@ def summary_lines(settings):
             u"sheet set '{0}'".format(settings["sheet_set"]) if settings.get("sheet_set")
             else u"every sheet"))
         out.append(u"File names: {0}".format(settings.get("pattern")))
-    if PDF in (settings.get("formats") or []) and settings.get("combine_pdf"):
-        out.append(u"PDF: one combined file per model")
+    if PDF in (settings.get("formats") or []):
+        if settings.get("combine_pdf"):
+            out.append(u"PDF: one combined file per model")
+        out.append(u"PDF setup: {0}".format(settings.get("pdf_setup") or u"Revit's default"))
     if DWG in (settings.get("formats") or []):
         out.append(u"DWG setup: {0}".format(settings.get("dwg_setup") or u"Revit's default"))
     out.append(u"Into: {0}{1}".format(settings.get("out_folder"),

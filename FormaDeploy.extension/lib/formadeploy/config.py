@@ -56,7 +56,7 @@ DISCIPLINE_ALIASES = {
     "T": "TELE",
 }
 
-# --- Worksets (Create Models / Link Models) --------------------------------
+# --- Worksets (Deploy / Link Models) --------------------------------------
 # Preferred link worksets used by all models. A model doesn't get the link
 # workset for its own discipline. Other, nonstandard codes keep the old fallback.
 LEVELS_GRIDS_WORKSET = "Shared Levels and Grids"
@@ -84,6 +84,7 @@ ENABLE_CLOUD_WORKSHARING = True
 CLOUD_NAME_WITH_EXTENSION = False
 
 SYNC_COMMENT = "Forma Deploy: initial cloud setup"
+TRANSLATION_SYNC_COMMENT = "Translation Copy: copied and relinked"
 
 # --- Files -----------------------------------------------------------------
 # Written into the source folder; lets a run be resumed.

@@ -147,8 +147,53 @@ def current_target(doc):
     return target, None
 
 
+def _guid_or_none(text):
+    import re
+    m = re.search(u"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+                  to_text(text or u""))
+    return m.group(0) if m else None
+
+
+def _target_from_resource(lt, name):
+    """(target, reason) for a link to a cloud model. Revit keeps those as external
+    RESOURCE references, not file references, so an unloaded cloud link has no file path.
+    Its reference information names the project and model GUIDs."""
+    try:
+        refs = lt.GetExternalResourceReferences()
+    except Exception as ex:
+        return None, u"no file or cloud reference ({0})".format(to_text(ex))
+    keys = []
+    for ref in list(refs.Values):
+        try:
+            info = ref.GetReferenceInformation()
+        except Exception:
+            continue
+        values = dict((to_text(k), to_text(info[k])) for k in list(info.Keys))
+        keys.extend(sorted(values))
+        project = model = region = None
+        for k, v in values.items():
+            low = k.lower()
+            if u"region" in low and v:
+                region = v
+            elif u"project" in low and _guid_or_none(v):
+                project = _guid_or_none(v)
+            elif u"model" in low and _guid_or_none(v):
+                model = _guid_or_none(v)
+        if project and model:
+            return sources.cloud_target(_strip_rvt(name), project, model,
+                                        region or fd_config.REGION), None
+    return None, u"cloud link, couldn't read its IDs (keys: {0})".format(
+        u", ".join(keys) or u"none")
+
+
 def _target_from_reference(doc, lt, name):
     """(target, reason it couldn't be used)."""
+    try:
+        is_file = ExternalFileUtils.IsExternalFileReference(doc, lt.Id)
+    except Exception:
+        is_file = True
+    if not is_file:
+        return _target_from_resource(lt, name)
     ref = ExternalFileUtils.GetExternalFileReference(doc, lt.Id)
     if ref is None:
         return None, "no file reference"

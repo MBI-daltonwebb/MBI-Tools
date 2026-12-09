@@ -633,114 +633,18 @@ class LinkPlanTests(unittest.TestCase):
         self.assertEqual(rows[0], ["PN1_X_2025_ARCH", "-", "-"])
 
 
-class TemplateTests(unittest.TestCase):
+class DisciplineTests(unittest.TestCase):
     def test_discipline_in_free_form_names(self):
         self.assertEqual(naming.discipline_in(r"C:\T\Firm Mechanical Template 2025.rte"), "MECH")
         self.assertEqual(naming.discipline_in("ARCH-Template_v3.rte"), "ARCH")
         self.assertEqual(naming.discipline_in("Fire Protection.rte"), "FIRE")
         self.assertEqual(naming.discipline_in("Struc.rvt"), "STRU")
         self.assertIsNone(naming.discipline_in("Default.rte"))
+
+    def test_link_workset_names(self):
         self.assertEqual(linkplan.link_workset("STRU"), "Link_Structural")
-
-    def test_plan_templates(self):
-        items, blocking = linkplan.plan_templates(
-            [(r"C:\T\Arch.rte", "ARCH"), (r"C:\T\Mech.rte", "MECH")],
-            "123456", "SANDBOX", "2025", r"C:\Out")
-        self.assertEqual(blocking, [])
-        self.assertEqual(items[0]["name"], "PN123456_SANDBOX_2025_ARCH")
-        self.assertEqual(items[0]["path"], r"C:\Out\PN123456_SANDBOX_2025_ARCH.rvt")
-        self.assertEqual(items[0]["worksets"], [
-            "Shared Levels and Grids", "ARCH", "Link_Electrical", "Link_Fire",
-            "Link_General", "Link_Interiors", "Link_Mechanical", "Link_Plumbing",
-            "Link_Structural", "Link_Telecom"])
-        self.assertEqual(items[1]["worksets"], [
-            "Shared Levels and Grids", "MECH", "Link_Architecture", "Link_Electrical",
-            "Link_Fire", "Link_General", "Link_Interiors", "Link_Plumbing",
-            "Link_Structural", "Link_Telecom"])
-
-    def test_site_template_gets_site_and_link_site_worksets(self):
-        items, blocking = linkplan.plan_templates(
-            [(r"C:\T\Arch.rte", "ARCH"), (r"C:\T\Site.rte", "SITE")],
-            "123456", "SANDBOX", "2025", r"C:\Out")
-        self.assertEqual(blocking, [])
-        self.assertEqual(items[1]["name"], "PN123456_SANDBOX_2025_SITE")
-        self.assertEqual(items[0]["worksets"], [
-            "Shared Levels and Grids", "ARCH", "Link_Electrical", "Link_Fire",
-            "Link_General", "Link_Interiors", "Link_Mechanical", "Link_Plumbing",
-            "Link_Structural", "Link_Telecom", "LINK_SITE"])
-        self.assertEqual(items[1]["worksets"], [
-            "Shared Levels and Grids", "SITE", "Link_Architecture", "Link_Electrical",
-            "Link_Fire", "Link_General", "Link_Interiors", "Link_Mechanical",
-            "Link_Plumbing", "Link_Structural", "Link_Telecom"])
-
-    def test_mp_combined_and_separate_template_plans(self):
-        combined, blocking = linkplan.plan_templates(
-            [(r"C:\T\Arch.rte", "ARCH"), (r"C:\T\MechPlum.rte", "MP")],
-            "123456", "SANDBOX", "2025", r"C:\Out")
-        self.assertEqual(blocking, [])
-        self.assertEqual(combined[1]["name"], "PN123456_SANDBOX_2025_MP")
-        self.assertEqual(combined[1]["worksets"], [
-            "Shared Levels and Grids", "MP", "Link_Architecture", "Link_Electrical",
-            "Link_Fire", "Link_General", "Link_Interiors", "Link_Structural",
-            "Link_Telecom"])
-        self.assertEqual(combined[0]["worksets"].count("Link_Mechanical"), 1)
         self.assertEqual(linkplan.link_workset("MP"), "Link_Mechanical")
-
-        separate, blocking = linkplan.plan_templates(
-            [(r"C:\T\Arch.rte", "ARCH"), (r"C:\T\MechPlum.rte", "MECH"),
-             (r"C:\T\MechPlum.rte", "PLUM")],
-            "123456", "SANDBOX", "2025", r"C:\Out")
-        self.assertEqual(blocking, [])
-        self.assertEqual([item["name"] for item in separate],
-                         ["PN123456_SANDBOX_2025_ARCH", "PN123456_SANDBOX_2025_MECH",
-                          "PN123456_SANDBOX_2025_PLUM"])
-
-    def test_mp_template_conflicts_with_separate_mech_or_plum_template(self):
-        _, blocking = linkplan.plan_templates(
-            [(r"C:\T\MechPlum.rte", "MP"), (r"C:\T\Mech.rte", "MECH")],
-            "123456", "SANDBOX", "2025", r"C:\Out")
-        self.assertTrue(any("overlapping discipline" in b for b in blocking))
-
-    def test_et_combined_and_split_template_plans(self):
-        combined, blocking = linkplan.plan_templates(
-            [(r"C:\T\ET.rte", "ET")], "123456", "SANDBOX", "2025", r"C:\Out")
-        self.assertEqual(blocking, [])
-        self.assertEqual(combined[0]["name"], "PN123456_SANDBOX_2025_ET")
-
-        separate, blocking = linkplan.plan_templates(
-            [(r"C:\T\ET.rte", "ELECT"), (r"C:\T\ET.rte", "TELE")],
-            "123456", "SANDBOX", "2025", r"C:\Out")
-        self.assertEqual(blocking, [])
-        self.assertEqual([item["name"] for item in separate],
-                         ["PN123456_SANDBOX_2025_ELECT", "PN123456_SANDBOX_2025_TELE"])
-
-    def test_et_template_conflicts_with_separate_elect_or_tele_template(self):
-        _, blocking = linkplan.plan_templates(
-            [(r"C:\T\ET.rte", "ET"), (r"C:\T\Elect.rte", "ELECT")],
-            "123456", "SANDBOX", "2025", r"C:\Out")
-        self.assertTrue(any("overlapping discipline" in message for message in blocking))
-
-    def test_gen_template_gets_general_link_workset(self):
-        items, blocking = linkplan.plan_templates(
-            [(r"C:\T\Arch.rte", "ARCH"), (r"C:\T\General.rte", "GEN")],
-            "123456", "SANDBOX", "2025", r"C:\Out")
-        self.assertEqual(blocking, [])
-        self.assertEqual(items[0]["worksets"], [
-            "Shared Levels and Grids", "ARCH", "Link_Electrical", "Link_Fire",
-            "Link_General", "Link_Interiors", "Link_Mechanical", "Link_Plumbing",
-            "Link_Structural", "Link_Telecom"])
-        self.assertEqual(items[1]["worksets"], [
-            "Shared Levels and Grids", "GEN", "Link_Architecture", "Link_Electrical",
-            "Link_Fire", "Link_Interiors", "Link_Mechanical", "Link_Plumbing",
-            "Link_Structural", "Link_Telecom"])
         self.assertEqual(linkplan.link_workset("GEN"), "Link_General")
-
-    def test_plan_templates_blocks_duplicates_and_existing(self):
-        items, blocking = linkplan.plan_templates(
-            [(r"C:\T\A1.rte", "ARCH"), (r"C:\T\A2.rte", "ARCH"), (r"C:\T\E.rte", "ELECT")],
-            "123456", "SANDBOX", "2025", r"C:\Out", exists=lambda p: "ELECT" in p)
-        self.assertEqual(items, [])
-        self.assertEqual(len(blocking), 3)
 
 
 class ApsTests(unittest.TestCase):

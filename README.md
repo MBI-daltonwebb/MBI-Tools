@@ -24,22 +24,8 @@ technical overview: [ModelAudit.extension/README.md](ModelAudit.extension/README
 | **Deploy Models** | Pick a folder of local models → tick which models to deploy (all ticked; untick disciplines the project doesn't need) → enter the new PN and name (the year is this Revit's version) → pick the Forma folder → preview → upload all → rebuild same-building links. |
 | **Resume Job** | Continue a run that stopped or had errors. Skips anything already done. |
 | **Relink Active** | Relink the already-placed links in the open model using a job file. Keeps placement and overrides. |
-| **Create Models** | New project from the team's Revit templates: tick the disciplines → enter PN and name → each template becomes a workshared central `.rvt` with standard worksets and local links. Deploy Models replaces those links with same-building cloud links. |
 | **Upgrade Files** | Upgrades local Revit templates (`.rte`) and models (`.rvt`) to this Revit version. Each file is opened and saved as a new file in an output folder (a Revit year in the name is changed); originals are never changed. Local files only. |
-| **Link Models** | For models that were never linked (e.g. built from the same template): each model gets an Overlay link to every other model it doesn't link yet. Works on cloud models from a job file or on local models in a folder. You pick origin-to-origin or shared coordinates each run. |
-
-### Create Models (from templates)
-Templates (`.rte`) can't be workshared or linked, so they're only a starting point:
-- The discipline is read from the template's file name (e.g. `Firm Mechanical 2025.rte` → MECH);
-  if it can't be, you pick it.
-- Each new model is named `PN######_NAME_YEAR_DISC.rvt` and saved as a workshared central.
-- Worksets: `Shared Levels and Grids`, the model's own discipline (e.g. `MECH`, the default
-  workset), and the preferred named link worksets for other disciplines (including
-  `Link_General` for GEN). Combined MP links use `Link_Mechanical`.
-- Each link goes on its preferred named workset, configured in `config.py`.
-- Existing files are never overwritten.
-- Deploy removes unused standard link worksets from cloud copies only; the local source files
-  and templates are unchanged.
+| **Link Models** | For models that were never linked (e.g. made separately from seed models): each model gets an Overlay link to every other model it doesn't link yet. Works on cloud models from a job file or on local models in a folder. You pick origin-to-origin or shared coordinates each run. |
 
 ### Link Models
 - **Cloud (job file):** run after Deploy. Uses every uploaded model in the job. Links the
@@ -51,12 +37,12 @@ Templates (`.rte`) can't be workshared or linked, so they're only a starting poi
   name, so an old local link isn't duplicated (use Relink Active for those).
 - Close the models first. Each host is synced (workshared) or saved, then closed.
 - In a workshared model, each link goes on `LINK_<DISC>`; the workset is created if it's missing.
-- Templates (`.rte`) aren't read; use Create Models for those.
+- Templates (`.rte`) aren't read.
 
 ## How it decides what's what
 - Names must be `PN######_NAME[_BLDG]_YEAR_DISC` with DISC one of ARCH, ELECT, INT, MECH, PLUM, STRU, FIRE, TELE (`DISCIPLINES` in config.py; old `INTR` reads as INT, old `PLUMB` as PLUM). Older one-letter codes right after the year also work: `_A` ARCH, `_E` ELECT,
   `_I` INT, `_M` MECH, `_P` PLUM, `_S` STRU, `_F` FIRE, `_T` TELE.
-- Deploy and Create Models ask how new names end: full code (`..._2025_ARCH`) or one letter
+- Deploy asks how new names end: full code (`..._2025_ARCH`) or one letter
   (`..._2025_A`). The style most of the old models use is offered first. Worksets always use
   the full code.
   Suffixes after the code (`_Central`, `_jsmith`) are ignored.

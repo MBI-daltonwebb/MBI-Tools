@@ -1,7 +1,449 @@
 # Testing log
 
-Newest entry at the top. One entry per test session at work. Keep it short:
+Newest entry at the top. One entry per test session in Revit. Keep it short:
 what was run, what happened, the exact error text, and what to try next.
+When an entry confirms an item in an "Open checks" list, tick it there in the same edit, with
+the date in italics under it; a partial result gets a "Seen <date>" note under the item instead.
+
+### 2026-12-09: Translation Copy, partial batch: BLDG-D-FCM set (first half of the D98 test)
+- Result: step 1 in BLDG-D-FCM-G; ticked G, M, S, P; left out A, E, T, I, F. Step 2 copied and
+  relinked the 4 (17:19-17:30, no errors, no crash). Links from the copies to the 5 left-out
+  models stay on the originals, listed as "Still on the original: left out" (19 rows; G's are
+  loaded, as in the original). The left-out part of step 1 works.
+- Note: no set name was typed, so the report header shows the folder URN instead of a name.
+- Next (rest of D98): step 2 again on `BLDG-D-FCM-G_translation_copy_20261209_171827.json`, tick
+  the 5 left out. Expect them copied, G, M, S, P relinked again, and their links on the new copies.
+
+### 2026-12-09: Translation Copy, copy left-out models later (D98)
+- Change (unverified): step 2 lists models left out in step 1 (none ticked); ticked ones go back
+  to pending and the finished copies that link them are relinked again (`include_left_out`).
+  Step 1's checklist now says unticked models can be copied later. 27 unit tests.
+- Next: step 1 on a small set, untick one model, step 2. Then step 2 again on the same record,
+  tick it: it's copied, and the earlier copies' links to it now show the new copy (Manage Links);
+  the report no longer lists it as "Still on the original: left out".
+
+### 2026-12-09: Translation Copy, DETAIL MODEL set finished after clearing the cache
+- Result: Dalton renamed his CollaborationCache and reran step 2 on the same record: T copied, all
+  9 relinked, no crash (16:47-16:58). Report: 61 links. A and I link the building I models
+  (BLDG-A-TMM-I, BLDG-C-CMM-I, ...), which aren't in the set: unloaded and listed as not copied.
+  E, F, M, P, S, T link old local files (Linked_Model_*, USACE_Revit2021_*, KAAB-13-0001-*,
+  placeholders): left on the original. `Linked_Model_Fire.rvt` in M and P couldn't be identified
+  (left as it was). The originals had those links unloaded.
+- Change: the "checking workset owners" pre-check is removed (it never read a cloud model, cost
+  up to ~1 min per model, and the ownership theory was ruled out).
+- Next: open DETAIL MODEL-G's copy and compare a sheet export with the original.
+
+### 2026-12-09: Translation Copy, DETAIL MODEL set: crash opening the 9th original (journal 0069)
+- Result: step 1 in DETAIL MODEL-G; step 2 from a blank project with nothing else open. G, A, E, F,
+  I, M, P, S copied (about 1.5 min each). Opening the original DETAIL MODEL-T crashed Revit at the
+  same point as before ("catch SelectedPartitionsForEdit and do decommitDocument", `0xc0000005`),
+  16:37:51. T's local was built fresh seconds before; RAM 4 GB free, Revit 7 GB. Record intact:
+  8 copied, T pending.
+- Reading: four crashes now at this exact point, with stale and fresh locals, low and plenty of
+  memory, a link loaded and nothing loaded. Common factor: opening a cloud model through
+  `Application.OpenDocumentFile`. Looks like an intermittent Revit 2025 bug (~1 open in 10 today).
+  No code change known to prevent it; the run resumes from the record.
+- Next: restart Revit, delete T's half-built cache (`8ecbb32b-82f6-48bb-87b9-7870c1f0a975*` in
+  CollaborationCache\PT7YC9886RKXTFHM\13bf3d95-2d1a-4548-9d0e-8a450f9f3ec4\ and its CentralCache
+  subfolder), run step 2 on `DETAIL_MODEL-G_translation_copy_20261209_162000.json`. Consider
+  reporting the four journals (0060, 0061, 0065, 0069) to Autodesk.
+
+### 2026-12-09: Upgrade QA (D92), SANDBOX ARCH + STRU twice (Forma)
+- Result: UpgradeQA_20261209_131440 vs _132701, no upgrade. 68 findings: 40 Problem Tags Moved
+  (all keynote tags, all by the same 266.5 ft), 6 Problem Links Changed: where, 6 Check Links
+  Changed: status, plus the usual Links and Coordinates findings on the later run.
+- Cause: in the first run ARCH's ELECT/FIRE/INTR/MECH/PLUM/TELE links were Unloaded; in the second
+  all were Loaded. The 40 keynote tags tag elements inside those links (tagged id = the link
+  instance), so their head position reads differently when the link isn't loaded. An unloaded
+  link also reports no path, hence "where" blank -> Cloud. Dalton: auditing only some models
+  makes things that reference other models move.
+- Fix (unverified in Revit; checked against these two runs): the audit records `link_refs` (links a
+  tag or dimension points into); older runs work it out from the tagged UniqueId (its last part
+  is the link instance id). A link loaded in one run and not the other gets one Check (`Run`,
+  `Links loaded differently`), and moves/changes of tags and dimensions on it are Check, not
+  Problem. A blank "where" or path from an unloaded link is no longer a finding. Rerun of
+  these two runs: 63 findings, 0 Tags Problems; the 4 Problems left are real (STRU, a cloud
+  model, links local files in Downloads).
+- Next: audit with the same links loaded in both runs; Compare. Expect only the Links and
+  Coordinates findings.
+
+### 2026-12-09: Upgrade QA (D92), first Compare (same model twice, no upgrade)
+- Result: Compare of UpgradeQA_20261209_085520 vs _090130 (BLDG-A-TMM-A, Revit 2025, the open model,
+  read 6 minutes apart) ran; the `_num` fix is confirmed. 34 findings, all Problem: 31 Viewports
+  Moved, 2 Dimensions Changed: values, 1 Dimensions Moved. Family instances (215), tags (614) and
+  text notes (577) matched exactly; schedules, rooms, counts, links: no findings. Audit .json
+  about 1.1 MB for this model.
+- Viewports: noise. 31 of 109 outline centers (`GetBoxCenter`) shifted 0.01-0.4 ft; the outline
+  follows the view's extents. Fix (unverified): the audit also records
+  `GetProjectionToSheetTransform().Origin` and Compare uses it; runs with only the center get
+  Check, not Problem, with a note to audit again.
+- Dimensions: read straight from Revit, so probably real, not noise: id 15693039 (01_FP_DOC)
+  12.14 -> 179.66 ft, text moved 96 ft; id 16561152 (TRANSVERSE BUILDING SECTION AREA A - Callout 1)
+  segments 7.53 + 11.15 -> 11.15 + 0. Confirmed real: Dalton edited the live model between the
+  two runs to see what the compare catches. So the dimension checks work; the viewport findings
+  were the only noise.
+- Next: audit the same model twice more with no edits between, Compare: expect no findings.
+
+### 2026-12-09: Upgrade QA (D92), audit works; Compare crashed
+- Result: audit of BLDG-A-TMM-A (Revit 2025, the open model) read everything: 215 family
+  instances, 1668 dimensions, 614 tags, 577 text notes, 34 sheets, 117 schedules, 27 rooms/areas/
+  spaces; 0 failed. So the `dashboard.to_json` fix (2026-12-08) is confirmed.
+- Compare of UpgradeQA_20261209_085520 vs UpgradeQA_20261209_090130 crashed in `upgradeqa._num`:
+  `SystemError: Object reference not set to an instance of an object.` IronPython's `float(None)`
+  raises a .NET NullReferenceException, not TypeError, so it wasn't caught (an empty rotation).
+- Fix (unverified): `_num` returns None for None/empty before calling float and catches any error;
+  test added.
+- Next: rerun **Compare two audit runs** on the same two runs (no new audit needed). If both are
+  the same unchanged model, expect no findings; anything listed is noise to look at.
+
+### 2026-12-09: Batch Export, two runs checked from the output folder
+- Runs: (1) 2026-12-08 evening, PN123456_123456_2025_FIRE and _GEN, not the open model;
+  (2) 2026-12-09 morning, BLDG-A-TMM-A, already open (read in place, left open). Both: PDF, DWG,
+  IFC, NWC; every sheet; `{Sheet Number} - {Sheet Name}`; one combined PDF per model; Revit's
+  default DWG setup; a folder per model, into Downloads\Export testing.
+- Checked the files (not opened in Revit/CAD; counted and inspected):
+  - Combined PDFs: 13, 3 and 34 pages, matching each model's sheet count. Paper size follows the
+    sheet (A1 and A3 mixed in BLDG-A; a 17.4" x 5.2" HOME page in GEN).
+  - DWG: one per sheet (13 + 3 + 34 = 50), named by the pattern, no extra view files, so views are
+    merged. Revit also writes a `.pcp` per DWG and the sheets' raster images (logos) beside them.
+  - IFC: BLDG-A 266k lines with geometry; FIRE and GEN have no building elements (template models).
+  - NWC failed on every model: `the Navisworks exporter isn't installed on this PC`, reported, and
+    the other formats carried on.
+- Found: `batch_export_report.csv` had a BOM at the start of EVERY row. IronPython's `utf-8-sig`
+  writes a BOM on each `write()` call. Fixed in `csvio.write_csv` (all audit CSVs too),
+  `translateplan`, Project Info and SP File Editor: one write per file. `csvio.read_dicts` now drops
+  stray BOMs so older CSVs read cleanly. Tests added.
+- Found: the report is overwritten by the next run into the same folder (run 1's report is gone).
+- Fixed: the summary printed twice ("Finished: ..." from the runner's log, then a bold copy from the
+  button). The "Which sheets?" prompts are now "Which sheet set?", and the type-a-name box says why
+  it appeared (no sets in the open model, or no model open).
+- Added: a PDF export setup picker (after "PDF files:"), like the DWG one; unverified.
+- Next: reload pyRevit; a run with a named sheet set (one model without it), a named PDF setup and a named DWG setup;
+  one PDF per sheet; save and reload the settings; open one DWG to see the images resolve.
+
+### 2026-12-08: Deploy to Folder, Resume after the transmitted-flag fix
+- Ran: Deploy to Folder → Resume on `test_folder_deploy_20261208_155235_182000_job.json`.
+- Result: only ARCH, GEN and ET were picked up (FIRE and MP skipped as *linked*); nothing was saved
+  again. Each logged "Cleared the transmitted flag on the saved central", got its 4 links and saved.
+  Finished: 5 of 5 centrals *linked*. The transmitted-flag fix works.
+- Not yet checked by eye: link type/pin/relative path/worksets owned in each central, opening a
+  central normally (new local offered), a file-server target and a second PC.
+- Next: open one central normally and check its links; then a run into a file-server folder.
+
+### 2026-12-08: Deploy to Folder, first run (5 MBI templates → C:\Users\...\Downloads\test)
+- Ran: A, FP, G, MP, ET templates (ET as one combined model), one building, target on C: (warned as
+  expected). Job `test_folder_deploy_20261208_155235_182000_job.json` in Downloads.
+- Phase 1: all 5 saved as centrals with new names; source links removed.
+- Phase 2: links added in all 5 (4 each), worksets pruned/created. FIRE and MP finished *linked*.
+  ARCH, GEN and ET failed on save: `sync/relinquish failed (Exception: This Document does not have a
+  central location: Worksharing needs to be enabled and central model saved.)` Their links were not
+  saved (the model is closed without saving after a failed save).
+- Cause: exactly the three models that had links went through the temporary copy, which is marked
+  *transmitted* so its links can be unloaded. SaveAs as central keeps that flag; reopened, Revit
+  treats the file as transmitted with no central. (Deploy Models' SaveAsCloudModel clears it.)
+- Fix: `folderdeploy.clear_transmitted` clears the flag on the saved central after phase 1, and
+  phase 2 clears it before opening (so this job's three files are repaired on resume).
+- Also seen: a combined ET model's links go on `LINK_ET` (no preferred workset for ET; MP uses
+  Link_Mechanical). Same in Deploy Models; question in TASKS.md. The log still says "before the
+  cloud save" (shared message from deploy.py).
+- Next: reload pyRevit, Deploy to Folder → Resume → pick that job. Expect ARCH, GEN, ET to finish
+  *linked*. Then open one central normally: Revit should offer to create a new local.
+
+### 2026-12-08: Deploy to Folder, first click
+- Result: button loads. pyRevit printed `WARNING [pyrevit.forms._ipy] Missing WPF resource key
+  'pyRevit.DefaultWindowTitle' on CommandSwitchWindow; using fallback 'User Input'.` A pyRevit
+  warning, not an error: the popup still shows, titled "User Input". It appears when
+  `CommandSwitchWindow.show` gets no `title`; no button in the repo passes one.
+- Fix: Deploy to Folder's four choice popups now pass `title="Deploy to Folder"`.
+- Next: reload pyRevit, confirm the warning is gone, carry on with the run.
+
+### 2026-12-08: Deploy Models, SANDBOX run passed (reported, not itemized)
+- Dalton has been running Deploy Models at the office and reports the SANDBOX run passed.
+  Results weren't logged as runs happened, so the Forma Deploy open checks below are still unticked.
+- Next: go through the open checks and tick what's already been seen (TASKS.md).
+
+### 2026-12-08: Translation Copy, F-16 Beddown Tandil run finished (folder TEST)
+- Result: 9 copies (TMM-G, A, E, I, F, M, S, P, T), all *done* after a rerun. A PC crash at 10:21
+  stopped the first relink pass at TMM-M (journal 0066 just stops; TMM-M is 1.18 GB uncompressed,
+  Revit ~10 GB used). The rerun failed on the G and A copies with "Some data in file ... needs to
+  be recovered" (their local caches, damaged by the crash); after that they finished. Copy pass
+  took ~3.5 min/model for G and A, ~1 min for E-T; relink ~5 min/model. "Checking workset
+  owners" took 8 min and couldn't read any model: remove it. BLDG-H-JFT-A: unloaded in F, in
+  the report as not copied.
+- Open question: the record says every TMM link in the originals of E, I, F, M, S, P, T is
+  unloaded (G and A: all loaded). Confirm in Manage Links on one original; if they're really
+  loaded, the detection is wrong and the copies need their links reloaded.
+- Change: the HTML report has sections: Not copied (one row per outside model), Links to fix,
+  Still pointing at the original, Unloaded in the original too (collapsed). Rendered from this
+  run's record. 31 unit tests.
+
+### 2026-12-08: Upgrade QA (D92), first audit run
+- Result: one model (PN123456_123456_2025_FIRE, Revit 2025). Every section read: 0 family
+  instances, 305 dimensions, 1 tag, 391 text notes, 13 sheets, 9 schedules, 3 rooms/areas/
+  spaces. Saving failed: `1571597L is not JSON serializable`, so the model counted as failed.
+- Cause: IronPython gives ElementId numbers as `long` (Int64 ids, Revit 2024+), which its json
+  refuses.
+- Fix: `upgradeqa.save_record` wrote such values as plain ints; also removed a duplicate error
+  line in the log.
+- Rerun 14:26: same read, saving failed again: `'unknown' codec can't decode byte 0xa7` (a `§`,
+  likely in a text note). IronPython's json.dumps also fails on non-ASCII text.
+- Fix (unverified): Upgrade QA now writes JSON with `dashboard.to_json`, the writer the dashboard
+  already uses in Revit for exactly these two problems (long ids, non-ASCII text); the
+  `_json_default` workaround is gone. Test with a long id and `§`/accented text added.
+- Next: rerun the same audit; expect 1 read, 0 failed. Then confirm the 0 family instances is
+  right for that model (no sprinklers or other loadable families placed?). If it has some,
+  the model-category filter in `upgradecollect.families` is too strict.
+
+### 2026-12-08: Upgrade QA (D92), built, not yet run in Revit
+- Change (unverified): new **Upgrade QA** button (Model Audit tab, Standards panel). Audit writes
+  one JSON per model to `UpgradeQA_<date>_<time>` (all worksets open); Compare writes
+  `upgrade_qa.html` and three CSVs to `UpgradeCompare_<date>_<time>`. Compare logic and report
+  have unit tests; everything that reads Revit (`upgradecollect`) is untested.
+- API to watch, in order of risk: `Dimension.Segments`/`TextPosition` on spot and angular
+  dimensions; `IndependentTag.GetTaggedLocalElementIds`; room/area/space tags (`Room`, `Area`,
+  `Space`); `ViewSchedule.GetCellText` on every schedule; `FamilySymbol.FamilyName`. A failing
+  section shows as *Not read* in the audit table and as a Problem in the compare.
+- Next, in Revit:
+  1. Audit one small model twice with no changes, Compare: expect no findings at all. Any
+     finding here is noise to fix first (e.g. a value that isn't stable between reads).
+  2. Move one door 1", change one schedule value, delete one wall; audit, Compare: expect
+     Moved, Changed: values, Missing and Fewer elements (Walls).
+  3. A real upgrade: audit 2023 models, Upgrade Files to a newer Revit, audit the output,
+     Compare. Note the run time with all worksets open on the largest model and the size of
+     its .json.
+
+### 2026-12-08: Translation Copy, set limited to the host model; unload + link report (D91)
+- Change (unverified): the copy set is the host, its links and links loaded under it (walked
+  from the host's own link instances, so other open models don't count). Links to anything
+  else are unloaded in the copies and listed in `<record>_links_report.csv` (UTF-8 with BOM for
+  Excel) and in the output window. This morning's "found and added in step 2" is removed.
+  Step 2 also writes `<record>_links_report.html` (`translatereport.py`, same look as the Links and
+  Coordinates report) and opens it in the browser; to-reload rows highlighted at the top, a copy
+  filter. 35 unit tests.
+- Next (F-16 Beddown Tandil): restart Revit, delete JFT-M's half-made local (see next entry),
+  open TMM-G only, step 1: JFT-A (and JFT-M if known) under "Not copied". Close TMM-G, step 2
+  from a blank project. Open the TMM model that links JFT-A: JFT-A unloaded, in the report as
+  "Unloaded: not in the copy set". Open the report in Excel; check the columns read well.
+
+- Result: step 1 in `BLDG-A-TMM-G`. `BLDG-H-JFT-A` is linked in another model of the set but
+  not in G, so it wasn't loaded; Dalton said Yes to "open each one briefly". JFT-A opened fine
+  (fresh local), its links loaded (incl. JFT-M), it closed; then opening `BLDG-H-JFT-M` (also a
+  fresh local) crashed at the same point as before ("catch SelectedPartitionsForEdit and do
+  decommitDocument", `0xc0000005`). Revit was using ~13 GB with ~750 MB RAM free.
+- Reading: a broken local isn't the whole story (JFT-M's local was new). Opening cloud models
+  through the API crashes Revit 2025 now and then at this point; extra opens and low memory
+  likely raise the odds.
+- Change (unverified): step 1 never opens a model; the "open each one briefly" prompt is gone.
+  Step 2 already opens every source with its links loaded, so it reads the links there and adds
+  any model linked inside a source that isn't in the record yet (`translateplan.add_found`,
+  logged "Found X linked in Y; added to the copy list"), then copies it in the same run; a
+  same-name clash is logged and not copied. The step 2 prompt asks to close other models for
+  memory. 26 unit tests.
+- Next: restart Revit. Delete JFT-M's half-made local (CollaborationCache\PT7YC9886RKXTFHM\
+  13bf3d95-2d1a-4548-9d0e-8a450f9f3ec4\ items starting `2f63ea4c-67c6-4263-abed-76475abd2e72`).
+  Open TMM-G, run step 1 (JFT-A listed, "its own links weren't read"), save the record, close
+  TMM-G, run step 2 from a blank project. Expect JFT-M (and anything else inside JFT-A) "found"
+  and copied. If it crashes again, send the journal.
+
+- Result: step 2 again on the same record with "check their links again". F relinked all 7 links
+  to the copies (opening every workset by id fixed the closed-workset error). I, S and T: every
+  link "already on the copy, reloaded". A, E, M, P: already on the copies, nothing to change.
+  All 8 *done*. Verified so far: copying (cloud -> temp local -> SaveAsCloudModel), relink by
+  `LoadFrom`, workset-by-id open, reload on rerun.
+- Still to check in Revit: open the Korean I copy; Manage Links shows only Korean copies, all
+  loaded; placement and link view overrides match the original; export one sheet from each and
+  compare; the originals have no new version in Forma. A fresh run (new record) to confirm the
+  original's unloaded links are recorded and kept unloaded.
+
+- Result: after deleting I's cached local, step 2 ran with no crash. All 8 copied into the Korean
+  folder ("Saved a temporary local copy" each), so saving an open cloud model as a local file
+  works. Relink: I, A, E, M, P, S, T done; F failed on all 7 links with "The element "this
+  RevitLinkType" is in a closed workset." In I, S and T every link was logged
+  "-> copy (unloaded)": the code kept the COPY's unloaded state, which likely came from making the
+  copy with worksets closed, not from the original. The I (sheets) copy probably has all links
+  unloaded.
+- Changes (unverified): (1) when an original is opened for copying, its unloaded top-level links
+  are recorded (`unloaded_links`); after relinking, only those are unloaded, everything else is
+  loaded. Records made before this have no list, so every link is loaded. (2) Copies reopen with
+  every workset opened by id (`GetUserWorksetInfo` + `WorksetConfiguration.Open`), for F's
+  closed-workset error. (3) Step 2 asks whether to check links again on finished copies; a link
+  already on its copy is reloaded if it should be loaded. 25 unit tests.
+- Next: reload pyRevit, run step 2 on the same record, say Yes to "check their links again".
+  Expect F relinked and I, S, T links loaded. Then open the I copy: Manage Links shows the Korean
+  copies, loaded; placement and view overrides match the original; export one sheet from each
+  and compare. Did the originals have any links unloaded on purpose? If so, unload those in the
+  copies by hand (this record has no list).
+
+- Result: from a new blank project, step 2 read the workset owners of all 8 models without
+  opening them (I, A, E, F, M, P, S, T; no stop, so Dalton owns no worksets: the ownership idea
+  is ruled out). It then opened I, Revit reused the same cached local (`Cloud Local`, local=1)
+  and crashed at the same point (14:38:41). The I cache hadn't been deleted yet.
+- Next: (1) open I in Revit normally from the Model Browser. If that crashes too, the cached
+  local is broken: close Revit, delete the `751231ce-...` items in the CollaborationCache folder
+  (path in the next entry), retry step 2. (2) If the normal open works, the API open of an
+  existing cloud model is the problem; change approach (plan B: user opens each source, the
+  tool saves the open model as the local copy).
+
+### 2026-12-07: Translation Copy, both crashes explained
+- Journal 0060 (13:44 crash): at 13:42 Dalton opened P from the Model Browser; P loads I as a
+  link. Step 2 then opened I as its own document while it was loaded as a link in P -> crash at
+  "catch SelectedPartitionsForEdit and do decommitDocument", `0xc0000005`. The "close these
+  models first" check missed it: it went by cloud GUID only, and a link document's cloud path
+  apparently couldn't be read.
+- Journal 0061 (14:28 crash): only SANDBOX ARCH and its SANDBOX links were open. Revit reused
+  I's local cache (`Cloud Local`, local=1), the one the 13:44 crash left half-made, and crashed
+  at the same point. The `OpenAllWorksets` change made no difference.
+- Changes (unverified): the busy check also matches every open document's name (copies share
+  names, so an open copy blocks too) and lists what to close; step 2 also stops, without opening
+  anything, if the user owns worksets in a source (`GetUserWorksetInfo`), a possible cause left
+  over from the 12-03 Deploy run.
+- Next: with Revit closed, delete I's cached local: in
+  `%LOCALAPPDATA%\Autodesk\Revit\Autodesk Revit 2025\CollaborationCache\PT7YC9886RKXTFHM\209e8672-5c9b-4efa-9b31-6d8c9766045c\`
+  the `751231ce-9792-4600-ae90-1fe21dabc5c8*` file(s) and folder(s) only. Start Revit with no
+  Cobie model open (a blank project or SANDBOX is fine), reload pyRevit, run step 2.
+
+### 2026-12-07: Translation Copy, Revit crashed opening the first source
+- Result: Step 2 rerun crashed Revit 2025 while opening `PN123456_Cobie-testing_2025_I` from
+  the cloud. Journal 0060: right after the elements loaded, "catch SelectedPartitionsForEdit and
+  do decommitDocument" then `captureTryCrash 0xc0000005` (access violation). Nothing was saved
+  locally or in Forma.
+- Cause (likely): the open used `CloseAllWorksets` on a cloud model; the crash is where Revit
+  applies the workset (partition) selection. Every cloud open that has worked here
+  (`revit_utils.open_cloud`, Deploy relink) uses `OpenAllWorksets`.
+- Change (unverified): sources now open with `revit_utils.open_cloud` (all worksets open, not
+  detached), then save as a temporary local central as before. Slower, because links load.
+- Next: reopen Revit, reload pyRevit, run Step 2 on the same record. If it crashes again,
+  send the newest journal; if it stops at "couldn't save a local copy of the source", send
+  the exact text.
+
+### 2026-12-07: Translation Copy, step 2 can't detach cloud models
+- Result: Step 1 in the I model listed all 8 models (I, A, E, F, M, P, S, T); the link fix worked.
+  Step 2 (target folder "Korean"): every model failed before anything was created with
+  "Detach option is not valid for cloud model. Parameter name: Open Options". Nothing was made
+  in Forma; the record still has every model without a copy, so it can be rerun.
+- Cause: the Revit API won't open a cloud model detached. (Model Audit's opener falls back
+  to a normal open for the same reason.)
+- Change (unverified): each source opens normally (worksets closed), is saved as a temporary
+  local central in %TEMP%, and is closed without saving or syncing. That file then goes through
+  the Deploy path that is known to work (open detached, `SaveAsCloudModel`, sync). Step 1's
+  "read their links" opens the same way, with worksets open.
+- Next: reload pyRevit, run Step 2 again on the same record. Check that the originals have no
+  new version in Forma (nothing synced), and that the copies appear in Korean. If it fails at
+  "couldn't save a local copy of the source", send the exact text.
+
+### 2026-12-07: Translation Copy, step 1 found no links
+- Result: Cobie_Testing, step 1 in `PN123456_Cobie-testing_2025_I`: 0 links; every link
+  (A, E, F, M, P, S, T) failed with "elemId does not represent an external file reference.
+  Parameter name: elemId".
+- Cause: links added from Autodesk Docs have no external file reference, so
+  `ExternalFileUtils.GetExternalFileReference` throws (Links and Coordinates already works
+  around this, D85).
+- Change (unverified): a cloud link is now identified by, in order: its file reference, the
+  document of a loaded instance, its external resource reference (key names guessed: any GUID
+  values under keys mentioning model and project), then its name matched to a model found
+  elsewhere in the set. Unread models are opened with worksets open so their links load.
+  Relink in step 2 uses the same lookup. 22 unit tests.
+- Next: run step 1 again in the I model. Expect A, E, F, M, P, S, T listed with a link count.
+  If a link shows "couldn't be identified", note whether it's loaded in the I model.
+  In step 2, check that `LoadFrom` with a cloud path works on a link that was added from
+  Autodesk Docs (exact error text if not).
+
+### 2026-12-07: Translation Copy, new button (D90)
+- Change (unverified): Step 1 reads the open cloud model's links and the links inside every
+  link document already loaded, optionally opens unread ones detached to follow their links, and
+  saves a record in Downloads. Step 2 opens each source detached from the cloud,
+  `SaveAsCloudModel` into the pasted folder with the same name, syncs, then repoints each copy's
+  top-level links to the copies with `LoadFrom` and re-unloads links that were unloaded.
+  19 unit tests pass (Linux). Nothing below has run in Revit.
+- Next, in SANDBOX with an empty target folder:
+  - Step 1 in the G model with links loaded: every model listed; an overlay link's own links
+    show "not read" until you say Yes; after Yes, models linked only inside it appear.
+  - Step 2 with the G model closed: does the button run with no model open, or does it need a
+    blank project? Note which.
+  - Copies appear in the new folder with the same names (check `CLOUD_NAME_WITH_EXTENSION`),
+    workshared, nobody owns worksets afterwards.
+  - Open the copied G: every link points at the copies (Manage Links shows the new folder),
+    placement unchanged, view overrides on links unchanged, an unloaded link is still unloaded,
+    a nested link inside a copied ARCH shows the copied model.
+  - Export one sheet from the original G and the copied G; they should line up.
+  - Run Step 2 again on the same record: "already done", nothing copied twice.
+  - Step 2 with the original G still open: stops with "Close these models first".
+
+### 2026-12-07: Titleblocks shows which sheets changed
+- Change (unverified in Revit): sheets already on the standard now read *updated with family*
+  when the family was updated in place (Check only: *would be updated with family*); moved
+  sheets read *moved* / *would be moved*. Window adds "Sheets changed" (per model: updated
+  with the family, moved to it) and a list of moved sheets to check by eye. `tbplan.
+  mark_family_update`, `changed_by_model`, `is_moved`; 4 new tests (21).
+- Next: Check only on Cobie_Testing: counts match the CSV filtered on Action; a model where the
+  family is added fresh shows 0 updated.
+
+### 2026-12-07: Linked-models picker dropped an unloaded cloud link (model M)
+- Result: Titleblocks run from model A with "linked models": 7 of 8 models; M listed as
+  "couldn't read the link (Exception: elemId does not represent an external file reference)".
+  M is linked directly in A but was **unloaded**. Titleblock results otherwise as expected.
+  This run was before the wording change (log still said "loaded or updated").
+- Cause: a link to a cloud model is an external *resource* reference, not a file reference.
+  Loaded links were read from their open document; unloaded ones went to
+  `ExternalFileUtils.GetExternalFileReference`, which throws for cloud links.
+- Fix (unverified): `opener._target_from_reference` checks `IsExternalFileReference`; if not,
+  `_target_from_resource` reads `RevitLinkType.GetExternalResourceReferences()` and takes the
+  project/model GUIDs (and region) from `GetReferenceInformation()` by key name. If it can't, the
+  skip reason lists the keys it saw. Shared with Model Audit's linked-models option.
+  (A first guess, nested links, was wrong and was taken out.)
+- Next: with M unloaded in A, run Titleblocks Check only from linked models: M in the list
+  and opens. If skipped, copy the "keys: ..." text here so the key names can be fixed.
+
+### 2026-12-07: Titleblocks button, type map run on model A + wording
+- Result: type map worked on model A (`22X34 Proposal TBLK : MBI` mapped). The second
+  titleblock on A0.0 - COVER turned out to be a text-only titleblock someone made; left as is.
+- Feedback: the windows didn't say the standard family gets loaded/updated first; it went
+  straight to "replace titleblocks". Reworded (unverified): models question "Load or update
+  <family> in which models?"; checklist "<family> is loaded or updated in every model. Also move
+  sheets from these families to it"; confirm lists the steps (1 load/update, 2 move sheets,
+  3 delete); button "Update the models". Log/report say "updated (was already in the model)" or
+  "added (wasn't in the model)"; actions now read "already standard" / "moved".
+- Next: run Check only once and read the windows and log for wording.
+
+### 2026-12-07: Titleblocks button, first run on Cobie_Testing (8 models) + type map
+- Result: standard `ANSI D_USACE` (types `Border`, `Cover`), scan, 7 families ticked, update,
+  delete unused on. All 8 models: family loaded, synced, no errors. **Confirmed working:**
+  reload with `IFamilyLoadOptions`, `ChangeTypeId` across families (F: 1 swap), deleting unused
+  families (F, S, T), checked-in sync. Sheets with no titleblock and other families reported.
+- Problem: model A, 14 sheets on `22X34 Proposal TBLK : MBI` were *no matching type*: the
+  standard's types are named by role (`Border`, `Cover`), not size, so nothing matched by name.
+  The family stayed in A (correct: still in use).
+- Also seen: every model reports "loaded or updated" and syncs even with no swaps (E, M, P),
+  because the reload always overwrites. Left as is for now.
+- Fix (unverified): after ticking families, types with no same-name match are listed with
+  their sheet counts; send them all to one standard type, one by one, or leave them.
+  `tbplan.unmatched` / `type_map`, 3 new tests (17).
+- Next: run again on model A, map `22X34 Proposal TBLK : MBI` -> `Border` one by one, then
+  check A0.0 - COVER (it has two titleblocks: the Proposal one and `Project Name_Cover Sheet`)
+  and that sheet values (number, name, drawn by) survived on the swapped sheets.
+
+### 2026-12-07: Titleblocks button (D89)
+- Change (unverified): new Model Setup > Families > **Titleblocks** button (`tbplan` pure, 14 unit
+  tests; `titleblocks`, `tbrunner` Revit API). Not yet run in Revit. Things only Revit can confirm:
+  - `IFamilyLoadOptions` subclass: out params set via `.Value` (IronPython) or returned as a
+    tuple (pythonnet). If loading errors or never overwrites, note the engine and error text.
+  - `doc.LoadFamily(path, opts)` vs `(path, opts, None)` fallback.
+  - `Category.BuiltInCategory` check in `rfa_info` (falls back to id -2000280).
+  - What survives `ChangeTypeId` to a *different* family: sheet values should stay (they live
+    on the sheet); titleblock instance parameters (revision rows, key plan checkboxes) may not.
+- Next, on COPIES of two models with sheets:
+  - Model A: firm titleblock under its own name on most sheets, `Name 2` on a few, a PBK
+    titleblock on one. Model B: `Name1` on some sheets, one sheet with no titleblock.
+  - Scan, tick `Name 2`, `Name1` (pre-ticked), leave PBK unticked. Check only: every sheet in
+    the CSV; PBK row says *not picked*; empty sheet says *no titleblock*. Nothing changed.
+  - Run for real: copies swapped to the matching type; PBK untouched; sheet numbers, names,
+    drawn by, revisions still right on swapped sheets. Undo after the run is one step.
+  - Edit a type parameter in the model's copy of the standard, run with "Keep the model's
+    values": it stays. Run with "Use the .rfa's values": it's reset.
+  - Delete unused on: `Name 2` and `Name1` gone from the Project Browser; PBK still there.
+  - Workshared: someone else owns a sheet's titleblock: that row is *checked out* with their
+    name, the rest swap and sync.
+  - A type with no match (e.g. `36x48`, standard has only `24x36`, `30x42`): *no matching type*.
 
 ### 2026-12-04: Links and Coordinates pins links in the open model (D87)
 - Change (unverified): after reading the open model, unpinned link copies are listed and
@@ -71,6 +513,19 @@ what was run, what happened, the exact error text, and what to try next.
 - Next: none.
 
 ## Open checks (Forma Deploy): unverified until tested in Revit
+- [x] Deploy to Folder (D94): button loads; New and Resume both start
+  *2026-12-08*
+- [ ] Deploy to Folder: SANDBOX into an empty file-server folder; preview shows `<folder>\<new name>.rvt` per model
+  *Seen 2026-12-08: preview correct, but into a C: test folder, not the file server.*
+- [ ] Deploy to Folder: each new file is a central (File > Save shows it's the central; Revit offers "create new local" when opened normally)
+- [ ] Deploy to Folder: source models and their folder are unchanged afterwards
+- [ ] Deploy to Folder: same-building links present, Overlay, pinned, relative path, on the preferred `Link_` worksets; no worksets left owned
+  *Seen 2026-12-08: all 5 centrals saved with 4 same-building links each after Resume; type, pin, relative path and ownership not checked by eye yet.*
+- [ ] Deploy to Folder: open a central from a second PC; links resolve
+- [ ] Deploy to Folder: a target file that already exists blocks the run (nothing overwritten)
+- [ ] Deploy to Folder: a non-workshared source comes out workshared (Shared Levels and Grids + discipline workset)
+- [x] Deploy to Folder: stop part way (or one model fails), then Resume: saved centrals aren't saved again; links are added
+  *2026-12-08 (three models failed linking, Resume finished them)*
 - [x] Cloud name: `.rvt` added or not (`CLOUD_NAME_WITH_EXTENSION`)
 - [x] Deploy: asks for project name first; writes unique timestamped job/log files to Downloads;
       the source folder no longer blocks future runs; job pickers open in Downloads; Resume Job
@@ -84,30 +539,38 @@ what was run, what happened, the exact error text, and what to try next.
       remain unchanged
 - [ ] Deploy: same-building links are rebuilt as Overlay on preferred `Link_...` worksets
       (created if missing); placement is honored and Resume Job doesn't duplicate additions
+      *Seen 2026-12-03 (Cobie_Testing, 8 models, Revit 2025): all linked, `Link_*` worksets created.
+      Overlay, placement and Resume duplicates not recorded.*
 - [ ] Deploy: cloud copies retain only needed Link-prefixed worksets; empty unused legacy names
       (including hyphenated names) are removed; source files keep theirs; combined MP links use
       `Link_Mechanical`; populated Link worksets and unrelated worksets are retained
 - [ ] Deploy: cross-building, unticked, missing, and outside-job links are absent from cloud copies
 - [ ] Deploy: older-version workshared model uploads with user worksets closed; no closed-workset
       errors, worksets are preserved, and ownership is relinquished after sync
+      *2026-12-03: new `Link_*` worksets stayed owned after sync; fix in, not yet retested.*
 - [ ] Resume Job after a stopped run doesn't re-upload
 - [ ] Multi-building: models go to the right building folder; only same-building links are added
 - [ ] One-letter names: `..._2024_A` models are read; "One letter" gives `..._2025_A` cloud names
-- [ ] SITE: Deploy recognizes `..._2025_SITE`; Create Models makes SITE and preferred link worksets; SITE stays full in one-letter naming
-- [ ] General: Deploy recognizes `..._2025_GEN` and `..._2025_G`; Create Models and Deploy use
+- [ ] SITE: Deploy recognizes `..._2025_SITE`; SITE stays full in one-letter naming
+      *2026-12-08: Create Models part dropped (D95).*
+- [ ] General: Deploy recognizes `..._2025_GEN` and `..._2025_G`; Deploy uses
       `Link_General` for GEN links and don't create `LINK_GEN`
 - [ ] Fire Protection: Deploy reads both `..._2025_FP` and `..._2025_F` as FIRE
-- [ ] MP template: choose combined `_MP` or separate `_MECH` and `_PLUM` outputs; combined overlaps with separate MECH/PLUM are blocked
-- [ ] ET template: choose combined `_ET` or separate `_ELECT` and `_TELE` outputs; combined overlaps with separate ELECT/TELE are blocked
+- [ ] ~~MP template: choose combined `_MP` or separate `_MECH` and `_PLUM` outputs; combined overlaps with separate MECH/PLUM are blocked~~
+      *2026-12-08: dropped, Create Models retired (D95).*
+- [ ] ~~ET template: choose combined `_ET` or separate `_ELECT` and `_TELE` outputs; combined overlaps with separate ELECT/TELE are blocked~~
+      *2026-12-08: dropped, Create Models retired (D95).*
 - [ ] Deploy: MP prompt offers combined, MECH only, PLUM only, or separate MECH + PLUM; ET prompt offers combined or separate ELECT + TELE
 - [ ] Deploy: non-standard source files ending `-YEAR-A`, `-YEAR-MP`, `-YEAR-G`, or `-YEAR-ET` are accepted
-- [ ] Deploy / Create Models: literal project number `######` and project names with spaces produce correctly named local/cloud models
+- [ ] Deploy: literal project number `######` and project names with spaces produce correctly named local/cloud models
 - [ ] Multi-building: one model ticked for two buildings uploads twice; each copy links its own building
 - [ ] pyRevit `TemplateListItem` pre-ticking works in the building picker
 - [ ] Deploy model picker: unticked models aren't uploaded; links to them are removed from cloud copies
-- [ ] Create Models: template → workshared central with the right worksets (default workset = discipline); no worksets remain checked out after creation
-- [ ] Create Models: enabling worksharing after the first save, then saving as central, works
-- [ ] Create Models / Link Models: preferred link worksets are created except the host's discipline, and links use the matching preferred workset
+- [ ] ~~Create Models: template → workshared central with the right worksets (default workset = discipline); no worksets remain checked out after creation~~
+      *2026-12-08: dropped, Create Models retired (D95).*
+- [ ] ~~Create Models: enabling worksharing after the first save, then saving as central, works~~
+      *2026-12-08: dropped, Create Models retired (D95).*
+- [ ] Link Models: preferred link worksets are created except the host's discipline, and links use the matching preferred workset
 - [ ] Button icons show on the light and dark ribbon (`icon.png` / `icon.dark.png`)
 - [ ] After reloading pyRevit, all 12 buttons show their descriptions when hovered
 - [ ] Link Models (cloud): links are added as Overlay and placed origin-to-origin; sync works
@@ -153,18 +616,34 @@ what was run, what happened, the exact error text, and what to try next.
       the differences listed are real (compare two templates by hand); identical templates show no differences
 - [ ] View Templates: Copy brings the template and its filters; a same-name filter in the model is kept and listed
       under Filters to check; no "Name 1" duplicates appear
+      *Seen 2026-12-03 (Revit 2025): elevation and schedule templates copied into all 8 SANDBOX models.
+      Filters and duplicates not recorded.*
 - [ ] View Templates: Replace switches every view (and view type default) to the new template, deletes the old
       one, and the name stays the same; a view checked out by someone else makes only that template fail
 - [ ] View Templates: the duplicate-names handler works in IronPython (and pythonnet, if CPython is used)
 - [ ] View Templates: cloud/workshared models sync and relinquish; other-version models are skipped
 - [ ] Linked Model Worksets: creates the preferred nine named worksets except the host discipline; moves all recognized link instances except same-discipline links; host ending `_G` is recognized as GEN with or without a year; unknown host name offers discipline selection; `STRUC` maps to Structural; unrecognized links stay put; created worksets and moved links sync/save, ownership is relinquished, and the active model remains open
 - [ ] The Model Setup tab and button load (IronPython); the icon shows on the light and dark ribbon
+- [ ] COBie Data: button loads on the Parameters panel (IronPython); the crosswalk CSV reads (UTF-8 with BOM) and
+      the approved-code count and problems show in the output
+- [ ] COBie Data: Check only on one ARCH model reports rooms with a SEPS code in `Room Code`; nothing is saved;
+      both CSVs land in Downloads and open in Excel
+- [ ] COBie Data: Check only on one MECH model reads JSN from the instance or else the type; one type edit per type;
+      a type with two JSNs is listed as a conflict
+- [ ] COBie Data: Write sets only text parameters; a different existing value is kept (Keep) or replaced (Replace);
+      an element checked out by another user is skipped and listed; the model syncs and relinquishes
+- [ ] COBie Data: `ElementId` from text works on Revit 2023 (int) and 2024+ (Int64)
+- [ ] COBie Data room lookup (with `COBIE_ROOM_LOOKUP = True` on a test copy): the MEP model's arch link loads when the
+      runner opens it (all worksets open); room boundaries come back from the link; equipment inside rooms matches
+      `inside`; ceiling-hosted and wall-mounted families match `extended` (listed to check); a device in a wall
+      centre between two rooms is listed as between two rooms; note which extension distances were needed
 - [ ] Parameter Groups: lists bound shared parameters from the active model without a setup file; Check only reports current and destination groups; Move changes only selected groups, retaining categories, instance/type, and values, then saves/syncs and relinquishes
 - [ ] Standards Audit still works after its model picking moved to `modelaudit/picker.py`
 - [ ] The shared parameter file lists every parameter (Revit's UTF-16 file); Revit's own shared parameter file setting is put back afterwards
 - [ ] Category list: the usual categories are there; annotation ones are marked
 - [ ] Group list: names read right; "Other" works; the parameter lands in the chosen group
-- [ ] Open model: new parameters are added with the right categories and instance/type; changes are synced/saved and relinquished (other pending document changes are included)
+- [x] Open model: new parameters are added with the right categories and instance/type; changes are synced/saved and relinquished (other pending document changes are included)
+      *2026-11-16: 14 parameters added to Project1; after the save fix, run confirmed working.*
 - [ ] New Yes/No parameters: all selected-category instances or types are explicitly set to No; existing parameters and values remain unchanged
 - [ ] Parameter already there (same GUID) with fewer categories: missing ones added, existing kept, group unchanged
 - [ ] Same name, different GUID / project parameter: skipped and reported, model untouched
@@ -349,11 +828,21 @@ what was run, what happened, the exact error text, and what to try next.
 - [ ] Cancel on the progress bar stops after the current model
 - [ ] Forma folder link (needs the APS app): lists cloud models, subfolders option works
 - [ ] Batch Export: button loads on the new Export panel; settings save and load
+      Seen 2026-12-09: button loads and runs; save/load not tried yet
 - [ ] Batch Export: PDF per sheet from a model that's NOT the active document (background export) is named by
       the pattern; combined PDF works; paper size follows the sheet
+      Seen 2026-12-09: combined PDF from models that weren't open, page counts right, paper size
+      follows the sheet; one PDF per sheet not tried yet
+- [ ] Batch Export: PDF export setup (2026-12-09): the picker lists the open model's setups from Revit's
+      Export PDF dialog; a named setup's paper/quality/colour show in the PDF; file names still follow
+      the pattern; a model without that setup is listed as failed for PDF only
 - [ ] Batch Export: DWG with a named export setup and with the default; one file per sheet, views merged
+      Seen 2026-12-09: default setup, one file per sheet, no view files (merged); named setup not tried
 - [ ] Batch Export: IFC (inside a rolled-back transaction) and NWC (exporter installed) from a detached model
+      Seen 2026-12-09: IFC from models that weren't open, and from the open one; NWC without the
+      exporter is reported; NWC with it not tried
 - [ ] Batch Export: a model without the sheet set is reported, the rest carry on; cloud models from a job file work
+      Seen 2026-12-09: a failed format (NWC) is reported and the rest carry on; missing set not tried
 - [ ] Batch Export overnight (D83): Schedule it makes the job folder and the task (schtasks imports task.xml,
       UTF-16); Task Scheduler shows it under your login, "Run only when user is logged on", wake to run
 - [ ] Batch Export overnight: pyrevit.exe is found (else the .bat uses `pyrevit` from PATH)

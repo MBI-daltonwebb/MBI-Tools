@@ -67,6 +67,7 @@ outside links, and links to them stay as they are.
 workshared central `.rvt` from each team template (teams pre-fill templates with families).
 Worksets: Shared Levels and Grids, the discipline code as the default workset, and LINK_<DISC>
 for every other discipline; links go on their LINK_ workset (Link Models too). Replaced by D44.
+Create Models retired by D95.
 
 **D22 · 2026-11-11 · Plumbing code is PLUM (was PLUMB).** Replaces D17's PLUMB. Changed at work in
 `config.py`; old `PLUMB` and `PLUMBING` names still read as PLUM.
@@ -128,6 +129,53 @@ one, uploads it, then adds the missing same-building links both ways. Still a ha
 whole run: a source in a **newer** Revit (a cloud model can't be made from a newer file), two models
 for one discipline in a building, overlapping models, and folders in different Forma projects
 (the tool can't tell which is right, and PLAN says never guess). Not built yet.
+
+**D90 · 2026-12-07 · Translation Copy: copy a model set into a new Forma folder for a translated
+drawing set, names unchanged.** New button on the Forma Deploy tab, separate from Deploy (no
+renaming, no job file, no link rebuilding). Language translation needs its own copies of the
+models. **Step 1** runs in the open host model (usually the G sheets model) with its links loaded:
+it reads the host's cloud links, then the links inside every link document Revit already has
+loaded. Models whose own links aren't known (overlay or unloaded links) are read in step 2: it
+opens every source anyway and adds any model linked inside it to the copy list, so links
+inside links are followed to any depth without extra opens (2026-12-08: an extra open in
+step 1 crashed Revit) (Dalton: models linked into the other models must come too, so exports align with the
+originals). Links added from Autodesk Docs have no file path, so a link is identified by its
+loaded model, its resource reference, or its name matched within the set. Preview lists every model, what links it, and flags: links not read, local (non-cloud)
+links left on the original, models from another ACC project, two models with one name (blocks).
+Any model can be unticked; links to it stay on the original. The DDL pastes the new folder's
+address (D2/D25 stand: the folder is made by hand). A record `.json` goes to Downloads. **Step 2**
+runs with all of those models closed: the Revit API won't detach a cloud model, so each source
+is opened normally, saved as a temporary local central and closed without saving or syncing
+(the original isn't changed); that file is opened detached and saved with `SaveAsCloudModel`
+into the folder, same name, kept workshared and synced (D9 checks), as Deploy does. Then each
+copy's top-level links are repointed from the originals to the copies with `LoadFrom` (D8), so
+placement, visibility overrides and attach/overlay stay the same; links unloaded in the ORIGINAL are
+unloaded again; all others end up loaded. Nested links follow their parent. Step 2 can be run again: a model is never copied
+twice, and finished copies are skipped. CAD, IFC and other non-Revit links still point at the
+originals.
+
+**D91 · 2026-12-08 · Translation Copy: the copy set is the host model's set; other links are
+unloaded and reported.** Replaces D90's "links inside links are followed to any depth". The
+set is the open host model (usually G), every model it links, and every model loaded under it
+(links attached inside its links, which show on its sheets). Models linked only inside other
+models of the set (e.g. BLDG-H-JFT-A, linked in a TMM model but not in G) aren't copied: step
+1 lists them, and step 2 **unloads** every link to them in the copies. Step 2 writes a link
+report CSV next to the record (`..._links_report.csv`): copy, link, outcome (unloaded: not in
+the copy set / still the original: left out or local / not identified / unloaded as in the
+original / relink failed), whether it was loaded in the original, and what to do; and an HTML
+version (`..._links_report.html`) that opens in the browser when step 2 finishes, with links
+to reload highlighted at the top, so the team doesn't miss it. The team
+reviews the report and reloads what the final exports need (Dalton: the final export has to
+look like the previous one, links included). Why: following links of links opened extra
+models, and those opens crashed Revit (2026-12-08); a fixed set plus a report is predictable
+and nothing is copied silently. Step 1 never opens a model.
+
+**D98 · 2026-12-09 · Translation Copy: models left out in step 1 can be copied later.** Adds
+to D90/D91. Some models are ready before others. A model unticked in step 1 stays in the
+record as *left out*; links to it stay on the original. Step 2 on the same record lists
+left-out models (none ticked); ticked ones are copied, and every finished copy that links one
+of them goes back through the link pass, so the link moves from the original to the new copy.
+One record per host model and target folder, so the batches end up linked to each other.
 
 ## Model Audit
 
@@ -291,6 +339,50 @@ HTML report and the pyRevit window: Pinned / Not pinned (why) / Not changed (why
 this run show "Yes (this run)" in `links.csv` and no longer get a Not pinned finding. Why: Dalton
 asked for it to pin and report. Pinning across a folder of models would need the Model Setup
 open-change-sync pattern (D33); not done.
+
+**D92 · 2026-12-07 · Upgrade QA Compare: one audit pass per model set, then compare any two runs.**
+Checks that a Revit upgrade changed nothing it shouldn't. Two steps, like Standards Audit and Build
+Dashboard (D28-D30): **Audit** opens the picked models (same picker, detached, never saved) and in
+one pass writes everything below to an `UpgradeQA_<date>_<time>` run folder; **Compare** picks any
+two runs and pairs models by name with the Revit year ignored. One run collects it all (Dalton:
+"a single run effort"); no separate Links and Coordinates or Warnings run is needed.
+- **All worksets open** (unlike D29): elements on closed worksets don't load and would read as missing.
+- **Instances matched by `UniqueId`** (kept through an upgrade), not by name: missing, new, changed.
+- **Family instances**, model categories only (loadable and in-place): category, family, type,
+  location point or curve ends, rotation, level, host, flipped/mirrored. Summary by category and type.
+- **Element counts** for every model category, system families included (walls, floors, pipes...).
+- **Dimensions**: type, view, value, text override, reference count, position.
+- **Tags** and **text notes**: type, view, tagged element (tags), displayed text, head/position,
+  leader, text width.
+- **Sheets and viewports**: sheet number and name, views placed, viewport position on the sheet.
+- **Schedules**: row count and every cell value.
+- **Rooms and areas**: area, perimeter, volume.
+- **Links and shared coordinates**: the Links and Coordinates record per model (D77, D85), compared:
+  link status, path, attachment, placement; origin, true north, project base and survey points.
+  The usual Links and Coordinates findings are also run on the later run.
+- **Warnings**: counts by type (D79); new types flagged.
+- **Tolerance**: 0.001 ft (about 1/64") for positions, lengths and dimension values; 0.001° for
+  rotation and true north. Not zero: Revit stores floating-point values, so zero flags rounding noise.
+  (Links and Coordinates keeps 0.01 ft; there a small offset is normal, here nothing should move.)
+- **Levels**: *Problem* for missing elements, anything moved, changed dimension values, schedule
+  cells, viewports, links or coordinates. *Check* for room/area value changes (Revit's room
+  calculation changed to be more accurate, so differences are expected; before, after and the
+  difference are listed), new elements, and new warning types.
+- **Output**: summary by model/category/type, a CSV of differences only (a model can hold 100k+
+  annotations), and an HTML report with Model/Category/Level filters, following D79/D84.
+- Skipped: parameter values on every instance (schedules cover what people see) and Dynamo graphs
+  (outside Revit).
+- Built 2026-12-08 as the **Upgrade QA** button (Model Audit tab, Standards panel; placement
+  waits on the tab layout): `upgradeqa`, `upgradereport` (pure), `upgradecollect`,
+  `upgraderunner`. Records are JSON, one per model, written as each model is read. The compare
+  needs no Revit model open. Each section is read on its own; one that fails is a *Problem*
+  (`Not read`) and the rest still count. Unverified in Revit.
+- Numbered D89 when written; renumbered D92 on 2026-12-08 because the Titleblocks entry also took
+  D89 (neither was committed yet).
+- 2026-12-09: rolled out to teams for feedback after three test rounds in Revit. Known limit:
+  every linked model must be loaded in both runs; a tag or dimension on an element in a link that
+  wasn't loaded the same way is Check (with the link named), not Problem, and the run gets a
+  `Links loaded differently` note. Viewports compare the view-to-sheet origin, not the outline.
 
 ## Model Setup
 
@@ -570,6 +662,16 @@ Data Tool are not used: Model Setup's Shared Parameters and SP File Editor butto
 the crosswalk covers classification. Why: one codebase that already opens linked models, writes only
 what differs and syncs (D33, D35); the DDL owns COBie data, so writing into linked models is expected.
 
+**D96 · 2026-12-09 · COBie: standard COBie in the models, VA COBie made at export; where VA spaces
+come from.** Models follow the COBie Extension out of the box (`COBie.Space.Category`,
+`COBie.Type.Category`, ...); only VA fields COBie hasn't got are added as parameters. The VA deliverable
+is made at export by crosswalking the standard export and combining the VA parameters (so OmniClass 13
+stays in Space.Category and the conversion fills `VA_OMNI_13`). The 2023 Extension setup's custom
+mappings (`OmniClass`, `Omniclass - Type`) are not adopted. VA spaces: Rooms for room spaces; wall and
+roof area schedules for Exterior/Interior Wall Space and Roof; Revit Areas, drawn and named, for Exterior
+Parking and Pedestrian Travel. Which rooms families connect to (linked Rooms, Spaces or copies) is still
+open (COBie/PLAN.md).
+
 ## Repo and workflow
 
 **D14 · 2026-11-10 · Private GitHub repo `daltonwebb89/firm-scripts` as the collaboration space.**
@@ -582,3 +684,79 @@ TESTING.md), kept short. Why: the work CLI is billed by tokens and has no home-s
 The APS folder listing supplies cloud IDs without needing a Forma Deploy job file. The user can
 include subfolders; existing links are discovered and skipped as each model opens, so the preview
 shows potential links. A standalone log goes to Downloads. Job-file and local-folder sources remain.
+
+## Titleblocks
+
+**D89 · 2026-12-07 · Titleblocks button: reload the standard .rfa, swap picked families' titleblocks
+to it.** On Model Setup's Families panel. The standard family's name is its file name. In each model
+the .rfa is loaded with options that always reload (an older same-name copy updates in place); the
+user picks whether the .rfa's or the model's type parameter values win. Titleblocks of families the
+user ticks move to the standard type with the same name (then the same name without a copy number,
+then the only type); no match is reported, never guessed. The list of families comes from a
+read-only scan of the picked models (complete; only what's ticked is swapped) or from the open model
+(numbered copies like `Name 2` found in other models are swapped too, unless unticked). Other
+families' titleblocks and sheets with no titleblock are reported, not changed. Replaced families
+are deleted only if asked and nothing uses them. One transaction per model; saving and syncing as
+D35. Why: people edit the firm titleblock and Revit saves it as `Name1`, `Name 2`...; an explicit
+pick avoids swapping a consultant's or client's titleblock by mistake.
+Amended 2026-12-07 (first run): when the standard's types are named by role (`Border`, `Cover`),
+the user maps each unmatched old type to a standard type before the run; the map comes before
+the name match.
+
+**D93 · 2026-12-08 · File-server (FEN) projects use Create Models; Deploy stays Forma-only.**
+Some FEN work is file-folder based and needs local central models. Create Models already makes
+workshared centrals from the team templates, saves them to any folder (pick the project folder on
+the file server) and links them with relative paths; for these projects, stop there and don't run
+Deploy. Deploy Models, Resume Job and the job file are not changed. Why: the deploy runner assumes a
+cloud model at every step after upload (cloud paths, cloud sync, resume state), so a "save to
+folder" branch would touch every phase of a tool that already works at the office. If FEN
+also needs existing models renamed into centrals on the file server, that is a separate button
+reusing `naming`, `manifest` and `linker`, not a Deploy mode. Replaced by D94 and D95.
+
+**D94 · 2026-12-08 · Deploy to Folder: file-server centrals from existing models, its own button.**
+Amends D93. File-server projects need the same process as Deploy Models, from the same source
+folder of local models. Deploy to Folder repeats Deploy's steps (pick, outside links, ET/MP split,
+names, buildings), then saves each model as a new workshared local central in a picked folder per
+building (`<folder>\<new name>.rvt`), instead of `SaveAsCloudModel`. Same preparation as Deploy:
+temporary copy with links unloaded, detached with worksets closed, existing links removed. A source
+that isn't workshared gets Shared Levels and Grids + its discipline as the default workset (as
+Create Models). Then same-building links: Overlay, pinned, relative paths, preferred `Link_`
+worksets; each central is saved and ownership relinquished. Existing files are never overwritten;
+a C: drive target is warned, paths over 250 characters blocked. Job and log files go to Downloads
+named `..._folder_deploy_...`; the job has `"target": "folder"` and is resumed from the same button
+(Resume), not from Resume Job. Code: `folderplan` (pure, tested), `folderdeploy`, `folderrunner`;
+reuses `manifest`, `naming`, `linkplan`, `linker` and `deploy`'s copy/remove-links helpers.
+Deploy Models, Resume Job and runner are unchanged; the only shared edit is an optional `tool`
+argument on `log.deployment_paths` (default unchanged). The UI steps 1 to 3 are copied from Deploy
+Models; moving them into a shared module is for the catalog review. Not named after a market:
+any file-based project uses it.
+
+**D95 · 2026-12-08 · Create Models retired: new projects start from seed `.rvt` models.**
+Replaces D21's template step and D93. The firm is moving off Revit project templates (`.rte`) as
+the starting point; teams keep seed `.rvt` models instead. Create Models only read `.rte` files, and
+everything else it did is covered: Deploy Models (seed models → Forma) and Deploy to Folder (seed
+models → file-server centrals) rename, split ET/MP, add Shared Levels and Grids + the discipline
+workset to a model that isn't workshared, and link within each building. Seed models are kept
+current with Upgrade Files, which already upgrades `.rvt` (and `.rte`, `.rfa`, `.rft`). Removed: the
+Create Models button, `creator.create_central`, `linkplan.plan_templates` and its tests. Kept:
+`creator.ensure_worksets` (used by `linker`), `naming.discipline_in`, `linkplan.link_workset`.
+Its open checks in TESTING.md were never run and are dropped.
+Seed models are already named in the firm format (`PN######_..._YEAR_DISC`), so Deploy reads
+their disciplines; until D86 is built, a misnamed one stops the whole run instead of being flagged.
+
+## Ribbon layout
+
+**D97 · 2026-12-09 · Test period: one tab, three panels (Mockup A); after testing, three
+drop-downs inside MBI Tools (Mockup B).** The tools go to testers before any of them join the
+firm's internal MBI Tools extension, and no "MBI" naming is used for them. During testing every
+button stays visible on one tab, so people find the tools and learn the icons: panels Deploy,
+Setup, Review; the most-used tool in each panel is a large button (Deploy Models, Shared
+Parameters, Standards Audit), the rest stacked three high with short labels and the full name in
+the tooltip. Icons: Tabler outline icons (MIT), colored by panel (Deploy blue, Setup green, Review
+violet), with dark-theme versions. When the tools move into MBI Tools, each panel becomes one
+drop-down (Deploy, Setup, Review) in a single panel. Button placement for both: `mockups/ribbon`
+(built by `mockups/build_mock.py`). Replaces the provisional placements in D63 and D82.
+Why: visible buttons get tried and give feedback; drop-downs take the least room in an
+existing tab once the tools are settled.
+Amended 2026-12-09 (Dalton): the first panel is named **Deploy**, not Forma, because it also holds
+Deploy to Folder (file server, D94). Panels: Deploy, Setup, Review.

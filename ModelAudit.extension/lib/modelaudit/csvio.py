@@ -45,10 +45,11 @@ def write_csv(path, headers, rows):
     folder = os.path.dirname(path)
     if folder and not os.path.exists(folder):
         os.makedirs(folder)
+    lines = [u",".join(escape(h) for h in headers)]
+    lines.extend(u",".join(escape(v) for v in row) for row in rows)
+    # One write: IronPython's utf-8-sig adds a BOM on every write() call.
     with io.open(path, "w", encoding="utf-8-sig", newline="") as f:
-        f.write(u",".join(escape(h) for h in headers) + u"\r\n")
-        for row in rows:
-            f.write(u",".join(escape(v) for v in row) + u"\r\n")
+        f.write(u"".join(l + u"\r\n" for l in lines))
 
 
 def parse(text):
@@ -90,7 +91,8 @@ def parse(text):
 def read_dicts(path):
     """CSV file -> list of {header: value}. Missing cells come back as ''."""
     with io.open(path, "r", encoding="utf-8-sig") as f:
-        rows = parse(f.read())
+        # Files from before 2026-12-09 have a BOM at the start of every row (IronPython).
+        rows = parse(f.read().replace(u"\ufeff", u""))
     if not rows:
         return []
     headers = rows[0]

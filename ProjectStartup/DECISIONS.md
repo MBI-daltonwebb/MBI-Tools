@@ -40,7 +40,7 @@ does exactly that, and returns `result.json`. Why: the logic stays unit-testable
 set of naming rules for pyRevit and the cloud.
 
 **PS9 · 2026-11-10 · Test the Revit steps in desktop Revit before Design Automation.** Two stages:
-(1) The SANDBOX run of Create Models → Deploy → Link Models (cloud) is the first check, because the pyRevit tools
+(1) The SANDBOX run of Deploy → Link Models (cloud) is the first check (Create Models was dropped in root D95), because the pyRevit tools
 make the same API calls (`SaveAsCloudModel`, `EnableCloudWorksharing`, `ConvertCloudGUIDsToCloudPath`,
 `RevitLinkType.Create`). (2) The C# add-in is one core class (job JSON in, `result.json` out) with two thin
 entry points: Design Automation, and a desktop Revit button that runs with the user's own ACC sign-in.

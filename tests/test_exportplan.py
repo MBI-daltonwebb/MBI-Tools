@@ -46,6 +46,10 @@ class SettingsTests(unittest.TestCase):
         lines = ep.summary_lines(settings(formats=[ep.PDF, ep.DWG], combine_pdf=True))
         self.assertIn(u"PDF: one combined file per model", lines)
         self.assertIn(u"DWG setup: Revit's default", lines)
+        self.assertIn(u"PDF setup: Revit's default", lines)
+        lines = ep.summary_lines(settings(formats=[ep.PDF], pdf_setup=u"Firm 30x42"))
+        self.assertIn(u"PDF setup: Firm 30x42", lines)
+        self.assertNotIn(u"PDF: one combined file per model", lines)
 
 
 class NameTests(unittest.TestCase):

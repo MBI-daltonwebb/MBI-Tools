@@ -346,10 +346,10 @@ class ProjectInfoWindow(forms.WPFWindow):
             return
         rows = piplan.csv_rows(self.all_rows, [m[u"label"] for m in self.models])
         try:
+            text = u"".join(u",".join(u'"{0}"'.format(u"{0}".format(v).replace(u'"', u'""'))
+                                      for v in row) + u"\r\n" for row in rows)
             with io.open(path, "w", encoding="utf-8-sig") as f:
-                for row in rows:
-                    f.write(u",".join(u'"{0}"'.format(u"{0}".format(v).replace(u'"', u'""'))
-                                      for v in row) + u"\r\n")
+                f.write(text)  # one write: IronPython's utf-8-sig adds a BOM per write()
         except Exception as ex:
             _alert(u"Couldn't write the CSV:\n{0}".format(ex))
             return

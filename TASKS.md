@@ -6,10 +6,21 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 ## Now
 - [ ] [work] Clone the repo and add it as a pyRevit custom extension folder
 - [ ] [work] Set `HUB_ID` in `FormaDeploy.extension/lib/formadeploy/config.py`
-- [ ] [work] SANDBOX test run: work through the open checks in TESTING.md and log the results
+- [x] 2026-12-08 · SANDBOX test run: Deploy has been run and works at the office (Dalton); results weren't logged as they went
+- [ ] [work] Deploy: go through the 41 unticked Forma Deploy open checks in TESTING.md and tick the ones already seen, so the log matches reality
 
 - [ ] [work] Model Audit: pull, reload pyRevit, run Standards Audit on the Template Review folder; work through the Model Audit checks in TESTING.md
 - [ ] [work] Shared Parameters: on a copy of a model, make a setup and add it to the open model; then "Check only" on a folder; work through its TESTING.md checks
+
+- [ ] [work] Titleblocks (D89): on copies of two models, work through the 2026-12-07 checks in TESTING.md
+- [ ] [home] Titleblocks: its own icon (uses the Family Batch icon for now)
+- [x] 2026-12-08 · Deploy to Folder button (D94): `folderplan.py` (pure, 12 tests), `folderdeploy.py`, `folderrunner.py`, button on the Forma Deploy tab; HOWTO section
+- [ ] [work] Deploy to Folder: run SANDBOX into a test folder on the file server; work through its open checks in TESTING.md
+- [x] 2026-12-08 · Create Models into a file-server folder: dropped, Create Models retired (D95); Deploy to Folder covers it
+- [x] 2026-12-08 · Deploy to Folder: Resume finished the test job, 5 of 5 *linked* (transmitted-flag fix works)
+- [ ] [you] Combined ET links go on `LINK_ET` in Deploy Models and Deploy to Folder. Use Link_Electrical (like MP → Link_Mechanical)?
+- [ ] [home] Deploy to Folder: its own icon (uses the Deploy Models icon for now)
+- [ ] [home] Deploy to Folder: guide in `guides/` once it has passed a run
 
 ## Next
 - [x] 2026-11-30 · SP File Editor: `spwrite.py` — serialize back to Revit .txt (UTF-16 LE + BOM); 20 passing tests
@@ -33,7 +44,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [you] Shared Parameters: keep one firm setup `.json` next to the shared parameter file? (Where?)
 - [ ] [home] Shared Parameters: "values can vary by group instance" option, if it's needed
 - [x] 2026-12-03 · Shared Parameters into families: done by Family Batch (D81)
-- [ ] [work] Upgrade Files: try it on the templates folder in a newer Revit; work through its TESTING.md checks
+- [ ] [work] Upgrade Files: try it on the templates and seed models folders in a newer Revit; work through its TESTING.md checks
 - [ ] [home] Model Audit: fix whatever the first run turns up
 - [ ] [work] Model Audit: try "Forma folder link" once the APS app exists
 - [ ] [home] Fix whatever the SANDBOX run turns up
@@ -44,9 +55,84 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [work] D86: deploy a set with one badly named model; deploy the rest; rename it; Resume Job
 - [ ] [you] Multi-building job with a model that has no building: stop the run (current) or just warn?
 - [ ] [you] Replace the popup chain with one Deploy window? (Decide after using the popups)
-- [ ] [you] Create Models: multi-building projects (a set of models per building)?
+- [x] 2026-12-08 · Create Models multi-building: dropped, Create Models retired (D95)
 - [ ] [work] Ask IT/ACC admin about an APS app (needed for the "folder path" option)
 - [ ] [home] Design Automation for Revit: APS documents `SaveAsCloudModel` (workshared) since Revit 2022; the hands-on spike is in ProjectStartup/TASKS.md
+
+- [ ] [home] After the full collection review: CATALOG.md of reusable building blocks (picker, opener,
+  runners, csvio, HTML reports, naming, manifest, revit_utils) and recipes for new tools; generated from
+  module docstrings, with a test that fails when a lib module is missing from it
+- [ ] [you] Catalog: move cross-tool code out of the `shared.py` cross-imports into one common lib? (decide during the catalog)
+
+- [x] 2026-12-07 · Translation Copy button (D90): `translateplan.py` (pure, 19 tests),
+  `translator.py`, button on the Forma Deploy tab; HOWTO section
+- [x] 2026-12-07 · Translation Copy: first run, Cobie_Testing I set -> Korean folder, 8 copied and relinked
+- [ ] [work] Translation Copy (D91): F-16 Beddown Tandil run from TMM-G; review the link report
+- [ ] [work] Translation Copy: check the Korean I copy (links, placement, overrides, sheet export
+  vs original); a fresh run to confirm unloaded links in the original stay unloaded
+- [ ] [home] Translation Copy: its own icon (uses Relink Active's for now)
+- [ ] [home] Translation Copy: fix whatever the first run turns up
+
+## Tool guides (GUIDES.PLAN.md, proposed 2026-12-07)
+Reorganize first, then guides. Word (firm template) + OneNote, built from `guides/` in the repo.
+- [x] 2026-12-08 · Ribbon mockup: `mockups/ribbon/` (own pyRevit extension folder; buttons only show an
+  alert). Mockup A = one tab, three panels with large + stacked buttons; Mockup B = one panel, three
+  drop-downs. Tabler outline icons colored by group, light + dark. Rebuild: `mockups/build_mock.py`
+- [ ] [work] Ribbon mockup: add `mockups\ribbon` in pyRevit Custom Extension Directories, reload, compare
+  A and B and the icons at ribbon size (large and stacked 16 px)
+- [x] 2026-12-09 · Reorganization layout (Dalton, D97): Mockup A (one tab, panels Deploy / Setup /
+  Review, large + stacked buttons, Tabler icons by panel) for the test period; Mockup B (three
+  drop-downs) when the tools move into MBI Tools. Mockup rebuilt for the current 22 buttons
+  (Create Models gone per D95; Deploy to Folder, COBie Data added). Old mockup in `mockups/_to_delete/`
+- [x] 2026-12-09 · Panel name (Dalton): "Deploy", not "Forma" (it also holds Deploy to Folder); D97 amended, mockup rebuilt
+- [ ] [you] Reorganization: merge into one extension with one lib, or keep three extensions?
+- [ ] [you] Reorganization: extension folder name (no "MBI"; panels are Deploy, Setup, Review), and
+  how testers get it (repo access + pyRevit extension folder, or a shared copy)
+- [ ] [home] Reorganization: DECISIONS entry, then move buttons (`git mv`), fix imports/tests,
+  own icons for the 7 borrowed ones, HOWTO sections 1-2, remove `.claude/worktrees/` copy
+- [ ] [work] Reorganization: reload pyRevit, every button opens; log in TESTING.md
+- [ ] [home] After the reorganization: catch up TESTING.md's open checks (144 open on 2026-12-07) from
+  past test chats in this project and what Dalton confirms; one dated entry per result, ticks with it
+- [x] 2026-12-07 · Guides: firm template added (`guides/_template/KB Article or SOP_V2.docx`)
+- [ ] [you] Guides: which OneNote notebook, and who's the audience?
+- [x] 2026-12-07 · Guides framework: `guides/` (README, `_template/` guide + shot list,
+  `common/setup.md`, `common/picking-models.md`), `tools/build_guides.py` (Word + OneNote HTML,
+  `--check`, `--new`; "Where it is" read from the button folder), `tests/test_build_guides.py` (7 tests),
+  `guides/build/` git-ignored. Builds with plain Word styles until the template is added
+- [x] 2026-12-07 · Guides: Word build fills the KB template (header band name + Created/Revised,
+  its sections, headings, bullets, numbered steps, shaded-header tables, rule lines, closing line);
+  guide template reorganized into the KB sections (Summary, Overview, Content / Details, Related,
+  Definitions & Acronyms, Revision History, Lessons Learned)
+- [ ] [you] Guides: header label: "KB ARTICLE" (current default), "SOP", or something else?
+- [ ] [work] Guides: open `guides/build/Deploy Models - Guide.docx` in Word and check it looks like the
+  template (checked so far only in LibreOffice)
+- [x] 2026-12-07 · Guides: Deploy Models guide written from the code (15 steps, problems table from
+  runner/script messages); built to `guides/build/Deploy Models - Guide.docx` (6 pages)
+- [x] 2026-12-07 · Guides (Dalton): status goes in the Revision History table, no status line; popups
+  show "(Insert image here: ...)" until a screenshot is in `img/`
+- [ ] [home] HOWTO Deploy / Troubleshooting say "needs attention"; the result table actually shows
+  **failed** with "Uploaded, but ..." in the Note (runner.py). Fix HOWTO wording
+- [ ] [work] Guides: Deploy Models screenshots (names in guide.md image lines) during its TESTING.md run in Revit
+- [x] 2026-12-07 · Guides: Deploy Models on OneNote (Digital Practice WIP Notebook > TECH REVIEWS (WIP)
+  > Automation Ideas > Deploy Models): Claude in Chrome (your sign-in), guide HTML copied to the clipboard
+  and pasted; headings, lists, tables kept. Built-in browser isn't signed in to MBI
+- [x] 2026-12-07 · Guides (Dalton): OneNote paste test: the Claude Docs version
+  (claude.ai/artifact/Bj3XVi8yBi8NNGpWmySnjA) pastes into OneNote better than the built HTML; the Word
+  build is good. VS Code markdown preview pastes in gray (carries the theme's text color)
+- [x] 2026-12-07 · Guides: Deploy Models marked tested (Revit 2025, Cobie_Testing 8 models, 2026-12-03);
+  the "not yet tested" note came from reading TESTING.md's open checks instead of its run entries
+- [x] 2026-12-07 · Guides (Dalton): don't write "at work" in guides or notes (personal-account work is
+  still work); untested = "not yet tested in Revit"
+- [x] 2026-12-07 · Guides: HTML build keeps each run of steps in one list (OneNote ignores `<ol start>`);
+  screenshot notes and sub-bullets go inside the step before them
+- [x] 2026-12-07 · Guides (Dalton): OneNote = TECH REVIEWS (WIP) section in the Standards Development
+  notebook; trying Claude through OneNote on the web first
+- [ ] [work] Guides: take the pilot's screenshots during its TESTING.md run
+- [ ] [home] Guides: build pilot to Word and OneNote, review format, then the rest in tested order
+- [ ] [home] Guides: once every button has a guide, make `--check` a unit test; CLAUDE.md rule to update
+  a guide with its button
+- [ ] [home] `test_formadeploy.UpgradeTests` (4 tests) error on Linux with "The structure root must
+  contain every source file": check they pass on Windows; make the paths OS-neutral if not
 
 ## New tools (picked 2026-12-02)
 Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Ideate covers them).
@@ -86,8 +172,7 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
 - [x] 2026-12-03 · Batch Export step 1 on the Model Audit tab, Export panel (D82): `exportplan.py` (pure, tested),
   `exporter.py`, `exportrunner.py`; PDF/DWG per sheet, IFC/NWC per model; settings .json
 - [ ] [work] Batch Export: try PDF and DWG on two models, then IFC/NWC; work through its TESTING.md checks
-- [ ] [you] Final tab/panel layout for every tool (2026-12-04: Batch Export stays where it is
-  until this is settled)
+- [x] 2026-12-09 · Final tab/panel layout for every tool: D97
 - [x] 2026-12-03 · Batch Export step 2, overnight jobs (D83): `exportjob.py` (pure, tested), `exportjobrun.py`,
   `exportschedule.py`; "Schedule it" and "Scheduled exports" in the button; `pyrevit run` + Task Scheduler
 - [ ] [work] Batch Export overnight: schedule a 2-model PDF job, "Run it now", check last_run_cli.txt and
@@ -95,6 +180,10 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
 - [ ] [home] Batch Export overnight: if `pyrevit run` needs a model, pass the first model (or a blank one) and
   let the launcher skip it
 - [ ] [home] Batch Export overnight: email or Teams note when a run finishes (needs IT for mail/webhook)
+- [ ] [you] Batch Export: a second run into the same folder overwrites `batch_export_report.csv`.
+      Date-stamp the report name, or keep one report? (2026-12-09)
+- [ ] [you] Batch Export: DWG export leaves a `.pcp` per sheet (Revit's plot settings). Delete them
+      after export, or keep? The raster images beside the DWGs are needed and stay. (2026-12-09)
 - [ ] [home] Batch Export: own icon (uses Build Dashboard's for now)
 - [x] 2026-12-03 · Family Batch button on Model Setup's Families panel (D81): `famplan.py` (pure, tested),
   `famedit.py`, `famrunner.py`; rules .json; Check only; output folder or overwrite with backup
@@ -105,11 +194,27 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
 - [ ] [work] View Templates: Check only, then Copy on a copy of a project; work through its TESTING.md checks
 - [ ] [home] View Templates: own icon (uses Project Info's for now)
 
-- [ ] [home] Upgrade QA Compare (picked 2026-12-04): before/after a Revit upgrade, compare the
+- [x] 2026-12-08 · Upgrade QA Compare (picked 2026-12-04): before/after a Revit upgrade, compare the
   Standards Audit runs and the shared coordinates of each model and flag what changed; reuses
   Upgrade Files, Standards Audit and Links and Coordinates. Design first (DECISIONS entry)
-- [ ] [you] Upgrade QA Compare: what else must match after an upgrade? (sheet/view counts, warnings,
-  schedules, Dynamo graphs?)
+- [x] 2026-12-07 · Upgrade QA Compare scope (Dalton): use the Standards Audit system, switched to
+  instances: dimensions, tags and family instances, broken down by category and type, with
+  coordinates
+- [x] 2026-12-07 · Upgrade QA Compare answers (Dalton): compare any two separate audit runs; "moved"
+  is much tighter than Links and Coordinates (nothing should move); model families only; dimension
+  values use the same tolerance
+- [x] 2026-12-07 · Upgrade QA Compare design (D92): all six extra checks kept, plus links and shared
+  coordinates, all in one audit pass; rooms/areas are Check (new room calculation)
+- [x] 2026-12-08 · Built D92: Upgrade QA button; `upgradeqa`/`upgradereport` (pure, tested),
+  `upgradecollect`, `upgraderunner`; HOWTO, Model Audit README/HOWTO, CLAUDE.md
+- [ ] [home] Upgrade QA: its own icon (uses Build Dashboard's for now)
+- [x] 2026-12-09 · Upgrade QA rolled out to teams for feedback (D92); known limit: every linked
+  model must be loaded in both runs
+- [ ] [you] Upgrade QA: collect team feedback; log what comes back in TESTING.md
+- [ ] [home] Upgrade QA, if feedback asks: list unloaded links in the audit table so a bad run shows
+  before the compare
+- [ ] [work] D92: audit a model set in 2023, upgrade with Upgrade Files, audit again, Compare; time a
+  run with all worksets open on the largest model
 
 ## Backlog: script ideas
 - COBie Readiness Audit: OmniClass/SEPS fill rates per category across a project's models, HTML
@@ -124,6 +229,7 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
 - Archive back to local for closeout
 
 ## Done
+- 2026-12-08 · Create Models retired; new projects start from seed `.rvt` models through Deploy / Deploy to Folder (D95)
 - 2026-11-23 · Upgrade Files: add Revit family templates (`.rft`) as a selectable input type
 - 2026-11-23 · Upgrade Files: process one family folder at a time while recreating its path from a selected structure root
 - 2026-11-23 · Upgrade Files: optionally mirror source subfolders, including `_MBI`, into the output

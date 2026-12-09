@@ -25,6 +25,10 @@ One element is a dict:
              parameters together, a missing parameter is simply absent
   room       components only: {"guid", "number", "name"} of the room found in
              the architectural link, or None when no room was found
+  room_lookup  components only, optional: False when rooms weren't looked up
+             (the lookup is off), so no room is written and none is reported missing
+  room_match   components only, optional: how the room was found (roomzone:
+             "inside", "extended", "ambiguous"); room_detail says by how much
 
 Nothing already filled in is overwritten unless overwrite=True: a different
 value already there is reported, never replaced (same rule as Model Setup:
@@ -53,9 +57,19 @@ DEFAULT_FIELDS = {
 NO_CODE = u"no SEPS/JSN code"
 UNMATCHED = u"code not in crosswalk (approved rows)"
 NO_ROOM = u"no room found in the architectural link"
+ROOM_EXTENDED = u"room found only by extending it (check)"
+ROOM_AMBIGUOUS = u"between two rooms, none chosen"
 TYPE_CONFLICT = u"instances of one type have different codes"
 KEPT = u"different value already there, kept"
 NO_PARAM = u"parameter not in model"
+# Reasons the Revit side adds when writing.
+OWNED = u"element is being edited by another user, not changed"
+UPDATED = u"element changed in central since the model was opened, not changed"
+NOT_SET = u"couldn't set"
+
+# Edit results (edits CSV).
+WRITTEN = u"written"
+WOULD_WRITE = u"would write (check only)"
 
 EDIT_HEADERS = [u"Element", u"On", u"Parameter", u"Old", u"New"]
 EXCEPTION_HEADERS = [u"Element", u"Reason", u"Detail"]
@@ -218,12 +232,21 @@ def plan(elements, table, fields=None, overwrite=False):
             continue
 
         # Component: room on the instance, classification on its type.
-        room = el.get("room")
-        if room:
-            _want(p, eid, INSTANCE, values, f["component_space"], _t(room.get("number")), overwrite)
-            _want(p, eid, INSTANCE, values, f["room_guid"], _t(room.get("guid")), overwrite)
-        else:
-            p.exceptions.append((eid, NO_ROOM, u""))
+        if el.get("room_lookup", True):
+            room = el.get("room")
+            match = _t(el.get("room_match"))
+            detail = _t(el.get("room_detail"))
+            if room:
+                _want(p, eid, INSTANCE, values, f["component_space"], _t(room.get("number")),
+                      overwrite)
+                _want(p, eid, INSTANCE, values, f["room_guid"], _t(room.get("guid")), overwrite)
+                if match == u"extended":
+                    p.exceptions.append((eid, ROOM_EXTENDED, u"{0}: {1}".format(
+                        _t(room.get("number")), detail)))
+            elif match == u"ambiguous":
+                p.exceptions.append((eid, ROOM_AMBIGUOUS, detail))
+            else:
+                p.exceptions.append((eid, NO_ROOM, u""))
         tid = _t(el.get("type_id"))
         if not code:
             p.exceptions.append((eid, NO_CODE, u""))
@@ -247,3 +270,42 @@ def plan(elements, table, fields=None, overwrite=False):
         _want(p, tid, TYPE, t["values"], f["type_category"],
               category_text(hit["omniclass"], hit["name"]), overwrite)
     return p
+
+
+# --- reports (one run over several models) -------------------------------------------
+
+SUMMARY_HEADERS = [u"Model", u"Rooms classified", u"Types classified", u"Components given a room",
+                   u"Written", u"Exceptions", u"Saved"]
+EDIT_REPORT_HEADERS = [u"Model"] + EDIT_HEADERS + [u"Result"]
+EXCEPTION_REPORT_HEADERS = [u"Model"] + EXCEPTION_HEADERS
+
+
+def edit_result(results, edit, check_only):
+    """What happened to one planned edit. results: {(element id, parameter): text}
+    from the writer; an edit with no result wasn't tried."""
+    if check_only:
+        return WOULD_WRITE
+    return results.get((edit[0], edit[2]), u"not tried")
+
+
+def summary_row(label, plan, results, saved, check_only, fields=None):
+    """One SUMMARY_HEADERS row. Counts are planned edits (check only) or written ones."""
+    f = dict(DEFAULT_FIELDS)
+    f.update(fields or {})
+
+    def done(e):
+        return check_only or results.get((e[0], e[2])) == WRITTEN
+
+    edits = [e for e in plan.edits if done(e)]
+    rooms = len([e for e in edits if e[1] == INSTANCE and e[2] == f["room_category"]])
+    types = len([e for e in edits if e[1] == TYPE])
+    placed = len(set(e[0] for e in edits if e[2] == f["component_space"]))
+    return [label, rooms, types, placed, len(edits), len(plan.exceptions), saved]
+
+
+def edit_report_rows(label, plan, results, check_only):
+    return [[label] + list(e) + [edit_result(results, e, check_only)] for e in plan.edits]
+
+
+def exception_report_rows(label, plan):
+    return [[label] + list(e) for e in plan.exceptions]

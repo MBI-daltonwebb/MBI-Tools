@@ -1,27 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Create a workshared central model from a Revit template (.rte).
+"""Workset helper shared by Link Models, Deploy and Deploy to Folder.
 
-Templates can't be workshared, so each template becomes a new .rvt:
-  1. new project from the template, saved to the target path
-  2. worksharing on: levels/grids workset + default workset named after the
-     discipline (e.g. "MECH")
-  3. preferred link worksets for all other disciplines
-  4. saved as central, ownership relinquished, closed
+Create Models (templates -> centrals) was retired in D95; only ensure_worksets is left.
 """
-from Autodesk.Revit.DB import (SaveAsOptions, Transaction, Workset, WorksetTable,
-                               WorksharingSaveAsOptions)
-
-from . import config, revit_utils
-
-
-def _save_as(doc, path, central, overwrite):
-    opts = SaveAsOptions()
-    opts.OverwriteExistingFile = overwrite
-    if central:
-        wso = WorksharingSaveAsOptions()
-        wso.SaveAsCentral = True
-        opts.SetWorksharingOptions(wso)
-    doc.SaveAs(path, opts)
+from Autodesk.Revit.DB import Transaction, Workset, WorksetTable
 
 
 def ensure_worksets(doc, names):
@@ -39,18 +21,3 @@ def ensure_worksets(doc, names):
         t.RollBack()
         raise
     return todo
-
-
-def create_central(app, item):
-    """item: a linkplan.plan_templates item. Raises on failure (the half-made
-    file may exist at item['path'])."""
-    doc = app.NewProjectDocument(item["template"])
-    try:
-        _save_as(doc, item["path"], central=False, overwrite=False)
-        doc.EnableWorksharing(config.LEVELS_GRIDS_WORKSET, item["disc"])
-        ensure_worksets(doc, [w for w in item["worksets"]
-                              if w not in (config.LEVELS_GRIDS_WORKSET, item["disc"])])
-        _save_as(doc, item["path"], central=True, overwrite=True)
-        revit_utils.relinquish_all(doc)
-    finally:
-        doc.Close(False)

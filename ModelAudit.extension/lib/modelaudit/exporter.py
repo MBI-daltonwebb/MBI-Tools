@@ -2,8 +2,10 @@
 """Batch Export: export one open model's sheets (PDF, DWG) and the model itself (IFC,
 NWC) by exportplan settings. Revit API. Exporting never changes the model.
 
-PDF uses Revit's own PDF export (2022+): one sheet at a time with Combine on, so the
-file is named exactly; or all sheets in one combined file. DWG uses a named export
+PDF uses Revit's own PDF export (2022+) with a saved PDF export setup (its paper, quality,
+colour and so on) or Revit's default: one sheet at a time with Combine on, so the file is
+named exactly; or all sheets in one combined file. Our file name always wins over the setup's
+naming rule. DWG uses a named export
 setup (or Revit's default) with merged views (no xref per viewport). IFC is exported
 inside a transaction that's rolled back (the IFC exporter needs one). NWC needs the
 Navisworks exporter installed.
@@ -45,6 +47,17 @@ def sheet_set_names(doc):
 def dwg_setup_names(doc):
     return sorted(to_text(n) for n in _try(lambda: BaseExportOptions.GetPredefinedSetupNames(doc),
                                            []))
+
+
+def _pdf_setups(doc):
+    """The model's saved PDF export setups (Revit 2022+): {name: ExportPDFSettings}."""
+    from Autodesk.Revit.DB import ExportPDFSettings
+    return dict((to_text(element_name(s)), s) for s in
+                FilteredElementCollector(doc).OfClass(ExportPDFSettings))
+
+
+def pdf_setup_names(doc):
+    return sorted(_try(lambda: _pdf_setups(doc), {}).keys(), key=lambda n: n.lower())
 
 
 def sheets(doc, set_name):
@@ -93,21 +106,31 @@ def sheet_items(doc, views, names):
 
 
 # --- Exporting ---------------------------------------------------------------------------
-def _pdf_options(name):
+def pdf_options(doc, setup):
+    """PDFExportOptions from the named setup (matched ignoring case), or Revit's default.
+    Raises if the setup isn't in this model."""
     from Autodesk.Revit.DB import PDFExportOptions
-    opts = PDFExportOptions()
+    if not setup:
+        return PDFExportOptions()
+    for name, s in _try(lambda: _pdf_setups(doc), {}).items():
+        if name.lower() == setup.lower():
+            return s.GetOptions()
+    raise Exception(u"no PDF export setup named '{0}'".format(setup))
+
+
+def _named(opts, name):
     opts.Combine = True
     opts.FileName = name
     return opts
 
 
-def export_pdf_sheet(doc, folder, item):
-    doc.Export(folder, _ids([item["id"]]), _pdf_options(item["name"]))
+def export_pdf_sheet(doc, folder, item, opts):
+    doc.Export(folder, _ids([item["id"]]), _named(opts, item["name"]))
     return os.path.join(folder, item["name"] + u".pdf")
 
 
-def export_pdf_combined(doc, folder, items, name):
-    doc.Export(folder, _ids([i["id"] for i in items]), _pdf_options(name))
+def export_pdf_combined(doc, folder, items, name, opts):
+    doc.Export(folder, _ids([i["id"] for i in items]), _named(opts, name))
     return os.path.join(folder, name + u".pdf")
 
 
@@ -184,13 +207,19 @@ def export_model(doc, target, settings, log):
         if missing:
             log.warn(u"{0}: no value for {1} on some sheets".format(label, u", ".join(missing)))
         if ep.PDF in formats and items:
-            if settings.get("combine_pdf"):
+            try:
+                pdf = pdf_options(doc, settings.get("pdf_setup"))
+            except Exception as ex:
+                rows.append([label, ep.PDF, u"", u"", u"failed: {0}".format(to_text(ex))])
+                pdf = None
+            if pdf is not None and settings.get("combine_pdf"):
                 name = ep.model_file_name(label, u" - " + (settings.get("sheet_set") or u"Sheets"))
                 attempt(ep.PDF, u"{0} sheets".format(len(items)),
-                        lambda: export_pdf_combined(doc, folder, items, name))
-            else:
+                        lambda: export_pdf_combined(doc, folder, items, name, pdf))
+            elif pdf is not None:
                 for it in items:
-                    attempt(ep.PDF, it["label"], lambda it=it: export_pdf_sheet(doc, folder, it))
+                    attempt(ep.PDF, it["label"],
+                            lambda it=it: export_pdf_sheet(doc, folder, it, pdf))
         if ep.DWG in formats and items:
             try:
                 opts = _dwg_options(doc, settings.get("dwg_setup"))

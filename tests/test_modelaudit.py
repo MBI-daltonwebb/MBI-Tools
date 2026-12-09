@@ -46,6 +46,19 @@ class CsvTests(unittest.TestCase):
             f.write(u"X,Y\n1,2\n3\n\n")
         self.assertEqual(csvio.read_dicts(path), [{"X": u"1", "Y": u"2"}, {"X": u"3", "Y": u""}])
 
+    def test_reads_bom_on_every_row(self):
+        # IronPython's utf-8-sig wrote a BOM per write() call before 2026-12-09.
+        path = os.path.join(self.tmp, "c.csv")
+        with io.open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(u"\ufeffX,Y\r\n\ufeffa,1\r\n\ufeffb,2\r\n")
+        self.assertEqual(csvio.read_dicts(path), [{"X": u"a", "Y": u"1"}, {"X": u"b", "Y": u"2"}])
+
+    def test_writes_one_bom(self):
+        path = os.path.join(self.tmp, "d.csv")
+        csvio.write_csv(path, ["X"], [["a"], ["b"]])
+        with io.open(path, "r", encoding="utf-8") as f:
+            self.assertEqual(f.read().count(u"\ufeff"), 1)
+
     def test_to_text(self):
         self.assertEqual(csvio.to_text(None), u"")
         self.assertEqual(csvio.to_text(True), u"True")

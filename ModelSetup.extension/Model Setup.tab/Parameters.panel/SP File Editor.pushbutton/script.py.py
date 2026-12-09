@@ -1188,11 +1188,11 @@ def _write_params_csv(path, params):
 
 
 def _write_csv(path, headers, rows):
+    lines = [u",".join(u'"{0}"'.format(h) for h in headers)]
+    lines.extend(u",".join(u'"{0}"'.format(u"{0}".format(v).replace(u'"', u'""')) for v in row)
+                 for row in rows)
     with io.open(path, u"w", encoding=u"utf-8-sig") as f:
-        f.write(u",".join(u'"{0}"'.format(h) for h in headers) + u"\r\n")
-        for row in rows:
-            f.write(u",".join(u'"{0}"'.format(
-                u"{0}".format(v).replace(u'"', u'""')) for v in row) + u"\r\n")
+        f.write(u"".join(l + u"\r\n" for l in lines))  # one write: IronPython BOM per write()
 
 
 # ---------------------------------------------------------------------------

@@ -398,3 +398,22 @@ schedule, next run and last result. Pick one to **run it now** (good for a first
 its folder**, or **remove it** (the task and the folder; exported files stay). To change a job,
 set it up again with the same name; it's replaced.
 
+## 11. Check a Revit upgrade (Upgrade QA)
+
+1. Before the upgrade: **Upgrade QA** → **Audit models** → pick the models → pick where runs go.
+2. Upgrade the files (e.g. **Upgrade Files** on the Forma Deploy tab).
+3. **Upgrade QA** → **Audit models** on the upgraded files, same run location. Say **Yes** to
+   compare with an earlier run and pick the "before" run. (Or later: **Compare two audit runs**.)
+4. `upgrade_qa.html` opens. Start with Level = Problem.
+
+| Area | Problem | Check |
+|---|---|---|
+| Family instances, Dimensions, Tags, Text notes | Missing, moved (over 0.001 ft / 0.001°), changed type/view/text/value/host... | New |
+| Counts | Fewer elements in a category | More elements |
+| Sheets, Viewports, Schedules | Missing, renamed, viewport moved, schedule cells differ | New |
+| Rooms and areas | Missing, number or name changed | Area, perimeter or volume changed (new room calculation) |
+| Links, Coordinates | Link missing, path/attachment changed, copy moved, origin/base point/survey/true north moved | Link added, now loaded |
+| Warnings | | New warning type, more of a type |
+| Run | Worksets were closed, a section couldn't be read | Model not paired |
+
+Models are opened with all worksets open, so a run takes longer than Standards Audit.

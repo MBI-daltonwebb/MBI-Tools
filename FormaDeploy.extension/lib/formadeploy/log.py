@@ -11,15 +11,16 @@ def user_downloads_folder():
     return os.path.join(os.path.expanduser("~"), "Downloads")
 
 
-def deployment_paths(folder, project_name, now=None):
-    """Return unique, timestamped job and log paths for a deployment."""
+def deployment_paths(folder, project_name, now=None, tool="forma_deploy"):
+    """Return unique, timestamped job and log paths for a deployment.
+    tool goes in the file names (Deploy to Folder passes "folder_deploy")."""
     name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", (project_name or "").strip())
     name = re.sub(r"\s+", "_", name)
     name = re.sub(r"_+", "_", name).strip(" .")[:80].rstrip(" .")
     if not name or not name.strip("_"):
         raise ValueError("Enter a project name for the deployment files.")
     stamp = (now or datetime.datetime.now()).strftime("%Y%m%d_%H%M%S_%f")
-    prefix = "{0}_forma_deploy_{1}".format(name, stamp)
+    prefix = "{0}_{1}_{2}".format(name, tool, stamp)
     suffix = 1
     while True:
         stem = prefix if suffix == 1 else "{0}_{1}".format(prefix, suffix)

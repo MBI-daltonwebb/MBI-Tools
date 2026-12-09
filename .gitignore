@@ -28,3 +28,10 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Tool guide builds
+guides/build/
+
+# Mockup zip (unpacked into mockups/ribbon)
+mockups/*.zip
+mockups/_to_delete/

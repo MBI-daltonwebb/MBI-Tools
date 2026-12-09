@@ -1,0 +1,13 @@
+title: "Setup"
+layout:
+  - "Shared Parameters"
+  - "Parameter Groups"
+  - "Project Info"
+  - "SP File Editor"
+  - "COBie Data"
+  - "View Templates"
+  - "Family Batch"
+  - "Titleblocks"
+  - "Linked Model Worksets"
+  - "Upgrade Files"
+  - "Upgrade QA"

@@ -15,7 +15,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [work] IT/ACC admin: APS app approval (also on the root TASKS list); add Design Automation to the request
 
 ## Now: Design Automation for Revit (PS7)
-- [ ] [work] First check (PS9): root SANDBOX run of Create Models → Deploy → Link Models (cloud).
+- [ ] [work] First check (PS9): root SANDBOX run of Deploy → Link Models (cloud).
       If cloud links are created, the Design Automation linking step is very likely to work; log it in root TESTING.md
 - [ ] [work] APS app: Design Automation API enabled + billing (who pays, how it's charged)
 - [ ] [work] Pick the ACC account the 3-legged token comes from (service user?) and confirm its licence and project access
