@@ -7,7 +7,7 @@ import sys
 import os
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ModelSetup.extension", "lib"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "FirmToolsBeta.extension", "lib"))
 
 from modelsetup import spfile, spwrite, spcompare  # noqa: E402
 

@@ -19,7 +19,7 @@ Status: planning. No code yet.
 - `tests/`: unit tests with no live services (`python -m unittest discover ProjectStartup/tests`).
 
 ## Rules
-- Python here is CPython 3 only (not pyRevit). If it reuses `FormaDeploy.extension/lib/formadeploy`
+- Python here is CPython 3 only (not pyRevit). If it reuses `FirmToolsBeta.extension/lib/formadeploy`
   modules (naming, discipline codes), those modules keep their IronPython rules. Don't copy them.
 - Every provisioner is find-or-create: running it twice never duplicates anything.
 - Every provisioner has a preview (dry run) and writes its result to the project's deployment record.

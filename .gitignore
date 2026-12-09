@@ -35,3 +35,6 @@ guides/build/
 # Mockup zip (unpacked into mockups/ribbon)
 mockups/*.zip
 mockups/_to_delete/
+
+# Old extension folders left after the move into FirmToolsBeta.extension (D99); delete by hand
+_to_delete/

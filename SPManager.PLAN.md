@@ -14,9 +14,9 @@ read-only view of which parameters are bound in the open model.
 ## File layout
 
 ```
-ModelSetup.extension/
-  Model Setup.tab/
-    Parameters.panel/
+FirmToolsBeta.extension/          (was ModelSetup.extension/Model Setup.tab/Parameters.panel, D99)
+  Firm Tools Beta.tab/
+    Setup.panel/Setup1.stack/
       SP File Editor.pushbutton/
         script.py.py        WPF host, event wiring, opens SharedParamWindow
         window.xaml         Four-tab layout (Library / Validate / Compare / Model)

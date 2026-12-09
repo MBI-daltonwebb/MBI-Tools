@@ -12,8 +12,8 @@ import unittest
 import xml.dom.minidom
 
 _root = os.path.join(os.path.dirname(__file__), "..")
-sys.path.insert(0, os.path.join(_root, "FormaDeploy.extension", "lib"))
-sys.path.insert(0, os.path.join(_root, "ModelAudit.extension", "lib"))
+sys.path.insert(0, os.path.join(_root, "FirmToolsBeta.extension", "lib"))
+sys.path.insert(0, os.path.join(_root, "FirmToolsBeta.extension", "lib"))
 
 from modelaudit import exportjob as ej  # noqa: E402
 from modelaudit import exportplan as ep  # noqa: E402

@@ -5,7 +5,7 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "FormaDeploy.extension", "lib"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "FirmToolsBeta.extension", "lib"))
 
 from formadeploy import folderplan, manifest  # noqa: E402
 from formadeploy.log import deployment_paths  # noqa: E402

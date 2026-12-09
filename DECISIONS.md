@@ -760,3 +760,15 @@ Why: visible buttons get tried and give feedback; drop-downs take the least room
 existing tab once the tools are settled.
 Amended 2026-12-09 (Dalton): the first panel is named **Deploy**, not Forma, because it also holds
 Deploy to Folder (file server, D94). Panels: Deploy, Setup, Review.
+
+**D99 · 2026-12-09 · One extension, `FirmToolsBeta.extension`, tab "Firm Tools Beta"; testers get a
+shared copy.** The three extensions (Forma Deploy, Model Audit, Model Setup) are merged into one,
+with one `lib/` holding the `formadeploy`, `modelaudit` and `modelsetup` packages (names and imports
+unchanged). The tab is **Firm Tools Beta** with D97's panels: Deploy, Setup, Review, laid out as
+Mockup A (large button + stacks of up to three, Tabler icons by panel, one-line short labels on
+stacked buttons). Upgrade Files and Upgrade QA sit in Setup. Testers don't clone the repo: the
+extension folder is published to a shared folder with robocopy (README.md "Tester copy") and they
+add that folder in pyRevit. The old extension folders are in `_to_delete/` (git-ignored) until
+deleted by hand. Replaces the separate-extension layout and `shared.py` path hacks (now a fallback).
+Why (Dalton): one folder to add and publish; "Beta" makes the test status plain and keeps the
+name clear of MBI Tools; the drop-down move into MBI Tools later (D97) takes one extension whole.

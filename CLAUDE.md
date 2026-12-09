@@ -11,24 +11,30 @@ tested at work in Revit.
   A tool's status comes from its dated entries; unticked open checks don't mean it was never run.
 
 ## Layout
-- `FormaDeploy.extension/` — pyRevit extension: deploy local linked models to Forma as
-  workshared cloud models, rename, relink. Design in PLAN.md, usage in README.md.
-  - `lib/formadeploy/` — `config naming manifest aps log` are pure Python (unit-tested);
+- `FirmToolsBeta.extension/` — the one pyRevit extension (D99): tab **Firm Tools Beta**, panels
+  Deploy / Setup / Review (D97). One `lib/` holding three packages; pyRevit puts `lib/` on the path,
+  so they import each other directly (`shared.py` in modelaudit/modelsetup is only a fallback).
+  Testers get a copy published to a shared folder (README.md "Tester copy"), not the repo.
+  - `Firm Tools Beta.tab/<Panel>.panel/` — the large button directly in the panel, the rest in
+    `<Panel>N.stack/` folders (max three each). Order in each `bundle.yaml` `layout:`. Stacked buttons
+    use a one-line `__title__` (short label); large buttons two lines. Icons: Tabler outline,
+    colored by panel (Deploy blue, Setup green, Review violet), from `mockups/build_mock.py`.
+    `script.py.py` is UI only; logic lives in lib. Keep the `script.py.py` name: pyRevit at work
+    does not pick up `script.py` (D18).
+  - `lib/formadeploy/` — Deploy: local linked models to Forma as workshared cloud models, rename,
+    relink. Design in PLAN.md. `config naming manifest aps log` are pure Python (unit-tested);
     `linkplan upgrade translateplan translatereport folderplan` are pure too; `ui` wraps pyRevit checklists (ticked boxes only); `revit_utils audit creator deploy relink linker report runner upgrader translator folderdeploy folderrunner` use the Revit API.
     Deploy to Folder (D94) = Deploy Models with local centrals instead of Forma.
-  - `Forma Deploy.tab/Deploy.panel/*.pushbutton/script.py.py` — UI only; logic lives in lib.
-    Keep the `script.py.py` name: pyRevit at work does not pick up `script.py` (D18).
-- `ModelAudit.extension/` — pyRevit extension: read-only standards audit of local or Forma models
-  → CSVs → comparison dashboard. Replaces the Dynamo `reference/dynamo/File review.dyn`. Usage in its README.md.
-  - `lib/modelaudit/` — `inventories csvio dashboard sources formafolder linkcheck warncheck exportplan exportjob upgradeqa upgradereport` are pure (unit-tested);
+  - `lib/modelaudit/` — Review: read-only standards audit of local or Forma models → CSVs →
+    comparison dashboard. Replaces the Dynamo `reference/dynamo/File review.dyn`. Docs in `docs/model-audit-*.md`.
+    `inventories csvio dashboard sources formafolder linkcheck warncheck exportplan exportjob upgradeqa upgradereport` are pure (unit-tested);
     `collect opener runner ui picker linkcollect linkpin linkrunner warncollect warnrunner exporter exportrunner exportjobrun exportschedule upgradecollect upgraderunner`
-    use Revit/pyRevit. Reuses `formadeploy` via `shared.py`.
-    `picker` (which models: open, folder, Forma, job file, linked) is shared with Model Setup.
-- `ModelSetup.extension/` — pyRevit extension: put standards into models (writes and syncs).
-  Shared Parameters button: shared param file → setup `.json` → open model / folder / Forma models.
-  - `lib/modelsetup/` — `spfile spsetup spplan config piplan vtplan famplan cobieplan roomzone tbplan` are pure (unit-tested); `params runner
-    projinfo pirunner viewtemplates vtrunner famedit famrunner titleblocks tbrunner cobiedata cobierunner` use the Revit API. Project Info button: Project Information across linked models. COBie Data button: OmniClass and room values from the COBie crosswalk (see `COBie/`). Reuses `formadeploy` and `modelaudit` via `shared.py`.
-- `HOWTO.md` — user guide for every button on both tabs; update it when a button's steps change.
+    use Revit/pyRevit. `picker` (which models: open, folder, Forma, job file, linked) is shared with Setup.
+  - `lib/modelsetup/` — Setup: put standards into models (writes and syncs). Shared Parameters:
+    shared param file → setup `.json` → open model / folder / Forma models.
+    `spfile spsetup spplan config piplan vtplan famplan cobieplan roomzone tbplan` are pure (unit-tested); `params runner
+    projinfo pirunner viewtemplates vtrunner famedit famrunner titleblocks tbrunner cobiedata cobierunner` use the Revit API. Project Info button: Project Information across linked models. COBie Data button: OmniClass and room values from the COBie crosswalk (see `COBie/`).
+- `HOWTO.md` — user guide for every button, by panel; update it when a button's steps change.
 - `guides/` — detailed walkthrough per button (`<slug>/guide.md`, `shots.md`, `img/`), built to Word
   (firm template) and OneNote HTML by `tools/build_guides.py` (CPython 3 + python-docx). Plan in
   GUIDES.PLAN.md. Word/OneNote are published copies: edit the repo, then rebuild.
@@ -46,7 +52,8 @@ tested at work in Revit.
   copies. Check the running Revit for API that changed: `revit_utils.id_value` for ElementId
   (`.Value` is 2024+), no top-level import of `BuiltInParameterGroup` (removed in 2025).
 - Keep the Revit API out of pure modules so they stay testable.
-- New tool = new `<Name>.extension/` or a new button; shared code in its `lib/`.
+- New tool = a new button in the panel it belongs to (Deploy / Setup / Review) of `FirmToolsBeta.extension`;
+  its code in the matching `lib/` package. Add it to HOWTO.md, `mockups/build_mock.py` (icon) and the panel `layout:`.
 - Never commit `.rvt` files, `_forma_deploy_job.json`, logs, or APS credentials.
 - Names: `PN######_NAME[_BUILDING]_YEAR_DISC`; YEAR = Revit version; DISC in
   ARCH/ELECT/INT/MECH/PLUM/STRU/FIRE/TELE (list in config.py); buildings are free-form names entered per job.

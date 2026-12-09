@@ -5,7 +5,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..",
-                                "ModelSetup.extension", "lib"))
+                                "FirmToolsBeta.extension", "lib"))
 
 from modelsetup import spfile, spmerge, spwrite  # noqa: E402
 

@@ -17,8 +17,8 @@ import sys
 from openpyxl import load_workbook
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "ModelSetup.extension", "lib"))
-sys.path.insert(0, os.path.join(ROOT, "ModelAudit.extension", "lib"))
+sys.path.insert(0, os.path.join(ROOT, "FirmToolsBeta.extension", "lib"))
+sys.path.insert(0, os.path.join(ROOT, "FirmToolsBeta.extension", "lib"))
 
 from modelaudit import csvio  # noqa: E402
 from modelsetup import cobieplan  # noqa: E402

@@ -1,13 +1,18 @@
 # How to use the firm's Revit tools
 
-One guide for every button in this repo. Three pyRevit tabs:
+One guide for every button in this repo. All of them are on one pyRevit tab, **Firm Tools Beta**,
+in three panels:
 
-- **Forma Deploy**: set up a project's Revit models on Forma (create, link, upload, relink, check),
-  and upgrade local templates/models to a newer Revit version.
-- **Model Audit**: compare the standards in models and templates (read-only).
-- **Model Setup**: put firm standards into models, including shared parameters and linked-model
-  worksets, and move existing shared parameters between Properties groups; edit, check and
-  compare the shared parameter file itself (SP File Editor).
+- **Deploy**: get a project's Revit models onto Forma (or a file-server folder), linked, relinked
+  and copied for translated sets.
+- **Setup**: put firm standards into models and files: shared parameters, Project Information,
+  COBie data, view templates, link worksets, families and titleblocks; upgrade templates and
+  check what the upgrade changed.
+- **Review**: compare standards, check links and coordinates, group warnings (read-only), and
+  batch-export sheets and models.
+
+The most-used tool in each panel is the large button (Deploy Models, Shared Parameters,
+Standards Audit); the rest are stacked with short labels. Hover a button for its full name.
 
 > **Status:** these tools are still being tested at work. If something doesn't behave as
 > described here, note it in [TESTING.md](TESTING.md) with the exact error text.
@@ -18,13 +23,19 @@ One guide for every button in this repo. Three pyRevit tabs:
 
 1. Install **pyRevit**.
 2. Get this repo onto your computer (clone it, or download the ZIP from GitHub and unzip it).
-3. In Revit: **pyRevit tab → Settings → Custom Extension Directories → Add**, pick the repo
-   folder (the one that contains `FormaDeploy.extension`, `ModelAudit.extension` and
-   `ModelSetup.extension`), then
+3. In Revit: **pyRevit tab → Settings → Custom Extension Directories → Add**, pick the folder
+   that contains `FirmToolsBeta.extension` (the repo folder, or the shared tester copy), then
    **Save Settings and Reload**.
-4. You should now see a **Forma Deploy** tab (7 buttons), a **Model Audit** tab (2 buttons)
-   and a **Model Setup** tab (4 buttons: Shared Parameters, Parameter Groups and SP File Editor
-   on the Parameters panel; Linked Model Worksets on the Worksets panel).
+4. You should now see a **Firm Tools Beta** tab with three panels (22 buttons):
+
+   | Panel | Large button | Stacked buttons |
+   |---|---|---|
+   | **Deploy** | Deploy Models | Deploy to Folder, Resume Job, Translation Copy · Link Models, Relink Active |
+   | **Setup** | Shared Parameters | Param Groups, Project Info, SP File Editor · COBie Data, View Templates, Link Worksets · Family Batch, Titleblocks · Upgrade Files, Upgrade QA |
+   | **Review** | Standards Audit, Batch Export | Dashboard, Links and Coords, Warnings |
+
+   Coming from the old **Forma Deploy**, **Model Audit** and **Model Setup** tabs? Reload pyRevit;
+   the buttons work the same, only their place moved.
 
 Optional, for "Project ID + folder path" and ACC folder options in Link Models / Model Audit:
 an APS app added to the ACC account (**Account Admin → Custom Integrations**) and a file at
@@ -95,7 +106,9 @@ and tick both runs to see them side by side.
 
 ---
 
-## 4. Forma Deploy tab
+## 4. Deploy panel
+
+Get a project's models into place: onto Forma, or into a file-server folder, linked to each other.
 
 ### Deploy Models
 Uploads local models to Forma as workshared cloud models with new names, then relinks them.
@@ -153,20 +166,6 @@ jobs elsewhere.
 After each upload the tool checks the model is properly workshared in the cloud. If it can't
 be fixed automatically, the model is marked **needs attention** and isn't relinked.
 
-### Resume Job
-Continues a Deploy run that stopped or had errors.
-1. Pick the timestamped deployment job `.json` in Downloads. The picker opens there by default;
-   you can browse to an older job in another folder.
-2. Read the current state in the output window.
-3. If some models are flagged **needs attention** and you've fixed them, say Yes to retry them.
-4. It uploads what isn't uploaded yet, then adds any missing same-building links. Completed
-   models are skipped. Older job files created before this link behavior retain their original
-   relink behavior.
-
-Deploy writes the job file only after you confirm the preview. If it stopped at the preview,
-run Deploy Models again. Each confirmed run gets new files and no longer blocks another run
-from the same source folder.
-
 ### Deploy to Folder
 For projects kept on the file server instead of Forma. Same steps as **Deploy Models**, from the
 same folder of local models, but each model is saved as a new workshared **central** in a folder
@@ -195,67 +194,19 @@ Job and log files go to Downloads, named `..._folder_deploy_...`. To continue a 
 or had errors, run **Deploy to Folder** again and choose **Resume**; **Resume Job** is only for
 Forma deployments.
 
-### Link Models
-Links models that were never linked to each other: every model gets an Overlay link to
-every other model it doesn't link yet. Deploy now adds missing same-building links automatically;
-use this button for local model sets or when you want to link models separately.
-1. Choose **Cloud models from a job file** (after Deploy; the picker opens in Downloads),
-   **Cloud models from an ACC folder**, or **Local models in a folder**.
-   For an ACC folder, paste its Forma Docs address bar and choose whether to include subfolders.
-   The APS app credentials are required; a standalone log is saved in Downloads, so no Deploy
-   job file or project log is needed. Existing links are checked as each model opens and skipped.
-   For local models, choose whether to include immediate subfolders. Local files are opened
-   and saved in place.
-2. Pick placement: **Origin to origin** (models from the same template) or **Shared
-   coordinates** (only if they already share coordinates).
-3. Check the preview and confirm. ACC-folder previews show potential links; existing links are
-   checked in Revit and skipped when each model opens.
-4. Each model is opened, linked, synced or saved, and closed. New links are pinned. In
-   workshared models each link goes on its preferred discipline workset (created if missing).
+### Resume Job
+Continues a Deploy run that stopped or had errors.
+1. Pick the timestamped deployment job `.json` in Downloads. The picker opens there by default;
+   you can browse to an older job in another folder.
+2. Read the current state in the output window.
+3. If some models are flagged **needs attention** and you've fixed them, say Yes to retry them.
+4. It uploads what isn't uploaded yet, then adds any missing same-building links. Completed
+   models are skipped. Older job files created before this link behavior retain their original
+   relink behavior.
 
-Close the models first. Existing links are never duplicated.
-
-### Upgrade Files
-Upgrades local Revit project templates (`.rte`), models (`.rvt`), families (`.rfa`), and family
-templates (`.rft`) to the Revit version you run it in. Local files only: nothing goes to the
-cloud. Each file is opened and saved as a **new file** in an output folder; the originals are
-never changed.
-
-**Run it in the Revit version you want** (e.g. Revit 2026 to make 2026 files).
-1. Pick the batch folder to upgrade, tick the file types (templates, models, and/or families),
-   and choose whether to scan its subfolders. Backup/archive folders are skipped; folders such
-   as `_MBI` are included.
-2. Choose whether to recreate the selected batch folder's source path under the output folder.
-   If Yes, pick a structure root that contains the batch folder. For example, select
-   `...\Imperial\_MBI\Annotations\Architectural` as the batch folder and `...\Imperial` as the
-   structure root; upgraded files go under `output\_MBI\Annotations\Architectural`. Empty folders
-   in the selected batch tree are recreated too. Choose No to place files directly under the
-   output folder, keeping only the subfolder structure inside the selected batch folder.
-3. Tick the files. Files older than this Revit are pre-ticked; the list shows each version.
-4. Pick the output folder (for example, the new `...\Imperial` folder). Review the upgrade
-   confirmation popup for the destination folder layout and sample output paths. Full preview is
-   also shown in the pyRevit output panel. Confirming creates the needed folders, including empty
-   subfolders, before files are upgraded.
-5. **Audit while opening?** Slower, but repairs some problems in old files. Yes is
-   recommended for templates.
-6. Check the preview: file → new file name. A Revit year in the name is changed
-   (`Firm Mechanical 2025.rte` → `Firm Mechanical 2026.rte`). Skipped files say why: already
-   this version, newer, unreadable, or the new file already exists (nothing is overwritten).
-7. Confirm. The result table and `_upgrade_log.txt` (in the output folder) list each file.
-
-Workshared models are opened detached (the original central isn't touched) with all user
-worksets closed, then saved as a new workshared central. The worksets are preserved in the
-output, but linked models on closed worksets aren't loaded or upgraded with the host. Families
-loaded in the files are upgraded along with them. standalone `.rfa` files are opened and saved as new `.rfa` files. `.rft` family-template
-upgrade behavior must be confirmed in Revit before relying on it.
-
-### Relink Active
-Repoints the links in the **open** model to their cloud models from a job file, keeping
-placement, overrides and overlay/attachment.
-1. Open the model, click **Relink Active**, pick the job file.
-2. Check the preview, confirm.
-3. The tool saves or syncs the changes automatically and relinquishes ownership. On a
-   workshared model, this sync also includes any other pending changes in the open document.
+Deploy writes the job file only after you confirm the preview. If it stopped at the preview,
+run Deploy Models again. Each confirmed run gets new files and no longer blocks another run
+from the same source folder.
 
 ### Translation Copy
 Copies the open model and every Forma model it links, including models linked inside those
@@ -301,174 +252,40 @@ project.
 
 CAD, IFC, image and keynote links in the copies still point at the original files.
 
----
+### Link Models
+Links models that were never linked to each other: every model gets an Overlay link to
+every other model it doesn't link yet. Deploy now adds missing same-building links automatically;
+use this button for local model sets or when you want to link models separately.
+1. Choose **Cloud models from a job file** (after Deploy; the picker opens in Downloads),
+   **Cloud models from an ACC folder**, or **Local models in a folder**.
+   For an ACC folder, paste its Forma Docs address bar and choose whether to include subfolders.
+   The APS app credentials are required; a standalone log is saved in Downloads, so no Deploy
+   job file or project log is needed. Existing links are checked as each model opens and skipped.
+   For local models, choose whether to include immediate subfolders. Local files are opened
+   and saved in place.
+2. Pick placement: **Origin to origin** (models from the same template) or **Shared
+   coordinates** (only if they already share coordinates).
+3. Check the preview and confirm. ACC-folder previews show potential links; existing links are
+   checked in Revit and skipped when each model opens.
+4. Each model is opened, linked, synced or saved, and closed. New links are pinned. In
+   workshared models each link goes on its preferred discipline workset (created if missing).
 
-## 5. Model Audit tab
+Close the models first. Existing links are never duplicated.
 
-Read-only: models are opened, read and closed **without saving**. Workshared models open
-detached, so the central is never touched.
-
-### Standards Audit
-1. Pick where the models come from:
-   - **Local folder** (choose subfolders on/off and `.rvt` / `.rte`)
-   - **Forma folder** (paste its link; needs the APS app)
-   - **Forma Deploy job file** (every model that job put on Forma)
-   - **Models linked in the open model**
-2. Tick the models to audit.
-3. Pick where results go. A new `ModelAudit_<date>_<time>` folder is made with one CSV per
-   inventory (line styles, view filters, view templates, materials, families, ...), a log, and
-   `dashboard.html`, which opens when it's done.
-
-### Build Dashboard
-Combines runs into one dashboard, e.g. the templates from one run against a project's cloud
-models from another. Pick a run folder, or a folder of runs and tick which ones. Old Dynamo
-"File review" run folders work too.
-
-For a multi-building project, audit each building into the same results folder, then Build
-Dashboard on that folder with all the runs ticked. In the dashboard, the **Building** and
-**Discipline** pickers show one building's models or one discipline across all buildings
-(read from the model names).
-
-The **Baseline** can be **None** to just compare the models with each other. **Export findings**
-(top right) shows a Markdown report on the ticked models, with **Download .md** and **Copy all**
-(use Copy all if nothing downloads, e.g. from a Teams or OneDrive preview): an overview per inventory
-(what's in every model, some, one; across disciplines and buildings; against the baseline),
-clean-up candidates from the names, and the details. It's made for review or for Copilot;
-see [Model Audit's how-to](ModelAudit.extension/HOWTO.md#export-findings).
-**Export results** downloads every record and exported setting for one chosen inventory as CSV,
-including matching records and records beyond the dashboard's display limit.
-
-### Links and Coordinates
-Checks the links and shared coordinates of many models at once. Read-only, like Standards Audit,
-except that it offers to pin unpinned links in the open model.
-1. Pick the models (same choices as Standards Audit: open model, local folder, Forma folder,
-   job file, or the models linked in the open model). Checking all of a project's models
-   together gives the most: each link's placement is checked against that model's own coordinates.
-2. Pick the **reference** model for coordinates (the ARCH model is suggested).
-3. Pick where results go. A new `LinkCheck_<date>_<time>` folder gets `link_findings.csv`,
-   `links.csv` (every link and placed copy), `coordinates.csv` (every model),
-   `link_pinning.csv`, `links_and_coordinates.html`, a log and `errors.log`. The findings and
-   coordinates also show in the pyRevit window; the HTML report opens automatically with
-   filterable findings and links.
-4. **Open model:** if any links aren't pinned, it lists them and asks **Pin them now?** Yes
-   pins them (ones owned by someone else are skipped, with the owner named). It doesn't save:
-   save or sync to keep the pins. Other models are opened detached, so their unpinned links are
-   only listed (*Not changed*). Every unpinned link and what happened to it is in the Pinning
-   table (window, HTML report and `link_pinning.csv`).
-
-**Problem** (fix it): link not found, a cloud model linking a local/network file, a link on a C:
-drive in a shared model, two copies of a link at the same spot, a model whose true north,
-origin or elevation differs from the reference (every model shares its coordinates), or a cloud
-model whose worksharing isn't really set up. That last one (it replaced the Link Health button)
-is checked only on **the open model**: other cloud models are opened detached, which hides their
-central model.
-**Check** (look at it): unloaded, Attachment instead of Overlay, saved in an older Revit, loaded
-but not placed, not pinned, not on its standard `Link_...` workset, not placed by shared
-coordinates.
-
-Links aren't loaded during the check (user worksets stay closed), so placement is checked
-against the linked model's own record when it's in the same run, or against the loaded link
-for the open model. Otherwise it says *Not checked*. Fix links with **Relink Active**, worksets
-with **Linked Model Worksets**, old versions with **Upgrade Files**.
-
-### Warnings
-Revit's warnings, grouped by type, most common first, with what to do about the common ones
-(duplicate instances, overlapping walls/floors/lines, room separation lines over walls, off axis,
-unenclosed rooms, duplicate marks...). Read-only.
-1. Pick the models (same choices as Standards Audit). **This open model only** is the one to
-   use while fixing: choose a warning type, then select individual or multiple instances in
-   a complete list labeled by category, name and Element ID.
-2. Pick where results go. A `Warnings_<date>_<time>` folder gets `warning_types.csv` (one row
-   per type, one count column per model), `warning_models.csv` (totals per model) and
-   `warnings.csv` (every warning with its element ids), plus `warnings.html`. The HTML report
-   opens automatically and has Model and Warning type filters for the every-warning detail.
-
-### Upgrade QA
-Checks what a Revit upgrade changed. Run it once on the models before the upgrade and once on
-the upgraded models, then compare the two runs. Read-only: models are opened detached with
-**all worksets open** (so every element loads), read and closed without saving.
-1. **Audit models**: pick the models (same choices as Standards Audit) and where runs go. A new
-   `UpgradeQA_<date>_<time>` folder gets one `.json` per model and `run.json`. With the open
-   model, close it first if it has closed worksets: their elements would read as missing.
-2. After the second audit you're asked **Compare this run with an earlier run now?** Or later:
-   **Compare two audit runs**, pick the folder, then the later and the earlier run. Models pair
-   by name with the Revit year ignored (`..._2023_ARCH` with `..._2026_ARCH`).
-3. A `UpgradeCompare_<date>_<time>` folder (next to the later run) gets `upgrade_qa.html` (opens
-   automatically; filter by Model, Area and Level), `upgrade_findings.csv` (every difference),
-   `upgrade_summary.csv` (instances by category and type) and `upgrade_counts.csv`.
-
-What's compared: family instances (model families), dimensions, tags and text notes, matched by
-element (UniqueId): missing, new, moved, changed; element counts per category (walls, floors and
-other system families too); sheets and viewport positions; every schedule cell; room, area and
-space values; links and shared coordinates; warning types. The usual Links and Coordinates
-findings also run on the later run.
-**Problem**: anything missing, moved or changed. Tolerance is 0.001 ft (about 1/64") and 0.001°.
-**Check**: new elements, more elements, new warning types, and room/area/volume changes (Revit's
-room calculation changed, so those are expected: the difference is shown so you can judge it).
-**Have every linked model loaded in both runs.** A tag or dimension on an element inside a link
-reads differently when that link isn't loaded, so it can't be checked. If a link was loaded in one run and not the other, the
-report says so (`Links loaded differently`) and those tags and dimensions are Check, not Problem.
-
-### Batch Export
-On the **Export** panel. Exports from many models in one go, in your Revit (keep it running).
-Read-only: models are opened detached with all worksets open, exported and closed unsaved.
-1. **Set up an export** or **Load saved export settings**. Setting up:
-   - Tick the formats: **PDF** and **DWG** export sheets; **IFC** and **NWC** export the model.
-   - Which sheets: every sheet, or a sheet set by name. The list shows the open model's sets;
-     each model then exports its own set with that name (a model without one is listed as
-     failed in the report).
-   - File names: sheet or Project Information parameters in braces, plus `{Model}` and `{Date}`,
-     e.g. `{Project Number}_{Sheet Number} - {Sheet Name}`. Repeats get ` (2)`.
-   - PDF: one per sheet, or one combined PDF per model; then one of the open model's PDF export
-     setups (saved in Revit's Export PDF dialog: paper, quality, colour) or Revit's default.
-     The file names always come from the pattern, not the setup's naming rule.
-   - DWG: one of the open model's export setups, or Revit's default (views are merged, so no
-     xref per viewport).
-   - Each model needs the PDF and DWG setups with the same names; a model without one is listed
-     as failed for that format, and the other formats carry on.
-   - The output folder, and whether each model gets its own folder. Save the settings to run
-     the same export again.
-2. Pick the models (same choices as Standards Audit) and confirm.
-
-`batch_export_report.csv` in the output folder lists every file and anything that failed.
-NWC needs the Navisworks exporter installed.
-
-**Overnight:** after picking the models, choose **Schedule it** instead of **Export now**:
-1. Give the job a name, pick **Once**, **Every night** or **Every week** (and the day), and a
-   start time (24-hour, e.g. `22:00`).
-2. Confirm. A Windows Task Scheduler task is made under your login. At that time Revit starts by
-   itself (pyRevit's `pyrevit run`), exports and closes. Say **Yes** to a test run now to check it.
-3. For it to run: leave the PC on and stay signed in to Windows (locked is fine; the task can
-   wake it from sleep). Forma models need you signed in to Autodesk. Models open from their saved
-   files, so sync first.
-4. **Scheduled exports** (the third choice when you start the button) lists the jobs with their
-   next and last run: run one now, open its folder (`last_run_log.txt`), or remove it.
+### Relink Active
+Repoints the links in the **open** model to their cloud models from a job file, keeping
+placement, overrides and overlay/attachment.
+1. Open the model, click **Relink Active**, pick the job file.
+2. Check the preview, confirm.
+3. The tool saves or syncs the changes automatically and relinquishes ownership. On a
+   workshared model, this sync also includes any other pending changes in the open document.
 
 ---
 
-## 6. Model Setup tab
+## 5. Setup panel
 
-### Linked Model Worksets
-Creates the preferred link worksets in the **open workshared model**, omitting the workset for
-the host model's own discipline, then moves linked-model instances onto the matching workset:
-`ARCH` → `Link_Architecture`, `ELECT` → `Link_Electrical`, `FIRE` → `Link_Fire`,
-`GEN` → `Link_General`, `INT` → `Link_Interiors`, `MECH` → `Link_Mechanical`,
-`PLUM` → `Link_Plumbing`, `STRU` → `Link_Structural`, and `TELE` → `Link_Telecom`.
-Combined MP links use `Link_Mechanical`.
-The model's discipline is read from
-its name; `STRUC` is recognized as structural. Links of the host's own discipline are left
-alone. For the host model, a final one-letter code such as `_G` is recognized even if the
-title has no year before it. If the host discipline can't be inferred from its title or path,
-the button asks you to select it. Unrecognized linked model names are listed and left unchanged.
-
-1. Open the host model and run **Linked Model Worksets**.
-2. Review the worksets and link instances in the preview, then confirm. The preferred worksets
-   are created even when there are no links to move.
-3. The tool creates missing worksets, moves recognized link instances, and saves or syncs the
-   model. Workshared changes are relinquished; a sync failure is reported.
-
-This button only works in a workshared project. It doesn't remove old worksets, change links
-of the host's own discipline, or move nested links and other element types.
+Put firm standards into models, templates and files. Most of these write to models (with a
+**Check only** first where offered); Upgrade Files writes new copies and Upgrade QA only reads.
 
 ### Shared Parameters
 Adds shared parameters as project parameters, with the categories, instance/type and
@@ -536,6 +353,48 @@ already exists.
 Selected parameters not bound as project shared parameters in a target model are reported as
 not bound and left unchanged.
 
+### Project Info
+Shows Project Information side by side for the open model and every model linked in it, and
+writes the values you pick to them in one run. Built-in parameters found across the models are
+listed; shared and non-shared project parameters are listed only when they exist in the open
+host. Matching parameters in the links are still compared by shared GUID or project-parameter
+name.
+
+1. Open the host model (the one that links the others). Load the links if you want to see their
+   values; an unloaded link shows `?` (values unknown) but can still be written to.
+2. Click **Project Info**. Each row is a parameter, each column a model (the host first).
+   Yellow = the models don't agree, red = missing from some models (`—`), green = you've
+   changed it. **Only differences** and the search box narrow the list.
+3. Select one or more rows, then on the right either type a value and **Set this value**,
+   **Use the host's value**, or pick a model and **Use that model's value**. Nothing is written
+   yet; **Undo change** forgets it.
+4. To add an edited shared parameter to models that don't have it, tick **Add missing shared
+   parameters**. The Project Info tool uses Revit's current shared parameter file if it contains
+   the parameter; otherwise it asks you to choose the file. The parameter is added to Project
+   Information and its edited value is written. Leave the option off to only report missing
+   parameters. Missing built-in or non-shared project parameters aren't added.
+5. Untick models you don't want changed (e.g. a consultant's model), then **Write to models...**.
+   The popup lists the changes and what each model will get.
+6. Only models whose values need changing (or whose missing shared parameter needs adding) are
+   opened; models shown as already matching are skipped. The needed links are unloaded from the
+   host (for you only in a workshared host, so nobody else is affected), changed, synced with
+   central (everything relinquished) or saved, and closed. The links are then restored; Revit
+   reloads them as their load status is restored. The host is changed last and synced/relinquished
+   if workshared (or saved if not); it stays open.
+   A workshared host is synced at the end even when no host values changed, and even if you
+   cancelled mid-run. As with any sync, this can include other pending host changes.
+
+- Only values that differ are written. A missing parameter is reported as **not in model** unless
+  **Add missing shared parameters** is ticked for an edited shared parameter.
+- The confirmation popup reflects the current display values. If a parameter turns out to be
+  read-only in the source model when it's opened, the result table will report it as not set.
+- A model where someone else is editing Project Information is skipped and named in the report.
+- Models from another Revit version are skipped; cloud models whose name doesn't give the year
+  get the same skip / open anyway choice as **Shared Parameters**.
+- **Export CSV** saves the grid (every model's values) for a record or a check.
+- If a model is still loaded as a link (e.g. a nested link that couldn't be unloaded), it's
+  skipped with a note: unload it in Manage Links, then run again.
+
 ### SP File Editor
 A replacement for Revit's own shared parameter editor (Manage > Shared Parameters). It opens a
 shared parameter file (`.txt`) in one window where you can search, edit, check and compare it.
@@ -559,7 +418,7 @@ The usual order: tidy the file in SP File Editor → save → run Shared Paramet
 - Close Revit's own Shared Parameters dialog first, so the two don't both edit the file.
 
 #### 1. Open a file
-1. **Model Setup** tab → **Parameters** panel → **SP File Editor**.
+1. **Firm Tools Beta** tab → **Setup** panel → **SP File Editor**.
 2. Click **Open** and pick the `.txt` file. (**New** starts an empty file; **Save As** saves it
    under a new name.)
 3. The file's path shows at the top. An orange **\*** next to it means there are unsaved
@@ -715,48 +574,6 @@ families.
 - Clicking a **Validate** row doesn't jump to that parameter yet; search for it on **Library**.
 - The **Model** tab doesn't compare data types yet.
 
-### Project Info
-Shows Project Information side by side for the open model and every model linked in it, and
-writes the values you pick to them in one run. Built-in parameters found across the models are
-listed; shared and non-shared project parameters are listed only when they exist in the open
-host. Matching parameters in the links are still compared by shared GUID or project-parameter
-name.
-
-1. Open the host model (the one that links the others). Load the links if you want to see their
-   values; an unloaded link shows `?` (values unknown) but can still be written to.
-2. Click **Project Info**. Each row is a parameter, each column a model (the host first).
-   Yellow = the models don't agree, red = missing from some models (`—`), green = you've
-   changed it. **Only differences** and the search box narrow the list.
-3. Select one or more rows, then on the right either type a value and **Set this value**,
-   **Use the host's value**, or pick a model and **Use that model's value**. Nothing is written
-   yet; **Undo change** forgets it.
-4. To add an edited shared parameter to models that don't have it, tick **Add missing shared
-   parameters**. The Project Info tool uses Revit's current shared parameter file if it contains
-   the parameter; otherwise it asks you to choose the file. The parameter is added to Project
-   Information and its edited value is written. Leave the option off to only report missing
-   parameters. Missing built-in or non-shared project parameters aren't added.
-5. Untick models you don't want changed (e.g. a consultant's model), then **Write to models...**.
-   The popup lists the changes and what each model will get.
-6. Only models whose values need changing (or whose missing shared parameter needs adding) are
-   opened; models shown as already matching are skipped. The needed links are unloaded from the
-   host (for you only in a workshared host, so nobody else is affected), changed, synced with
-   central (everything relinquished) or saved, and closed. The links are then restored; Revit
-   reloads them as their load status is restored. The host is changed last and synced/relinquished
-   if workshared (or saved if not); it stays open.
-   A workshared host is synced at the end even when no host values changed, and even if you
-   cancelled mid-run. As with any sync, this can include other pending host changes.
-
-- Only values that differ are written. A missing parameter is reported as **not in model** unless
-  **Add missing shared parameters** is ticked for an edited shared parameter.
-- The confirmation popup reflects the current display values. If a parameter turns out to be
-  read-only in the source model when it's opened, the result table will report it as not set.
-- A model where someone else is editing Project Information is skipped and named in the report.
-- Models from another Revit version are skipped; cloud models whose name doesn't give the year
-  get the same skip / open anyway choice as **Shared Parameters**.
-- **Export CSV** saves the grid (every model's values) for a record or a check.
-- If a model is still loaded as a link (e.g. a nested link that couldn't be unloaded), it's
-  skipped with a note: unload it in Manage Links, then run again.
-
 ### COBie Data
 > Built 2026-12-08, not yet confirmed in Revit (see TESTING.md). Plan: `COBie/PLAN.md`.
 
@@ -784,7 +601,7 @@ turned on, each component's room from the architectural link. It never adds para
 
 - Rooms: the SEPS code is read from the Room parameter in `COBIE_ROOM_CODE_PARAM`. Components: the
   JSN is read from the element, or else its type (`COBIE_JSN_PARAM`). The categories read are in
-  `COBIE_COMPONENT_CATEGORIES`. All of these are in `ModelSetup.extension/lib/modelsetup/config.py`.
+  `COBIE_COMPONENT_CATEGORIES`. All of these are in `FirmToolsBeta.extension/lib/modelsetup/config.py`.
 - OmniClass 23 goes on the type, once per type. If instances of one type carry different JSNs,
   the type is listed instead of guessed.
 - The room lookup is off (`COBIE_ROOM_LOOKUP = False`) until it's been tested. When on, rooms from the
@@ -795,7 +612,7 @@ turned on, each component's room from the architectural link. It never adds para
   get the same skip / open anyway choice as **Shared Parameters**.
 
 ### View Templates
-On the **Views** panel. Copies the view templates you pick from one template or model into
+Copies the view templates you pick from one template or model into
 other models.
 1. Pick the source: **a template or model file** (opened read-only in the background; a
    workshared one opens detached) or **a model that's open in Revit**.
@@ -818,8 +635,54 @@ model's own filter is kept; when its rules differ from the source's, the report 
 under **Filters to check**. The report (`view_templates_<date>_<time>.csv`) and the log go to
 Downloads.
 
+### Linked Model Worksets
+Creates the preferred link worksets in the **open workshared model**, omitting the workset for
+the host model's own discipline, then moves linked-model instances onto the matching workset:
+`ARCH` → `Link_Architecture`, `ELECT` → `Link_Electrical`, `FIRE` → `Link_Fire`,
+`GEN` → `Link_General`, `INT` → `Link_Interiors`, `MECH` → `Link_Mechanical`,
+`PLUM` → `Link_Plumbing`, `STRU` → `Link_Structural`, and `TELE` → `Link_Telecom`.
+Combined MP links use `Link_Mechanical`.
+The model's discipline is read from
+its name; `STRUC` is recognized as structural. Links of the host's own discipline are left
+alone. For the host model, a final one-letter code such as `_G` is recognized even if the
+title has no year before it. If the host discipline can't be inferred from its title or path,
+the button asks you to select it. Unrecognized linked model names are listed and left unchanged.
+
+1. Open the host model and run **Linked Model Worksets**.
+2. Review the worksets and link instances in the preview, then confirm. The preferred worksets
+   are created even when there are no links to move.
+3. The tool creates missing worksets, moves recognized link instances, and saves or syncs the
+   model. Workshared changes are relinquished; a sync failure is reported.
+
+This button only works in a workshared project. It doesn't remove old worksets, change links
+of the host's own discipline, or move nested links and other element types.
+
+### Family Batch
+Makes the same changes to every family in a folder.
+1. **Make new rules** or **Load saved rules**. New rules: tick what should change:
+   - **Add shared parameters**: pick the shared parameter file, tick the parameters, instance or
+     type, and the Properties group (the same for all of them; run again for others).
+   - **Rename parameters**: `Old name => New name; Other => Another`. Shared parameters keep their
+     names (they come from the file).
+   - **Set formulas**: `Area => Width * Depth; ...`.
+   - **Remove parameters**: `Name; Other name`. One used in another parameter's formula is kept.
+   - **Purge unused**: like Purge Unused, repeated until nothing more goes.
+   You can save the rules (`.json`) to run them again on another folder.
+2. Pick the folder of families (subfolders on or off; backup and archive folders are skipped)
+   and untick any you want left alone.
+3. Pick where results go: **another folder** (changed families saved there, unchanged ones copied
+   as they are, subfolders kept, originals untouched) or **overwrite the originals** (each one is
+   copied to `_backup_family_batch_<date>_<time>` in the families folder first).
+4. **Check only** first: each family is opened and the report says what would change and why
+   anything wouldn't (already there, name taken, not in this family...). Then run it again to
+   make the changes. Families saved in another Revit version are skipped (use **Upgrade Files**
+   first), and so is a family that's open in Revit.
+
+The report (`family_batch_<date>_<time>.csv`) and the log go to Downloads. Revit may leave a
+`.0001.rfa` backup next to an overwritten family; Upgrade Files and this tool skip those.
+
 ### Titleblocks
-On the **Families** panel. Two steps in each model: **load or update** the standard titleblock
+Two steps in each model: **load or update** the standard titleblock
 family (sheets already using it update at once), then **move sheets** from the other families you
 pick onto it.
 1. Pick the standard titleblock **.rfa** (saved in Revit 2023). Its file name is the family name.
@@ -845,29 +708,182 @@ go to Downloads; filter its Action column on *updated with family* and *moved* f
 sheet. The window also lists what needs a look: titleblocks not picked, no matching type, checked out by someone,
 sheets with no titleblock or with two.
 
-### Family Batch
-On the **Families** panel. Makes the same changes to every family in a folder.
-1. **Make new rules** or **Load saved rules**. New rules: tick what should change:
-   - **Add shared parameters**: pick the shared parameter file, tick the parameters, instance or
-     type, and the Properties group (the same for all of them; run again for others).
-   - **Rename parameters**: `Old name => New name; Other => Another`. Shared parameters keep their
-     names (they come from the file).
-   - **Set formulas**: `Area => Width * Depth; ...`.
-   - **Remove parameters**: `Name; Other name`. One used in another parameter's formula is kept.
-   - **Purge unused**: like Purge Unused, repeated until nothing more goes.
-   You can save the rules (`.json`) to run them again on another folder.
-2. Pick the folder of families (subfolders on or off; backup and archive folders are skipped)
-   and untick any you want left alone.
-3. Pick where results go: **another folder** (changed families saved there, unchanged ones copied
-   as they are, subfolders kept, originals untouched) or **overwrite the originals** (each one is
-   copied to `_backup_family_batch_<date>_<time>` in the families folder first).
-4. **Check only** first: each family is opened and the report says what would change and why
-   anything wouldn't (already there, name taken, not in this family...). Then run it again to
-   make the changes. Families saved in another Revit version are skipped (use **Upgrade Files**
-   first), and so is a family that's open in Revit.
+### Upgrade Files
+Upgrades local Revit project templates (`.rte`), models (`.rvt`), families (`.rfa`), and family
+templates (`.rft`) to the Revit version you run it in. Local files only: nothing goes to the
+cloud. Each file is opened and saved as a **new file** in an output folder; the originals are
+never changed.
 
-The report (`family_batch_<date>_<time>.csv`) and the log go to Downloads. Revit may leave a
-`.0001.rfa` backup next to an overwritten family; Upgrade Files and this tool skip those.
+**Run it in the Revit version you want** (e.g. Revit 2026 to make 2026 files).
+1. Pick the batch folder to upgrade, tick the file types (templates, models, and/or families),
+   and choose whether to scan its subfolders. Backup/archive folders are skipped; folders such
+   as `_MBI` are included.
+2. Choose whether to recreate the selected batch folder's source path under the output folder.
+   If Yes, pick a structure root that contains the batch folder. For example, select
+   `...\Imperial\_MBI\Annotations\Architectural` as the batch folder and `...\Imperial` as the
+   structure root; upgraded files go under `output\_MBI\Annotations\Architectural`. Empty folders
+   in the selected batch tree are recreated too. Choose No to place files directly under the
+   output folder, keeping only the subfolder structure inside the selected batch folder.
+3. Tick the files. Files older than this Revit are pre-ticked; the list shows each version.
+4. Pick the output folder (for example, the new `...\Imperial` folder). Review the upgrade
+   confirmation popup for the destination folder layout and sample output paths. Full preview is
+   also shown in the pyRevit output panel. Confirming creates the needed folders, including empty
+   subfolders, before files are upgraded.
+5. **Audit while opening?** Slower, but repairs some problems in old files. Yes is
+   recommended for templates.
+6. Check the preview: file → new file name. A Revit year in the name is changed
+   (`Firm Mechanical 2025.rte` → `Firm Mechanical 2026.rte`). Skipped files say why: already
+   this version, newer, unreadable, or the new file already exists (nothing is overwritten).
+7. Confirm. The result table and `_upgrade_log.txt` (in the output folder) list each file.
+
+Workshared models are opened detached (the original central isn't touched) with all user
+worksets closed, then saved as a new workshared central. The worksets are preserved in the
+output, but linked models on closed worksets aren't loaded or upgraded with the host. Families
+loaded in the files are upgraded along with them. standalone `.rfa` files are opened and saved as new `.rfa` files. `.rft` family-template
+upgrade behavior must be confirmed in Revit before relying on it.
+
+### Upgrade QA
+Checks what a Revit upgrade changed. Run it once on the models before the upgrade and once on
+the upgraded models, then compare the two runs. Read-only: models are opened detached with
+**all worksets open** (so every element loads), read and closed without saving.
+1. **Audit models**: pick the models (same choices as Standards Audit) and where runs go. A new
+   `UpgradeQA_<date>_<time>` folder gets one `.json` per model and `run.json`. With the open
+   model, close it first if it has closed worksets: their elements would read as missing.
+2. After the second audit you're asked **Compare this run with an earlier run now?** Or later:
+   **Compare two audit runs**, pick the folder, then the later and the earlier run. Models pair
+   by name with the Revit year ignored (`..._2023_ARCH` with `..._2026_ARCH`).
+3. A `UpgradeCompare_<date>_<time>` folder (next to the later run) gets `upgrade_qa.html` (opens
+   automatically; filter by Model, Area and Level), `upgrade_findings.csv` (every difference),
+   `upgrade_summary.csv` (instances by category and type) and `upgrade_counts.csv`.
+
+What's compared: family instances (model families), dimensions, tags and text notes, matched by
+element (UniqueId): missing, new, moved, changed; element counts per category (walls, floors and
+other system families too); sheets and viewport positions; every schedule cell; room, area and
+space values; links and shared coordinates; warning types. The usual Links and Coordinates
+findings also run on the later run.
+**Problem**: anything missing, moved or changed. Tolerance is 0.001 ft (about 1/64") and 0.001°.
+**Check**: new elements, more elements, new warning types, and room/area/volume changes (Revit's
+room calculation changed, so those are expected: the difference is shown so you can judge it).
+**Have every linked model loaded in both runs.** A tag or dimension on an element inside a link
+reads differently when that link isn't loaded, so it can't be checked. If a link was loaded in one run and not the other, the
+report says so (`Links loaded differently`) and those tags and dimensions are Check, not Problem.
+
+---
+
+## 6. Review panel
+
+Read-only: models are opened, read and closed **without saving**. Workshared models open
+detached, so the central is never touched.
+
+### Standards Audit
+1. Pick where the models come from:
+   - **Local folder** (choose subfolders on/off and `.rvt` / `.rte`)
+   - **Forma folder** (paste its link; needs the APS app)
+   - **Forma Deploy job file** (every model that job put on Forma)
+   - **Models linked in the open model**
+2. Tick the models to audit.
+3. Pick where results go. A new `ModelAudit_<date>_<time>` folder is made with one CSV per
+   inventory (line styles, view filters, view templates, materials, families, ...), a log, and
+   `dashboard.html`, which opens when it's done.
+
+### Build Dashboard
+Combines runs into one dashboard, e.g. the templates from one run against a project's cloud
+models from another. Pick a run folder, or a folder of runs and tick which ones. Old Dynamo
+"File review" run folders work too.
+
+For a multi-building project, audit each building into the same results folder, then Build
+Dashboard on that folder with all the runs ticked. In the dashboard, the **Building** and
+**Discipline** pickers show one building's models or one discipline across all buildings
+(read from the model names).
+
+The **Baseline** can be **None** to just compare the models with each other. **Export findings**
+(top right) shows a Markdown report on the ticked models, with **Download .md** and **Copy all**
+(use Copy all if nothing downloads, e.g. from a Teams or OneDrive preview): an overview per inventory
+(what's in every model, some, one; across disciplines and buildings; against the baseline),
+clean-up candidates from the names, and the details. It's made for review or for Copilot;
+see [Model Audit's how-to](FirmToolsBeta.extension/docs/model-audit-howto.md#export-findings).
+**Export results** downloads every record and exported setting for one chosen inventory as CSV,
+including matching records and records beyond the dashboard's display limit.
+
+### Links and Coordinates
+Checks the links and shared coordinates of many models at once. Read-only, like Standards Audit,
+except that it offers to pin unpinned links in the open model.
+1. Pick the models (same choices as Standards Audit: open model, local folder, Forma folder,
+   job file, or the models linked in the open model). Checking all of a project's models
+   together gives the most: each link's placement is checked against that model's own coordinates.
+2. Pick the **reference** model for coordinates (the ARCH model is suggested).
+3. Pick where results go. A new `LinkCheck_<date>_<time>` folder gets `link_findings.csv`,
+   `links.csv` (every link and placed copy), `coordinates.csv` (every model),
+   `link_pinning.csv`, `links_and_coordinates.html`, a log and `errors.log`. The findings and
+   coordinates also show in the pyRevit window; the HTML report opens automatically with
+   filterable findings and links.
+4. **Open model:** if any links aren't pinned, it lists them and asks **Pin them now?** Yes
+   pins them (ones owned by someone else are skipped, with the owner named). It doesn't save:
+   save or sync to keep the pins. Other models are opened detached, so their unpinned links are
+   only listed (*Not changed*). Every unpinned link and what happened to it is in the Pinning
+   table (window, HTML report and `link_pinning.csv`).
+
+**Problem** (fix it): link not found, a cloud model linking a local/network file, a link on a C:
+drive in a shared model, two copies of a link at the same spot, a model whose true north,
+origin or elevation differs from the reference (every model shares its coordinates), or a cloud
+model whose worksharing isn't really set up. That last one (it replaced the Link Health button)
+is checked only on **the open model**: other cloud models are opened detached, which hides their
+central model.
+**Check** (look at it): unloaded, Attachment instead of Overlay, saved in an older Revit, loaded
+but not placed, not pinned, not on its standard `Link_...` workset, not placed by shared
+coordinates.
+
+Links aren't loaded during the check (user worksets stay closed), so placement is checked
+against the linked model's own record when it's in the same run, or against the loaded link
+for the open model. Otherwise it says *Not checked*. Fix links with **Relink Active**, worksets
+with **Linked Model Worksets**, old versions with **Upgrade Files**.
+
+### Warnings
+Revit's warnings, grouped by type, most common first, with what to do about the common ones
+(duplicate instances, overlapping walls/floors/lines, room separation lines over walls, off axis,
+unenclosed rooms, duplicate marks...). Read-only.
+1. Pick the models (same choices as Standards Audit). **This open model only** is the one to
+   use while fixing: choose a warning type, then select individual or multiple instances in
+   a complete list labeled by category, name and Element ID.
+2. Pick where results go. A `Warnings_<date>_<time>` folder gets `warning_types.csv` (one row
+   per type, one count column per model), `warning_models.csv` (totals per model) and
+   `warnings.csv` (every warning with its element ids), plus `warnings.html`. The HTML report
+   opens automatically and has Model and Warning type filters for the every-warning detail.
+
+### Batch Export
+Exports from many models in one go, in your Revit (keep it running).
+Read-only: models are opened detached with all worksets open, exported and closed unsaved.
+1. **Set up an export** or **Load saved export settings**. Setting up:
+   - Tick the formats: **PDF** and **DWG** export sheets; **IFC** and **NWC** export the model.
+   - Which sheets: every sheet, or a sheet set by name. The list shows the open model's sets;
+     each model then exports its own set with that name (a model without one is listed as
+     failed in the report).
+   - File names: sheet or Project Information parameters in braces, plus `{Model}` and `{Date}`,
+     e.g. `{Project Number}_{Sheet Number} - {Sheet Name}`. Repeats get ` (2)`.
+   - PDF: one per sheet, or one combined PDF per model; then one of the open model's PDF export
+     setups (saved in Revit's Export PDF dialog: paper, quality, colour) or Revit's default.
+     The file names always come from the pattern, not the setup's naming rule.
+   - DWG: one of the open model's export setups, or Revit's default (views are merged, so no
+     xref per viewport).
+   - Each model needs the PDF and DWG setups with the same names; a model without one is listed
+     as failed for that format, and the other formats carry on.
+   - The output folder, and whether each model gets its own folder. Save the settings to run
+     the same export again.
+2. Pick the models (same choices as Standards Audit) and confirm.
+
+`batch_export_report.csv` in the output folder lists every file and anything that failed.
+NWC needs the Navisworks exporter installed.
+
+**Overnight:** after picking the models, choose **Schedule it** instead of **Export now**:
+1. Give the job a name, pick **Once**, **Every night** or **Every week** (and the day), and a
+   start time (24-hour, e.g. `22:00`).
+2. Confirm. A Windows Task Scheduler task is made under your login. At that time Revit starts by
+   itself (pyRevit's `pyrevit run`), exports and closes. Say **Yes** to a test run now to check it.
+3. For it to run: leave the PC on and stay signed in to Windows (locked is fine; the task can
+   wake it from sleep). Forma models need you signed in to Autodesk. Models open from their saved
+   files, so sync first.
+4. **Scheduled exports** (the third choice when you start the button) lists the jobs with their
+   next and last run: run one now, open its folder (`last_run_log.txt`), or remove it.
 
 ---
 
@@ -891,7 +907,7 @@ names may contain spaces; underscores still separate the name, building, year, a
   `NORTH-TOWER`, `A`). Spaces become hyphens.
 - One model per discipline per building.
 
-The lists live in `FormaDeploy.extension/lib/formadeploy/config.py`.
+The lists live in `FirmToolsBeta.extension/lib/formadeploy/config.py`.
 
 ---
 

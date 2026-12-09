@@ -11,7 +11,7 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ModelAudit.extension", "lib"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "FirmToolsBeta.extension", "lib"))
 
 from modelaudit import csvio, dashboard, formafolder, inventories, sources  # noqa: E402
 

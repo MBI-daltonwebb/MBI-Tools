@@ -22,6 +22,9 @@ Word don't come back to the repo, so every change goes into the repo and gets pu
 
 ## Part 1: Reorganization (proposal)
 
+Done 2026-12-09: one extension `FirmToolsBeta.extension`, tab **Firm Tools Beta**, panels Deploy /
+Setup / Review (D97, D99). The text below is the original proposal.
+
 ### What's wrong with the current layout (20 buttons, 3 tabs)
 - **Forma Deploy** mixes cloud work with Upgrade Files (local files, nothing to do with Forma).
 - **Model Audit** is described as "read-only", but it holds Batch Export (output, D82 provisional)

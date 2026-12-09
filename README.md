@@ -1,24 +1,39 @@
-# Forma Deploy (pyRevit)
+# Firm Tools Beta (pyRevit)
 
-Uploads local Revit models to Forma as workshared cloud models with new names.
+One pyRevit tab, **Firm Tools Beta**, with three panels: **Deploy**, **Setup** and **Review** (D97, D99).
+All 22 buttons are visible during the test period; after testing they move into MBI Tools as three
+drop-downs.
+
+The Deploy tools (described below) upload local Revit models to Forma as workshared cloud models with new names.
 It removes existing Revit links from the detached upload copies, then links
 the selected cloud models within each building.
 Built for a Digital Delivery Lead to run. See [PLAN.md](PLAN.md) for the design.
 
-**Step-by-step guide for every button (both tabs): [HOWTO.md](HOWTO.md).**
+**Step-by-step guide for every button: [HOWTO.md](HOWTO.md).**
 
-Also in this repo: **Model Audit**, a standards audit and comparison dashboard for local or
-Forma models. Step-by-step guide: [How to use Model Audit](ModelAudit.extension/HOWTO.md);
-technical overview: [ModelAudit.extension/README.md](ModelAudit.extension/README.md).
+The Review tools (Model Audit: standards audit and comparison dashboard for local or Forma
+models): [how-to](FirmToolsBeta.extension/docs/model-audit-howto.md),
+[technical overview](FirmToolsBeta.extension/docs/model-audit-readme.md).
 
 ## Install
 1. Install pyRevit.
 2. pyRevit tab → Settings → Custom Extension Directories → add the folder that
-   contains `FormaDeploy.extension` (this folder) → Save & Reload.
-3. A **Forma Deploy** tab appears with seven buttons.
-4. Set `HUB_ID` in `FormaDeploy.extension/lib/formadeploy/config.py`.
+   contains `FirmToolsBeta.extension` (this repo folder, or the tester copy below) → Save & Reload.
+3. A **Firm Tools Beta** tab appears with the Deploy, Setup and Review panels.
+4. Set `HUB_ID` in `FirmToolsBeta.extension/lib/formadeploy/config.py`.
 
-## Buttons
+## Tester copy
+Testers don't need the repo. Publish the extension to a shared folder and have them add that
+folder (the one that *contains* `FirmToolsBeta.extension`) in step 2. To refresh it after a change,
+from the repo folder:
+```
+robocopy FirmToolsBeta.extension "<shared folder>\FirmToolsBeta.extension" /MIR /XD __pycache__ /XF *.pyc _forma_deploy_job.json
+```
+`/MIR` makes the copy match the repo exactly (it removes files that were deleted here). Testers then
+**pyRevit → Reload**. Don't add both the repo and the tester copy on the same computer: the tab
+would load twice.
+
+## Deploy buttons
 | Button | What it does |
 |---|---|
 | **Deploy Models** | Pick a folder of local models → tick which models to deploy (all ticked; untick disciplines the project doesn't need) → enter the new PN and name (the year is this Revit's version) → pick the Forma folder → preview → upload all → rebuild same-building links. |

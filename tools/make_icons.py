@@ -1,9 +1,11 @@
 """Draw pyRevit button icons (icon.png + icon.dark.png) in the Edo palette.
 
 Run from the repo root (needs Pillow):
-  python tools/make_icons.py "FormaDeploy.extension/Forma Deploy.tab/Deploy.panel" preview.png
-  python tools/make_icons.py "ModelAudit.extension/Model Audit.tab/Standards.panel" preview.png
-  python tools/make_icons.py "ModelSetup.extension/Model Setup.tab/Parameters.panel" preview.png
+  python tools/make_icons.py "FirmToolsBeta.extension/Firm Tools Beta.tab/Deploy.panel" preview.png
+  python tools/make_icons.py "FirmToolsBeta.extension/Firm Tools Beta.tab/Setup.panel" preview.png
+  python tools/make_icons.py "FirmToolsBeta.extension/Firm Tools Beta.tab/Review.panel" preview.png
+  Superseded (D97): the buttons now use Tabler icons colored by panel, from mockups/build_mock.py.
+  Running this on a panel would replace them; use it only for a preview.
 """
 import os
 import sys

@@ -12,8 +12,8 @@ import tempfile
 import unittest
 
 _root = os.path.join(os.path.dirname(__file__), "..")
-sys.path.insert(0, os.path.join(_root, "FormaDeploy.extension", "lib"))
-sys.path.insert(0, os.path.join(_root, "ModelAudit.extension", "lib"))
+sys.path.insert(0, os.path.join(_root, "FirmToolsBeta.extension", "lib"))
+sys.path.insert(0, os.path.join(_root, "FirmToolsBeta.extension", "lib"))
 
 from modelaudit import linkcheck  # noqa: E402
 from modelaudit import upgradeqa as uq  # noqa: E402

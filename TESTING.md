@@ -5,6 +5,23 @@ what was run, what happened, the exact error text, and what to try next.
 When an entry confirms an item in an "Open checks" list, tick it there in the same edit, with
 the date in italics under it; a partial result gets a "Seen <date>" note under the item instead.
 
+### 2026-12-09: Reorganization into Firm Tools Beta (D99)
+- Change (unverified): the three extensions are now one, `FirmToolsBeta.extension`, tab **Firm Tools
+  Beta**, panels Deploy / Setup / Review. Buttons, scripts and lib code are unchanged apart from:
+  one `lib/`, `shared.py` path fallbacks, Link Models' ModelAudit path hack removed, Batch Export's
+  overnight launcher gets one lib path instead of two, stacked buttons have one-line titles, every
+  button has the Tabler icon from the mockup. Unit tests: 468 of 472 on Linux (4 Upgrade Files tests
+  use `C:\` paths; run them on Windows).
+- Open checks:
+  - [ ] Old tabs (Forma Deploy, Model Audit, Model Setup) gone after reload; Mockup A/B tabs gone after removing `mockups\ribbon`
+  - [ ] Firm Tools Beta tab: Deploy, Setup, Review in that order; large and stacked buttons as in HOWTO section 1
+  - [ ] Stacked labels fit on one line (Links and Coords, Link Worksets, Translation Copy, SP File Editor are the longest)
+  - [ ] Icons readable at 16 px, light and dark theme
+  - [ ] Every button opens its first dialog (22), in IronPython; Link Models, Standards Audit and Project Info (they import across packages) get past their first step
+  - [ ] Batch Export: schedule an overnight job; the launcher runs (one lib path)
+  - [ ] Tester copy: robocopy to a shared folder, add it on a second computer, tab loads
+- Next: reload at work, work through the checks above.
+
 ### 2026-12-09: Translation Copy, partial batch: BLDG-D-FCM set (first half of the D98 test)
 - Result: step 1 in BLDG-D-FCM-G; ticked G, M, S, P; left out A, E, T, I, F. Step 2 copied and
   relinked the 4 (17:19-17:30, no errors, no crash). Links from the copies to the 5 left-out

@@ -8,8 +8,8 @@ import sys
 import unittest
 
 _root = os.path.join(os.path.dirname(__file__), "..")
-sys.path.insert(0, os.path.join(_root, "FormaDeploy.extension", "lib"))
-sys.path.insert(0, os.path.join(_root, "ModelAudit.extension", "lib"))
+sys.path.insert(0, os.path.join(_root, "FirmToolsBeta.extension", "lib"))
+sys.path.insert(0, os.path.join(_root, "FirmToolsBeta.extension", "lib"))
 
 from modelaudit import linkcheck as lc  # noqa: E402
 

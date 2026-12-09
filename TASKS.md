@@ -4,8 +4,8 @@ Tag: `[work]` needs Revit or the office · `[home]` planning/building · `[you]`
 Move items to Done with the date. Big decisions go in DECISIONS.md.
 
 ## Now
-- [ ] [work] Clone the repo and add it as a pyRevit custom extension folder
-- [ ] [work] Set `HUB_ID` in `FormaDeploy.extension/lib/formadeploy/config.py`
+- [ ] [work] Clone the repo and add it as a pyRevit custom extension folder (the tab is now Firm Tools Beta, D99)
+- [ ] [work] Set `HUB_ID` in `FirmToolsBeta.extension/lib/formadeploy/config.py`
 - [x] 2026-12-08 · SANDBOX test run: Deploy has been run and works at the office (Dalton); results weren't logged as they went
 - [ ] [work] Deploy: go through the 41 unticked Forma Deploy open checks in TESTING.md and tick the ones already seen, so the log matches reality
 
@@ -13,13 +13,13 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [work] Shared Parameters: on a copy of a model, make a setup and add it to the open model; then "Check only" on a folder; work through its TESTING.md checks
 
 - [ ] [work] Titleblocks (D89): on copies of two models, work through the 2026-12-07 checks in TESTING.md
-- [ ] [home] Titleblocks: its own icon (uses the Family Batch icon for now)
+- [x] 2026-12-09 · Titleblocks: its own icon (Tabler layout-board, D99)
 - [x] 2026-12-08 · Deploy to Folder button (D94): `folderplan.py` (pure, 12 tests), `folderdeploy.py`, `folderrunner.py`, button on the Forma Deploy tab; HOWTO section
 - [ ] [work] Deploy to Folder: run SANDBOX into a test folder on the file server; work through its open checks in TESTING.md
 - [x] 2026-12-08 · Create Models into a file-server folder: dropped, Create Models retired (D95); Deploy to Folder covers it
 - [x] 2026-12-08 · Deploy to Folder: Resume finished the test job, 5 of 5 *linked* (transmitted-flag fix works)
 - [ ] [you] Combined ET links go on `LINK_ET` in Deploy Models and Deploy to Folder. Use Link_Electrical (like MP → Link_Mechanical)?
-- [ ] [home] Deploy to Folder: its own icon (uses the Deploy Models icon for now)
+- [x] 2026-12-09 · Deploy to Folder: its own icon (Tabler folder-up, D99)
 - [ ] [home] Deploy to Folder: guide in `guides/` once it has passed a run
 
 ## Next
@@ -70,7 +70,7 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [work] Translation Copy (D91): F-16 Beddown Tandil run from TMM-G; review the link report
 - [ ] [work] Translation Copy: check the Korean I copy (links, placement, overrides, sheet export
   vs original); a fresh run to confirm unloaded links in the original stay unloaded
-- [ ] [home] Translation Copy: its own icon (uses Relink Active's for now)
+- [x] 2026-12-09 · Translation Copy: its own icon (Tabler language, D99)
 - [ ] [home] Translation Copy: fix whatever the first run turns up
 
 ## Tool guides (GUIDES.PLAN.md, proposed 2026-12-07)
@@ -85,12 +85,18 @@ Reorganize first, then guides. Word (firm template) + OneNote, built from `guide
   drop-downs) when the tools move into MBI Tools. Mockup rebuilt for the current 22 buttons
   (Create Models gone per D95; Deploy to Folder, COBie Data added). Old mockup in `mockups/_to_delete/`
 - [x] 2026-12-09 · Panel name (Dalton): "Deploy", not "Forma" (it also holds Deploy to Folder); D97 amended, mockup rebuilt
-- [ ] [you] Reorganization: merge into one extension with one lib, or keep three extensions?
-- [ ] [you] Reorganization: extension folder name (no "MBI"; panels are Deploy, Setup, Review), and
-  how testers get it (repo access + pyRevit extension folder, or a shared copy)
-- [ ] [home] Reorganization: DECISIONS entry, then move buttons (`git mv`), fix imports/tests,
-  own icons for the 7 borrowed ones, HOWTO sections 1-2, remove `.claude/worktrees/` copy
-- [ ] [work] Reorganization: reload pyRevit, every button opens; log in TESTING.md
+- [x] 2026-12-09 · Reorganization (Dalton, D99): one extension with one lib, `FirmToolsBeta.extension`,
+  tab "Firm Tools Beta"; testers get a shared copy (robocopy, README.md "Tester copy")
+- [x] 2026-12-09 · Reorganization built: 22 buttons moved into Deploy / Setup / Review (Mockup A
+  layout), Tabler icons from the mockup on every button (the 7 borrowed icons are gone), short
+  one-line labels on stacked buttons, libs merged, path hacks removed, tests and tools repointed
+  (468 of 472 pass on Linux; the 4 are Upgrade Files tests with `C:\` paths), HOWTO reordered by
+  panel, CLAUDE.md/README/docs updated. Old folders in `_to_delete/` (git-ignored)
+- [ ] [work] Reorganization: in pyRevit remove the old extension folder entries if any and the
+  `mockups\ribbon` entry, reload; every button opens; log in TESTING.md (2026-12-09 open checks)
+- [ ] [you] Delete `_to_delete/` (old FormaDeploy/ModelAudit/ModelSetup shells) and `.claude/worktrees/` by hand
+- [ ] [you] Tester copy: pick the shared folder (SharePoint-synced or file server) and who tests first
+- [ ] [home] Guides: rebuild with `tools/build_guides.py` ("Where it is" now reads Firm Tools Beta > panel)
 - [ ] [home] After the reorganization: catch up TESTING.md's open checks (144 open on 2026-12-07) from
   past test chats in this project and what Dalton confirms; one dated entry per result, ticks with it
 - [x] 2026-12-07 · Guides: firm template added (`guides/_template/KB Article or SOP_V2.docx`)
