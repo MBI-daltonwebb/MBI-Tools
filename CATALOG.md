@@ -187,7 +187,7 @@ decision on a common lib.
 | Beta | Deploy | Deploy to Folder | `formadeploy.audit`, `formadeploy.folderplan`, `formadeploy.folderrunner`, `formadeploy.linker`, `formadeploy.linkplan`, `formadeploy.log`, `formadeploy.manifest`, `formadeploy.naming`, `formadeploy.ui` |
 | Beta | Deploy | Link Models | `formadeploy.aps`, `formadeploy.audit`, `formadeploy.config`, `formadeploy.linker`, `formadeploy.linkplan`, `formadeploy.log`, `formadeploy.manifest`, `formadeploy.naming`, `formadeploy.revit_utils`, `modelaudit.formafolder` |
 | Beta | Deploy | Relink Active | `formadeploy.config`, `formadeploy.log`, `formadeploy.manifest`, `formadeploy.relink`, `formadeploy.revit_utils` |
-| Beta | Deploy | Resume Job | `formadeploy.config`, `formadeploy.linker`, `formadeploy.linkplan`, `formadeploy.log`, `formadeploy.manifest`, `formadeploy.runner` |
+| Beta | Deploy | Resume Job | `formadeploy.audit`, `formadeploy.config`, `formadeploy.linker`, `formadeploy.linkplan`, `formadeploy.log`, `formadeploy.manifest`, `formadeploy.naming`, `formadeploy.runner`, `formadeploy.ui` |
 | Beta | Deploy | Translation Copy | `formadeploy.aps`, `formadeploy.config`, `formadeploy.log`, `formadeploy.translateplan`, `formadeploy.translatereport`, `formadeploy.translator`, `formadeploy.ui` |
 | Beta | Review | Batch Export | `formadeploy.log`, `formadeploy.ui`, `modelaudit.exporter`, `modelaudit.exportjob`, `modelaudit.exportplan`, `modelaudit.exportrunner`, `modelaudit.exportschedule`, `modelaudit.picker`, `modelaudit.shared`, `modelaudit.ui` |
 | Beta | Review | Build Dashboard | `modelaudit.dashboard`, `modelaudit.ui` |
@@ -225,7 +225,7 @@ Kind: **pure** = no Revit, unit-testable · **Revit (in functions)** = pure at i
 |---|---|---|---|---|---|
 | `formadeploy` | pure |  | 8 | Forma Deploy: push local linked Revit models to Forma as cloud models and relink them. | modelaudit.exportschedule, modelaudit.shared, modelsetup.shared |
 | `formadeploy.aps` | .NET | yes | 179 | Autodesk Platform Services (APS) helpers for finding an EXISTING ACC folder. | deploy, translator, modelaudit.formafolder, modelaudit.picker, [Deploy Models], [Link Models], [Translation Copy] |
-| `formadeploy.audit` | Revit |  | 100 | Read local models WITHOUT opening them: version, worksharing, links. | upgrader, [Deploy Models], [Deploy to Folder], [Link Models] |
+| `formadeploy.audit` | Revit |  | 100 | Read local models WITHOUT opening them: version, worksharing, links. | upgrader, [Deploy Models], [Deploy to Folder], [Link Models], [Resume Job] |
 | `formadeploy.config` | pure | yes | 99 | Firm-wide settings for Forma Deploy. Change values here, not in the scripts. | aps, deploy, folderdeploy, linker, linkplan, manifest, naming, runner, translator, modelaudit.formafolder, modelaudit.linkcheck, modelaudit.opener, modelaudit.picker, modelsetup.projinfo, modelsetup.worksetplan, [Deploy Models], [Link Models], [Linked Model Worksets], [Relink Active], [Resume Job], [Translation Copy] |
 | `formadeploy.creator` | Revit |  | 24 | Workset helper shared by Link Models, Deploy and Deploy to Folder. | linker |
 | `formadeploy.deploy` | Revit |  | 136 | Upload one local model to Forma as a workshared cloud model, and verify it. | folderdeploy, runner |
@@ -233,18 +233,18 @@ Kind: **pure** = no Revit, unit-testable · **Revit (in functions)** = pure at i
 | `formadeploy.folderplan` | pure | yes | 127 | Deploy to Folder: the same deployment as Deploy Models, but each model is saved as a workshared local central in a folder (e.g. the project folder on the file server) instead of uploaded to Forma. Pure Python; unit-tested. | folderrunner, [Deploy to Folder] |
 | `formadeploy.folderrunner` | Revit (via folderdeploy, linker, revit_utils) |  | 113 | Run a Deploy to Folder job: save every central, then add same-building links. | [Deploy to Folder] |
 | `formadeploy.linker` | Revit |  | 292 | Link models that were never linked to each other (e.g. built from the same template): open each host, add an Overlay link to every model it doesn't link yet, place it origin-to-origin or by shared coordinates, then sync/save. | folderrunner, runner, [Deploy Models], [Deploy to Folder], [Link Models], [Resume Job] |
-| `formadeploy.linkplan` | pure | yes | 122 | Plan which models to link into which, for models that were never linked (e.g. made separately from seed models). Pure Python: no Revit API. | folderplan, folderrunner, linker, runner, modelaudit.linkcheck, modelsetup.worksetplan, [Deploy Models], [Deploy to Folder], [Link Models], [Resume Job] |
+| `formadeploy.linkplan` | pure | yes | 125 | Plan which models to link into which, for models that were never linked (e.g. made separately from seed models). Pure Python: no Revit API. | folderplan, folderrunner, linker, runner, modelaudit.linkcheck, modelsetup.worksetplan, [Deploy Models], [Deploy to Folder], [Link Models], [Resume Job] |
 | `formadeploy.log` | pure | yes | 61 | Plain run log: timestamped lines in a file, optionally echoed to the UI. | modelaudit.exportjobrun, modelaudit.picker, [Batch Export], [COBie Data], [Deploy Models], [Deploy to Folder], [Family Batch], [Link Models], [Links and Coordinates], [Model Review], [Parameter Groups], [Project Info], [Relink Active], [Resume Job], [Shared Parameters], [Standards Audit], [Titleblocks], [Translation Copy], [Upgrade Files], [Upgrade QA], [View Templates], [Warnings] |
-| `formadeploy.manifest` | pure | yes | 331 | The job file: the one record of a deployment. Pure Python; unit-tested. | deploy, folderplan, folderrunner, relink, runner, modelaudit.picker, [Deploy Models], [Deploy to Folder], [Link Models], [Relink Active], [Resume Job] |
-| `formadeploy.naming` | pure | yes | 239 | Parse and build model names. Pure Python (no Revit API); unit-tested. | audit, linker, linkplan, manifest, modelaudit.dashboard, modelaudit.linkcheck, modelsetup.runner, modelsetup.worksetplan, [Deploy Models], [Deploy to Folder], [Link Models] |
+| `formadeploy.manifest` | pure | yes | 475 | The job file: the one record of a deployment. Pure Python; unit-tested. | deploy, folderplan, folderrunner, relink, runner, modelaudit.picker, [Deploy Models], [Deploy to Folder], [Link Models], [Relink Active], [Resume Job] |
+| `formadeploy.naming` | pure | yes | 239 | Parse and build model names. Pure Python (no Revit API); unit-tested. | audit, linker, linkplan, manifest, modelaudit.dashboard, modelaudit.linkcheck, modelsetup.runner, modelsetup.worksetplan, [Deploy Models], [Deploy to Folder], [Link Models], [Resume Job] |
 | `formadeploy.relink` | Revit |  | 164 | Repoint links that are already placed to their cloud models. | linker, report, runner, modelaudit.linkcollect, modelaudit.opener, [Relink Active] |
 | `formadeploy.report` | Revit |  | 52 | Link health and worksharing checks for an open model. |  |
 | `formadeploy.revit_utils` | Revit |  | 230 | Shared Revit API helpers: opening, syncing, cloud paths, worksharing checks. | deploy, folderdeploy, folderrunner, linker, relink, report, runner, translator, upgrader, modelaudit.collect, modelaudit.exporter, modelaudit.linkcollect, modelaudit.opener, modelaudit.runner, modelaudit.upgradecollect, modelaudit.warncollect, modelsetup.cobiedata, modelsetup.cobierunner, modelsetup.famedit, modelsetup.famrunner, modelsetup.grouprunner, modelsetup.params, modelsetup.pirunner, modelsetup.projinfo, modelsetup.runner, modelsetup.tbrunner, modelsetup.titleblocks, modelsetup.vfrunner, modelsetup.viewfilters, modelsetup.viewtemplates, modelsetup.vtrunner, reviewall.runner, [Link Models], [Linked Model Worksets], [Relink Active], [Shared Parameters], [Upgrade Files] |
-| `formadeploy.runner` | Revit (via deploy, linker, relink, revit_utils) |  | 148 | Run a job file: upload everything, then rebuild links and complete the job. | [Deploy Models], [Resume Job] |
+| `formadeploy.runner` | Revit (via deploy, linker, relink, revit_utils) |  | 153 | Run a job file: upload everything, then rebuild links and complete the job. | [Deploy Models], [Resume Job] |
 | `formadeploy.translateplan` | pure | yes | 455 | Translation copies: which Forma cloud models to copy, and the run record. | translatereport, translator, [Translation Copy] |
 | `formadeploy.translatereport` | pure | yes | 268 | Self-contained HTML report for Translation Copy (D91). Pure Python, no Revit. | translator, [Translation Copy] |
 | `formadeploy.translator` | Revit |  | 463 | Translation Copy, Revit side (D90): read the link set, copy each model into the new Forma folder with its name unchanged, then repoint the copies' links to each other. | [Translation Copy] |
-| `formadeploy.ui` | Revit |  | 53 | Small pyRevit UI helpers shared by the buttons. | modelaudit.ui, [Batch Export], [Deploy Models], [Deploy to Folder], [Family Batch], [Parameter Groups], [SP File Editor], [Shared Parameters], [Titleblocks], [Translation Copy], [Upgrade Files], [View Templates] |
+| `formadeploy.ui` | Revit |  | 95 | Small pyRevit UI helpers shared by the buttons. | modelaudit.ui, [Batch Export], [Deploy Models], [Deploy to Folder], [Family Batch], [Parameter Groups], [Resume Job], [SP File Editor], [Shared Parameters], [Titleblocks], [Translation Copy], [Upgrade Files], [View Templates] |
 | `formadeploy.upgrade` | pure | yes | 178 | Plan an upgrade of templates, models and families to this Revit version. Pure; unit-tested. | [Family Batch], [Upgrade Files] |
 | `formadeploy.upgrader` | Revit |  | 55 | Upgrade one local Revit file (.rte/.rft template, .rvt model, or .rfa family). | modelaudit.linkcollect, modelsetup.famrunner, [Upgrade Files] |
 
@@ -503,13 +503,21 @@ Public functions and classes of every module: `name(args)` — first docstring l
 
 </details>
 
-<details><summary><code>formadeploy.manifest</code> — 10 functions, 0 classes</summary>
+<details><summary><code>formadeploy.manifest</code> — 18 functions, 0 classes</summary>
 
 - `folder_entry(project_id, folder_urn, label)`
-- `new_job(source_folder, folders, new_pn, new_name, new_year, hub_id, region)` — folders: {building code or "": folder_entry(...)}.
+- `new_job(source_folder, folders, new_pn, new_name, new_year, hub_id, region, letters)` — folders: {building code or "": folder_entry(...)} letters: new names end in one-letter codes; kept so Resume Job names a model that was blocked the same way.
 - `folder_for(job, model)`
 - `missing_folders(job)` — Building codes used by models that have no Forma folder.
+- `needs_discipline(path)` — True if the discipline can't be read from this file name, so the user has to pick it (or leave the model blocked).
+- `discipline_choices(path)` — Discipline codes to offer for a name that doesn't parse; best guess first.
+- `is_blocked(model)`
+- `active_models(models)` — Models that take part in uploading and linking (blocked ones don't).
+- `label(model)` — The new cloud name, or the source name while the model is blocked.
 - `build_models(audited, new_pn, new_name, new_year, app_version, buildings, letters, remove_existing_links)` — Turn audit results into job entries.
+- `job_letters(job)` — Whether this job's names end in one-letter codes.
+- `retry_blocked(job, model, audited, app_version)` — Re-check one blocked model of a job (D86, used by Resume Job).
+- `blocked_models(job)`
 - `outside_links(audited, exists, skip)` — Local .rvt links that point outside the audited set.
 - `match_link(models, link_path, host)` — Find the job model a link should point to, or None.
 - `save(job, path)`
@@ -656,9 +664,11 @@ Public functions and classes of every module: `name(args)` — first docstring l
 
 </details>
 
-<details><summary><code>formadeploy.ui</code> — 2 functions, 0 classes</summary>
+<details><summary><code>formadeploy.ui</code> — 4 functions, 0 classes</summary>
 
 - `pick_letters(prefer_letters)` — Ask how new names end.
+- `pick_discipline(label, choices)` — Discipline for a model whose name doesn't parse (D86).
+- `pick_split(label, disc)` — Output disciplines for a combined ET/MP source.
 - `pick_checked(labels, checked, title, button_name)` — Checklist.
 
 </details>

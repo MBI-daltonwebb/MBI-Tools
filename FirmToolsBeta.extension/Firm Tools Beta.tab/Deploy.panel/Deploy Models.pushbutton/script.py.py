@@ -107,36 +107,27 @@ while True:
 for p in missing_links:
     output.print_md("- **Linked model not found:** `{0}` (its link will be removed)".format(p))
 
+# A name the discipline can't be read from: pick it, or leave that model blocked
+# (it's skipped; the rest deploy and Resume Job picks it up later; D86).
+for a in audited:
+    if manifest.needs_discipline(a["path"]):
+        picked_disc = ui.pick_discipline(rel_label(a["path"]),
+                                         manifest.discipline_choices(a["path"]))
+        if picked_disc is None:
+            script.exit()
+        if picked_disc:
+            a["picked_disc"] = picked_disc
+
 # Combined templates can be deployed as one model or split into discipline models.
 for a in audited:
-    disc = naming.discipline_of(a["path"])
-    if disc == "ET":
-        mode = forms.CommandSwitchWindow.show(
-            ["One combined ET model", "Separate ELECT and TELE models"],
-            message="How should this ET template be deployed?\n\n{0}".format(rel_label(a["path"])),
-            title="Firm Tools")
-        if mode == "One combined ET model":
-            a["deploy_discs"] = ["ET"]
-        elif mode == "Separate ELECT and TELE models":
-            a["deploy_discs"] = ["ELECT", "TELE"]
-        else:
+    if manifest.needs_discipline(a["path"]) and not a.get("picked_disc"):
+        continue  # left blocked
+    disc = a.get("picked_disc") or naming.discipline_of(a["path"])
+    if disc in ("ET", "MP"):
+        discs = ui.pick_split(rel_label(a["path"]), disc)
+        if discs is None:
             script.exit()
-    elif disc == "MP":
-        mode = forms.CommandSwitchWindow.show(
-            ["One combined MP model", "MECH only", "PLUM only",
-             "Separate MECH and PLUM models"],
-            message="How should this MP template be deployed?\n\n{0}".format(rel_label(a["path"])),
-            title="Firm Tools")
-        if mode == "One combined MP model":
-            a["deploy_discs"] = ["MP"]
-        elif mode == "MECH only":
-            a["deploy_discs"] = ["MECH"]
-        elif mode == "PLUM only":
-            a["deploy_discs"] = ["PLUM"]
-        elif mode == "Separate MECH and PLUM models":
-            a["deploy_discs"] = ["MECH", "PLUM"]
-        else:
-            script.exit()
+        a["deploy_discs"] = discs
 
 # 2. New names (year = this Revit's version) ---------------------------------
 year = app.VersionNumber
@@ -255,17 +246,27 @@ output.print_md("**Link policy:** All existing Revit links are removed before th
 for code in codes:
     output.print_md("**Folder{0}:** `{1}`".format(" for " + code if code else "", folders[code]["label"]))
 output.print_md("**Region:** {0}".format(config.REGION))
-output.print_table([[m["old_name"], m["bldg"] or "-", m["disc"], m["new_name"],
+output.print_table([[m["old_name"], m["bldg"] or "-", m["disc"] or "-",
+                     m["new_name"] or "BLOCKED (skipped)",
                      str(m["source_link_count"]), str(len(missing_links.get(m["key"], [])))]
                     for m in models],
                    columns=["Current name", "Building", "Discipline", "New cloud name",
                             "Source links removed", "Same-building links to add"])
 for w in warnings:
     output.print_md("- **Warning:** " + w)
+# One model's problem: that model is skipped, the rest deploy (D86).
+blocked = manifest.blocked_models({"models": models})
+for m in blocked:
+    output.print_md("- **Blocked, skipped:** {0}: {1}".format(m["old_name"], m["error"]))
+# A problem for the whole run: nothing is uploaded.
 if blocking:
     for b in blocking:
-        output.print_md("- **Blocked:** " + b)
+        output.print_md("- **Stops the run:** " + b)
     stop("Fix the problems listed in the output window, then run again. Nothing was uploaded.")
+to_deploy = manifest.active_models(models)
+if not to_deploy:
+    stop("Every model is blocked (see the output window). Fix them, then run again. "
+         "Nothing was uploaded.")
 
 placement = None
 if missing_link_count:
@@ -279,17 +280,21 @@ if missing_link_count:
     if not placement:
         script.exit()
 
-summary = "\n".join("{0}: {1} model(s)".format(c or "All", len([m for m in models if m["bldg"] == c]))
+summary = "\n".join("{0}: {1} model(s)".format(c or "All",
+                                                len([m for m in to_deploy if m["bldg"] == c]))
                     for c in codes)
+if blocked:
+    summary += ("\n\n{0} blocked model(s) will be skipped (listed in the output window). "
+                "Fix them, then use Resume Job to deploy and link them.".format(len(blocked)))
 link_summary = "remove existing links and add {0} same-building link(s)".format(
     missing_link_count)
 if not forms.alert("Upload {0} models to Forma, then {1}?\n\n{2}\n\nThis can take a while; "
-                   "don't use Revit until it finishes.".format(len(models), link_summary, summary),
+                   "don't use Revit until it finishes.".format(len(to_deploy), link_summary, summary),
                    yes=True, no=True):
     script.exit()
 
 # 6. Run ----------------------------------------------------------------------
-job = manifest.new_job(folder, folders, pn, name, year)
+job = manifest.new_job(folder, folders, pn, name, year, letters=letters)
 job["models"] = models
 job["link_placement"] = placement
 job["log_path"] = log_path
@@ -312,6 +317,10 @@ if log.errors:
 elif all(m["status"] == manifest.RELINKED for m in job["models"]):
     forms.alert("All models are in Forma; source links were removed and same-building links "
                 "were added.")
+elif all(m["status"] in (manifest.RELINKED, manifest.BLOCKED) for m in job["models"]):
+    forms.alert("The other models are in Forma and linked. {0} blocked model(s) were skipped: "
+                "fix them (see the Note column), then use Resume Job to deploy and link "
+                "them.".format(len(manifest.blocked_models(job))))
 else:
     forms.alert("Deployment is incomplete. Review the result table, fix the listed issue, then use "
                 "Resume Job.")

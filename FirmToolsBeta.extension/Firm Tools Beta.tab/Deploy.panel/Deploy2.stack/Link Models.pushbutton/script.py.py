@@ -44,7 +44,7 @@ if source == JOB:
     region = job.get("region") or region
     log_dir = os.path.dirname(job_path)
     log_path = job.get("log_path")
-    skipped = [m["new_name"] for m in job["models"] if not m.get("cloud")]
+    skipped = [manifest.label(m) for m in job["models"] if not m.get("cloud")]
     for m in job["models"]:
         if m.get("cloud"):
             # No "path": one source model can be in several buildings, so match

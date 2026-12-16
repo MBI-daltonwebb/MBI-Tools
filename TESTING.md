@@ -5,6 +5,30 @@ what was run, what happened, the exact error text, and what to try next.
 When an entry confirms an item in an "Open checks" list, tick it there in the same edit, with
 the date in italics under it; a partial result gets a "Seen <date>" note under the item instead.
 
+### 2026-12-16: Deploy skips blocked models; Resume Job picks them up (D86, not run in Revit yet)
+- Written 2026-12-04 on branch `claude/recursing-noyce-e546fe`; ported onto FirmToolsBeta 2026-12-16.
+- Change (unverified): `manifest.build_models` now puts a model with a name it can't read a
+  discipline from, or an invalid ET/MP choice, into the job as status `blocked` (no key, no new
+  name, reason in Note); the rest deploy. Still stops the whole run: newer Revit, two models for
+  one discipline / overlapping MP-ET in a building, folders in different Forma projects.
+  Deploy asks you to **pick the discipline** (best guess first) for a name that doesn't parse, or
+  leave it blocked. Job files store `letters`. Resume Job: "re-check blocked models?"; a missing
+  file → "renamed?" → pick it; `manifest.retry_blocked` then replaces the entry with pending
+  model(s) and sets finished models in the same building back to *uploaded* so links are added
+  both ways. Runner, link plans and `match_link` ignore blocked models.
+- 531 of 535 unit tests pass (CPython 3.10). The 4 `UpgradeTests` plan errors use Windows `C:\`
+  paths and fail the same way on main without D86 when run on Linux.
+- Next, in SANDBOX (copy of a small set, one building is enough):
+  - Rename one model so it has no discipline (e.g. `Structure model.rvt`). Deploy, choose
+    **Leave it blocked**: preview shows it as BLOCKED (skipped), the others deploy and link;
+    end message says 1 blocked. Job `.json` has `"status": "blocked"` for it.
+  - Rename that file to `PN..._YEAR_STRU.rvt`. Resume Job → Yes → "isn't there any more" → Yes
+    → pick the renamed file: it uploads, then every model in the building gets a link to it and
+    it links them (check Manage Links in two of them); all rows `relinked`.
+  - Deploy again with the bad name and **pick STRU** instead: no block, named `..._STRU`.
+  - Resume a job with a still-bad name and say No to the rename: stays blocked, nothing else redone.
+  - Confirm a newer-Revit file still stops the whole run before any upload.
+
 ### 2026-12-14: "Missing WPF resource key" warnings in Revit 2023 (fix not run yet)
 - Seen: orange warnings at the top of the output window in Revit 2023 (pyRevit 7.0.1,
   IronPython forms): "Missing WPF resource key 'pyRevit.DefaultWindowTitle' on CommandSwitchWindow;

@@ -128,7 +128,8 @@ these never block. Resume Job re-checks blocked models; if the file was renamed 
 one, uploads it, then adds the missing same-building links both ways. Still a hard stop for the
 whole run: a source in a **newer** Revit (a cloud model can't be made from a newer file), two models
 for one discipline in a building, overlapping models, and folders in different Forma projects
-(the tool can't tell which is right, and PLAN says never guess). Not built yet.
+(the tool can't tell which is right, and PLAN says never guess). Built 2026-12-16; unverified in
+Revit (see TESTING.md).
 
 **D90 · 2026-12-07 · Translation Copy: copy a model set into a new Forma folder for a translated
 drawing set, names unchanged.** New button on the Forma Deploy tab, separate from Deploy (no
@@ -742,7 +743,7 @@ Create Models button, `creator.create_central`, `linkplan.plan_templates` and it
 `creator.ensure_worksets` (used by `linker`), `naming.discipline_in`, `linkplan.link_workset`.
 Its open checks in TESTING.md were never run and are dropped.
 Seed models are already named in the firm format (`PN######_..._YEAR_DISC`), so Deploy reads
-their disciplines; until D86 is built, a misnamed one stops the whole run instead of being flagged.
+their disciplines; with D86 a misnamed one is flagged and skipped instead of stopping the whole run.
 
 ## Ribbon layout
 

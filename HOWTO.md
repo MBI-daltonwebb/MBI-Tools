@@ -141,6 +141,8 @@ requires the workset containing each link type to be open. The final sync relinq
    source, choose combined MP, MECH only, PLUM only, or both separate MECH and PLUM models.
    Links to a source split into two outputs may be ambiguous and are called out in the preview;
    verify those links before relying on them.
+   If the discipline can't be read from a name at all, you're asked to **pick it** (best guess
+   first; sometimes a different name is wanted on purpose), or to leave that model **blocked**.
 3. **Linked models outside the folder** (only if there are any): tick the ones to deploy too.
    Unticked ones will not be linked in the cloud copy.
 4. **Project number** (6 digits, or enter `######` if there is no project number).
@@ -149,7 +151,14 @@ requires the workset containing each link type to be open. The final sync relinq
 7. **Forma folder:** choose **Paste Forma folder link**, open the folder in Forma Docs and
    paste the whole address bar. (Or **Project ID + folder path** if the APS app is set up.)
 8. **Check the preview** in the output window: current name → new cloud name, building,
-   links, warnings. Anything marked **Blocked** must be fixed first; nothing has been uploaded.
+   links, warnings. Nothing has been uploaded yet.
+   - **Blocked, skipped:** a problem with that model only (a name without a discipline you
+     didn't pick, or an invalid discipline choice). It is skipped and the **rest still deploy**;
+     the job remembers it. Rename the file (or be ready to pick its discipline), then run
+     **Resume Job** to upload it and link it with the other models in its building.
+   - **Stops the run:** a problem the tool can't decide for you: a model from a **newer**
+     Revit, two models for one discipline (or overlapping MP/ET models) in a building, or
+     Forma folders in different projects. Fix it and run Deploy again.
 9. **Confirm.** Don't use Revit until it finishes. Every model is uploaded first. Before saving
    each detached source as a cloud model, Deploy removes all existing Revit links without opening
    their models. It then adds links between the selected models in the same building.
@@ -207,7 +216,13 @@ Continues a Deploy run that stopped or had errors.
    you can browse to an older job in another folder.
 2. Read the current state in the output window.
 3. If some models are flagged **needs attention** and you've fixed them, say Yes to retry them.
-4. It uploads what isn't uploaded yet, then adds any missing same-building links. Completed
+4. If some models were **blocked**, say Yes to re-check them. For a file that was renamed, say
+   Yes and pick the new file. If the discipline still can't be read from the name, pick it (or
+   leave it blocked); for ET/MP, choose combined or split. A cleared model is uploaded, then
+   linked both ways with the other models in its building (those are reopened to add the link).
+   It stays blocked if it would be a second model for a discipline already in that building, or
+   is from a newer Revit; the reason is in the Note column.
+5. It uploads what isn't uploaded yet, then adds any missing same-building links. Completed
    models are skipped. Older job files created before this link behavior retain their original
    relink behavior.
 
@@ -998,9 +1013,9 @@ Links always go to the model in the host's own building.
 
 | You see | Do this |
 |---|---|
-| **Blocked:** name isn't `PN######_...` | Rename the file to the firm format, or untick it in the first list. |
-| **Blocked:** is Revit 20XX; this is Revit 20YY | Run the tool in that newer Revit version. |
-| **Blocked:** more than one ARCH model | Keep one per discipline (per building); untick the extra one. |
+| **Blocked, skipped:** name isn't `PN######_...` | Only that model is skipped; the rest deploy. Rename the file to the firm format (or pick its discipline), then **Resume Job**. |
+| **Stops the run:** is Revit 20XX; this is Revit 20YY | Run the tool in that newer Revit version. |
+| **Stops the run:** more than one ARCH model | Keep one per discipline (per building); untick the extra one. |
 | "Close these models in Revit first" | Close them and run again. |
 | **needs attention** in the result | Cloud worksharing couldn't be confirmed. Check it in Revit, then Resume Job and say Yes to retry. |
 | "Need at least two .rvt models" (Link Models) | The folder has fewer than two models (templates aren't read). Pick the folder with the project's `.rvt` models. |

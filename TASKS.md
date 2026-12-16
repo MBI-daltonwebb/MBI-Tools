@@ -115,7 +115,7 @@ pyRevit extension, kept in this repo (renamed on GitHub to `MBI-daltonwebb/MBI-T
 - [ ] [work] Model Audit: try "Forma folder link" once the APS app exists
 - [ ] [home] Fix whatever the SANDBOX run turns up
 - [x] 2026-12-04 · Blocked models: flag and skip, the rest deploy, Resume picks them up (D86)
-- [ ] [home] Build D86: `manifest.build_models` splits per-model blocks from whole-run stops; *blocked*
+- [x] 2026-12-16 · Build D86: `manifest.build_models` splits per-model blocks from whole-run stops; *blocked*
   status in the job; discipline picker in the Deploy preview for names that don't parse; Resume Job
   re-checks blocked models (asks for a renamed file), uploads, links both ways; tests; HOWTO step 8
 - [ ] [work] D86: deploy a set with one badly named model; deploy the rest; rename it; Resume Job

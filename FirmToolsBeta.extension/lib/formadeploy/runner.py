@@ -30,7 +30,9 @@ def run(app, job_path, log):
     if missing:
         raise RunError("No Forma folder for building(s): " + ", ".join(missing))
 
-    to_upload = [m for m in job["models"] if not m.get("cloud")]
+    for m in manifest.blocked_models(job):
+        log.warn("Blocked, skipped: {0}: {1}".format(m["old_name"], m.get("error") or ""))
+    to_upload = [m for m in manifest.active_models(job["models"]) if not m.get("cloud")]
     open_paths = revit_utils.open_document_paths(app)
     blocked = [m["old_name"] for m in to_upload
                if revit_utils.norm(m["source_path"]) in open_paths]
@@ -65,7 +67,7 @@ def run(app, job_path, log):
         to_process = [m for m in job["models"]
                       if m.get("cloud") and m["status"] != manifest.RELINKED
                       and not m.get("needs_attention")]
-        by_key = dict((m["key"], m) for m in job["models"])
+        by_key = dict((m["key"], m) for m in manifest.active_models(job["models"]))
         for i, m in enumerate(to_process, 1):
             action = "Linking" if rebuild_links else "Relinking and linking"
             log.info("{0} {1} of {2}: {3}".format(
@@ -143,5 +145,8 @@ def run(app, job_path, log):
             manifest.save(job, job_path)
 
     done = len([m for m in job["models"] if m["status"] == manifest.RELINKED])
-    log.info("Finished: {0} of {1} models fully set up.".format(done, len(job["models"])))
+    blocked = len(manifest.blocked_models(job))
+    log.info("Finished: {0} of {1} models fully set up{2}.".format(
+        done, len(job["models"]),
+        "; {0} blocked (fix, then Resume Job)".format(blocked) if blocked else ""))
     return job

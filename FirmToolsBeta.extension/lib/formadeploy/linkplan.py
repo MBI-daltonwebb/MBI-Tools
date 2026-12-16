@@ -87,7 +87,9 @@ def deployment_missing_links(models, existing=None):
 
     Deployment models use "key" rather than "id"; existing can override the
     source-file links with links discovered in an opened cloud model.
+    Blocked models (D86) take no part until Resume Job clears them.
     """
+    models = [m for m in models if m.get("status") != "blocked"]
     if existing is None:
         existing = dict((m["key"], [link.get("key") for link in m.get("links", [])
                                     if link.get("key")]) for m in models)
@@ -108,7 +110,8 @@ def deployment_link_worksets(models, host):
     host_key = host["key"]
     building = host.get("bldg", "")
     return sorted(set(link_workset(model["disc"]) for model in models
-                     if model["key"] != host_key and model.get("bldg", "") == building))
+                     if model["key"] != host_key and model.get("bldg", "") == building
+                     and model.get("status") != "blocked"))
 
 
 def preview_rows(models, plan, existing):

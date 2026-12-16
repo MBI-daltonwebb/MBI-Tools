@@ -35,6 +35,48 @@ def pick_letters(prefer_letters=False):
     return choice == ONE_LETTER
 
 
+LEAVE_BLOCKED = "Leave it blocked (rename it, then Resume Job)"
+
+
+def pick_discipline(label, choices):
+    """Discipline for a model whose name doesn't parse (D86).
+    Returns a code from choices, "" to leave the model blocked, None if cancelled."""
+    choice = forms.CommandSwitchWindow.show(
+        list(choices) + [LEAVE_BLOCKED],
+        message="The discipline can't be read from this name. Pick it (best guess first), "
+                "or leave the model blocked: the rest still deploy.\n\n{0}".format(label),
+        title="Firm Tools")
+    if not choice:
+        return None
+    return "" if choice == LEAVE_BLOCKED else choice
+
+
+_SPLITS = {
+    "ET": [("One combined ET model", ["ET"]),
+           ("Separate ELECT and TELE models", ["ELECT", "TELE"])],
+    "MP": [("One combined MP model", ["MP"]),
+           ("MECH only", ["MECH"]),
+           ("PLUM only", ["PLUM"]),
+           ("Separate MECH and PLUM models", ["MECH", "PLUM"])],
+}
+
+
+def pick_split(label, disc):
+    """Output disciplines for a combined ET/MP source. [disc] for any other
+    discipline (no question); None if cancelled."""
+    options = _SPLITS.get(disc)
+    if not options:
+        return [disc]
+    choice = forms.CommandSwitchWindow.show(
+        [text for text, _ in options],
+        message="How should this {0} template be deployed?\n\n{1}".format(disc, label),
+        title="Firm Tools")
+    for text, discs in options:
+        if choice == text:
+            return list(discs)
+    return None
+
+
 def pick_checked(labels, checked, title, button_name):
     """Checklist. Returns the TICKED labels, or None if the window was closed.
 

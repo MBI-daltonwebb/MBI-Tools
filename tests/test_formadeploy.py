@@ -302,9 +302,76 @@ class ManifestTests(unittest.TestCase):
         _, blocking, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025", "2025")
         self.assertTrue(any("More than one ARCH" in b for b in blocking))
 
-    def test_unparseable_blocks(self):
-        _, blocking, _ = manifest.build_models([_audit("Random_Model")], "123456", "SANDBOX", "2025")
-        self.assertEqual(len(blocking), 1)
+    def test_unparseable_blocks_only_that_model(self):
+        audited = self.audited + [_audit("Random_Model", ["PN000001_TEMPLATE_2024_ARCH"])]
+        models, blocking, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025")
+        self.assertEqual(blocking, [])
+        self.assertEqual([m["status"] for m in models],
+                         [manifest.PENDING, manifest.PENDING, manifest.BLOCKED])
+        bad = models[2]
+        self.assertIsNone(bad["key"])
+        self.assertIsNone(bad["new_name"])
+        self.assertEqual(bad["old_name"], "Random_Model")
+        self.assertIn("known discipline", bad["error"])
+        self.assertEqual(bad["links"], [])
+        self.assertEqual(manifest.active_models(models), models[:2])
+
+    def test_picked_discipline_unblocks_unparseable_name(self):
+        audited = [_audit("PN000001_TEMPLATE_2024_ARCH"), _audit("Random_Model")]
+        audited[1]["picked_disc"] = "STRU"
+        models, blocking, warnings = manifest.build_models(audited, "123456", "SANDBOX", "2025")
+        self.assertEqual(blocking, [])
+        self.assertEqual([m["new_name"] for m in models],
+                         ["PN123456_SANDBOX_2025_ARCH", "PN123456_SANDBOX_2025_STRU"])
+        self.assertTrue(any("Random_Model.rvt: non-standard" in w for w in warnings))
+
+    def test_unknown_picked_discipline_blocks_that_model(self):
+        audited = [_audit("PN000001_TEMPLATE_2024_ARCH"), _audit("Random_Model")]
+        audited[1]["picked_disc"] = "NOPE"
+        models, blocking, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025")
+        self.assertEqual(blocking, [])
+        self.assertEqual(models[1]["status"], manifest.BLOCKED)
+        self.assertIn("NOPE", models[1]["error"])
+
+    def test_invalid_split_choice_blocks_that_model(self):
+        audited = [_audit("PN000001_TEMPLATE_2024_ARCH"), _audit("PN000001_TEMPLATE_2024_MP")]
+        for bad in ([], ["ELECT"], ["MECH", "MECH"], "MECH"):
+            audited[1]["deploy_discs"] = bad
+            models, blocking, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025")
+            self.assertEqual(blocking, [], bad)
+            self.assertEqual([m["status"] for m in models],
+                             [manifest.PENDING, manifest.BLOCKED], bad)
+
+    def test_blocked_model_still_stops_run_if_newer_revit(self):
+        audited = [_audit("PN000001_TEMPLATE_2024_ARCH"), _audit("Random_Model", version="2026")]
+        _, blocking, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025", "2025")
+        self.assertTrue(any("Revit 2026" in b for b in blocking))
+
+    def test_blocked_models_are_left_out_of_links_and_matching(self):
+        audited = [_audit("PN000001_TEMPLATE_2024_ARCH"), _audit("PN000001_TEMPLATE_2024_MECH"),
+                   _audit("Random_Model")]
+        models, _, _ = manifest.build_models(audited, "123456", "SANDBOX", "2025",
+                                             remove_existing_links=True)
+        plan = linkplan.deployment_missing_links(models, {})
+        self.assertEqual(plan, {"ARCH": ["MECH"], "MECH": ["ARCH"]})
+        self.assertEqual(linkplan.deployment_link_worksets(models, models[0]),
+                         [linkplan.link_workset("MECH")])
+        self.assertIsNone(manifest.match_link(models, r"C:\src\Random_Model.rvt"))
+        job = {"models": models}
+        self.assertEqual(manifest.blocked_models(job), [models[2]])
+        rows = manifest.summary_rows(job)
+        self.assertEqual(rows[2][:4], ["Random_Model", "-", "-", manifest.BLOCKED])
+        self.assertEqual(manifest.label(models[2]), "Random_Model")
+
+    def test_discipline_choices_and_needs_discipline(self):
+        self.assertTrue(manifest.needs_discipline(r"C:\src\Random_Model.rvt"))
+        self.assertFalse(manifest.needs_discipline(r"C:\src\PN000001_X_2024_ARCH.rvt"))
+        self.assertFalse(manifest.needs_discipline(r"C:\src\MBI Project Template-2023-A.rvt"))
+        choices = manifest.discipline_choices(r"C:\src\Clinic Mechanical model.rvt")
+        self.assertEqual(choices[0], "MECH")
+        self.assertEqual(sorted(choices), sorted(config.DISCIPLINES))
+        self.assertEqual(manifest.discipline_choices(r"C:\src\Random.rvt"),
+                         list(config.DISCIPLINES))
 
     def test_match_link_old_and_new_pn(self):
         models, _, _ = manifest.build_models(self.audited, "123456", "SANDBOX", "2025", "2025")
@@ -348,6 +415,117 @@ class ManifestTests(unittest.TestCase):
             manifest.save(job, path)
             manifest.save(job, path)  # overwrite works
             self.assertEqual(manifest.load(path), job)
+        finally:
+            shutil.rmtree(tmp)
+
+
+class BlockedRetryTests(unittest.TestCase):
+    """D86: Resume Job re-checks a blocked model."""
+
+    def _job(self, letters=False):
+        audited = []
+        for bldg in ("BLDA", "BLDB"):
+            for disc in ("ARCH", "MECH"):
+                a = _audit("PN000001_TEMPLATE_{0}_2025_{1}".format(bldg, disc))
+                a["bldg"] = bldg
+                audited.append(a)
+        bad = _audit("Structure model")
+        bad["bldg"] = "BLDA"
+        audited.append(bad)
+        job = manifest.new_job(r"C:\src", {
+            "BLDA": manifest.folder_entry("pid", "urn:a", "A"),
+            "BLDB": manifest.folder_entry("pid", "urn:b", "B")},
+            "123456", "SANDBOX", "2025", hub_id="b.hub", letters=letters)
+        job["models"], blocking, _ = manifest.build_models(
+            audited, "123456", "SANDBOX", "2025", buildings=["BLDA", "BLDB"], letters=letters,
+            remove_existing_links=True)
+        self.assertEqual(blocking, [])
+        for m in manifest.active_models(job["models"]):
+            m["status"] = manifest.RELINKED
+            m["cloud"] = {"model_guid": m["key"]}
+        return job
+
+    def test_renamed_file_clears_block_and_reopens_same_building_peers(self):
+        job = self._job()
+        blocked = manifest.blocked_models(job)[0]
+        renamed = _audit("PN000001_TEMPLATE_BLDA_2025_STRU")
+        problem, _ = manifest.retry_blocked(job, blocked, renamed, app_version="2025")
+        self.assertIsNone(problem)
+        self.assertEqual(manifest.blocked_models(job), [])
+        new = job["models"][4]
+        self.assertEqual(new["key"], "BLDA/STRU")
+        self.assertEqual(new["new_name"], "PN123456_SANDBOX_BLDA_2025_STRU")
+        self.assertEqual(new["status"], manifest.PENDING)
+        self.assertEqual(new["source_path"], renamed["path"])
+        by_key = dict((m["key"], m) for m in job["models"])
+        # Same building: links to the new model must be added, so they run again.
+        for key in ("BLDA/ARCH", "BLDA/MECH"):
+            self.assertEqual(by_key[key]["status"], manifest.UPLOADED)
+            self.assertIn("PN123456_SANDBOX_BLDA_2025_STRU", by_key[key]["error"])
+        for key in ("BLDB/ARCH", "BLDB/MECH"):
+            self.assertEqual(by_key[key]["status"], manifest.RELINKED)
+        plan = linkplan.deployment_missing_links(job["models"], {
+            "BLDA/ARCH": ["BLDA/MECH"], "BLDA/MECH": ["BLDA/ARCH"],
+            "BLDB/ARCH": ["BLDB/MECH"], "BLDB/MECH": ["BLDB/ARCH"]})
+        self.assertEqual(plan, {"BLDA/ARCH": ["BLDA/STRU"], "BLDA/MECH": ["BLDA/STRU"],
+                                "BLDA/STRU": ["BLDA/ARCH", "BLDA/MECH"]})
+
+    def test_picked_discipline_clears_block(self):
+        job = self._job()
+        blocked = manifest.blocked_models(job)[0]
+        audited = dict(_audit("Structure model"), picked_disc="STRU")
+        problem, warnings = manifest.retry_blocked(job, blocked, audited)
+        self.assertIsNone(problem)
+        self.assertEqual(job["models"][4]["key"], "BLDA/STRU")
+        self.assertTrue(any("non-standard" in w for w in warnings))
+
+    def test_still_bad_name_stays_blocked_with_new_path(self):
+        job = self._job()
+        blocked = manifest.blocked_models(job)[0]
+        problem, _ = manifest.retry_blocked(job, blocked, _audit("Still no discipline"))
+        self.assertIn("known discipline", problem)
+        self.assertEqual(blocked["status"], manifest.BLOCKED)
+        self.assertEqual(blocked["old_name"], "Still no discipline")
+        self.assertEqual(blocked["error"], problem)
+        self.assertEqual(len(job["models"]), 5)
+        self.assertTrue(all(m["status"] == manifest.RELINKED
+                            for m in manifest.active_models(job["models"])))
+
+    def test_discipline_already_in_building_stays_blocked(self):
+        job = self._job()
+        blocked = manifest.blocked_models(job)[0]
+        problem, _ = manifest.retry_blocked(job, blocked, _audit("PN000001_TEMPLATE_2025_ARCH"))
+        self.assertIn("already has a BLDA/ARCH model", problem)
+        self.assertEqual(blocked["status"], manifest.BLOCKED)
+        problem, _ = manifest.retry_blocked(job, blocked, _audit("PN000001_TEMPLATE_2025_MP"))
+        self.assertIn("overlaps MECH", problem)
+
+    def test_newer_revit_stays_blocked(self):
+        job = self._job()
+        blocked = manifest.blocked_models(job)[0]
+        problem, _ = manifest.retry_blocked(
+            job, blocked, _audit("PN000001_TEMPLATE_2026_STRU", version="2026"), "2025")
+        self.assertIn("Revit 2026", problem)
+
+    def test_letters_are_kept(self):
+        job = self._job(letters=True)
+        blocked = manifest.blocked_models(job)[0]
+        manifest.retry_blocked(job, blocked, _audit("PN000001_TEMPLATE_2025_STRU"))
+        self.assertEqual(job["models"][4]["new_name"], "PN123456_SANDBOX_BLDA_2025_S")
+        # Older jobs didn't store it: read it from the planned names.
+        del job["letters"]
+        self.assertTrue(manifest.job_letters(job))
+
+    def test_blocked_job_roundtrip(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            path = os.path.join(tmp, "job.json")
+            job = self._job()
+            manifest.save(job, path)
+            loaded = manifest.load(path)
+            self.assertEqual(loaded, job)
+            self.assertEqual(len(manifest.blocked_models(loaded)), 1)
+            self.assertEqual(manifest.missing_folders(loaded), [])
         finally:
             shutil.rmtree(tmp)
 
