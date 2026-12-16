@@ -196,7 +196,7 @@ def step2():
 choice = forms.CommandSwitchWindow.show(
     [STEP1, STEP2],
     message="Copy a model and everything it links into a new Forma folder, names unchanged, "
-            "and link the copies to each other.")
+            "and link the copies to each other.", title="Firm Tools")
 if choice == STEP1:
     step1()
 elif choice == STEP2:

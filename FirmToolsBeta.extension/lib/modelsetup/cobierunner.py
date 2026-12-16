@@ -17,8 +17,6 @@ from modelaudit import opener
 from modelaudit.csvio import to_text
 
 HEADERS = cobieplan.SUMMARY_HEADERS
-LINKED = (u"Revit has this model open as a link, so it can't be changed while linked. "
-          u"Close the host model (or unload the link), then run again.")
 
 
 def _skip_row(label, why):
@@ -42,21 +40,22 @@ def run(app, targets, table, check_only, log, comment, fields=None, overwrite=Fa
             doc = opener.find_open(app, target)
             opened_here = doc is None
             if opened_here:
-                problem = runner._version_problem(app, target, open_unknown)
+                problem = runner.version_problem(app, target, open_unknown)
                 if problem:
                     log.warn(u"  skipped: " + problem)
                     rows.append(_skip_row(label, u"not opened: " + problem))
                     continue
                 try:
-                    doc = runner._open(app, target)
+                    doc = runner.open_target(app, target)
                 except Exception as ex:
                     msg = u"couldn't open ({0}: {1})".format(type(ex).__name__, to_text(ex))
                     log.error(u"  " + msg)
                     rows.append(_skip_row(label, msg))
                     continue
-            if doc.IsLinked:
-                log.warn(u"  skipped: " + LINKED)
-                rows.append(_skip_row(label, u"not changed: " + LINKED))
+            problem = runner.linked_document_problem(doc)
+            if problem:
+                log.warn(u"  skipped: " + problem)
+                rows.append(_skip_row(label, u"not changed: " + problem))
                 continue
             results = {}
             try:

@@ -52,7 +52,7 @@ options = [SCAN, HERE] if (doc is not None and not doc.IsFamilyDocument and len(
 how = options[0] if len(options) == 1 else forms.CommandSwitchWindow.show(
     options, message=u"{0} is loaded or updated in every model; sheets using it update with it.\n\n"
                      u"Next: which OTHER titleblock families should move to it? "
-                     u"Where should that list come from?".format(standard))
+                     u"Where should that list come from?".format(standard), title="Firm Tools")
 if not how:
     script.exit()
 stamp = time.strftime("%Y%m%d_%H%M%S")
@@ -102,14 +102,14 @@ if pairs:
     choice = forms.CommandSwitchWindow.show(
         [ONE_BY_ONE] + [u"All to: " + t for t in types] + [LEAVE],
         message=u"{0} titleblock type(s) have no type with the same name in {1}:\n{2}\n\n"
-                u"Send them to:".format(len(pairs), standard, shown))
+                u"Send them to:".format(len(pairs), standard, shown), title="Firm Tools")
     if not choice:
         script.exit()
     for f, t in pairs:
         if choice == ONE_BY_ONE:
             to = forms.CommandSwitchWindow.show(
                 types + [LEAVE], message=u"{0} : {1}   ({2} sheet(s)) goes to:".format(
-                    f, t, found_types[(f, t)]))
+                    f, t, found_types[(f, t)]), title="Firm Tools")
             if not to:
                 script.exit()
         else:
@@ -123,7 +123,8 @@ FAMILY_VALUES = "Use the .rfa's values (overwrite the model's type parameter val
 MODEL_VALUES = "Keep the model's type parameter values"
 values = forms.CommandSwitchWindow.show(
     [FAMILY_VALUES, MODEL_VALUES],
-    message=u"Where {0} is already in a model, whose type parameter values win?".format(standard))
+    message=u"Where {0} is already in a model, whose type parameter values win?".format(standard),
+    title="Firm Tools")
 if not values:
     script.exit()
 overwrite_values = values == FAMILY_VALUES
@@ -131,14 +132,16 @@ overwrite_values = values == FAMILY_VALUES
 DELETE = "Delete them (only once nothing uses them)"
 KEEP = "Keep them in the model"
 answer = forms.CommandSwitchWindow.show(
-    [KEEP, DELETE], message="The replaced titleblock families, once no sheet uses them:")
+    [KEEP, DELETE], message="The replaced titleblock families, once no sheet uses them:",
+    title="Firm Tools")
 if not answer:
     script.exit()
 delete_old = answer == DELETE
 
 CHANGE = "Update the models"
 CHECK = "Check only (change nothing, just report)"
-mode = forms.CommandSwitchWindow.show([CHECK, CHANGE], message="Update the models, or check first?")
+mode = forms.CommandSwitchWindow.show([CHECK, CHANGE], message="Update the models, or check first?",
+                                      title="Firm Tools")
 if not mode:
     script.exit()
 check_only = mode == CHECK

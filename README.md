@@ -24,13 +24,19 @@ models): [how-to](FirmToolsBeta.extension/docs/model-audit-howto.md),
 
 ## Tester copy
 Testers don't need the repo. Publish the extension to a shared folder and have them add that
-folder (the one that *contains* `FirmToolsBeta.extension`) in step 2. To refresh it after a change,
-from the repo folder:
+folder (the one that *contains* `FirmToolsBeta.extension`) in step 2. To publish or refresh it,
+from the repo folder (D100):
 ```
-robocopy FirmToolsBeta.extension "<shared folder>\FirmToolsBeta.extension" /MIR /XD __pycache__ /XF *.pyc _forma_deploy_job.json
+python tools/publish_beta.py "<shared folder>" --dry-run   # see what would change
+python tools/publish_beta.py "<shared folder>"             # publish (asks first)
 ```
-`/MIR` makes the copy match the repo exactly (it removes files that were deleted here). Testers then
-**pyRevit → Reload**. Don't add both the repo and the tester copy on the same computer: the tab
+Keep the shared folder's path short (e.g. `C:\FirmTools` or `S:\BIM\FirmTools`): Windows stops at
+260 characters and pyRevit then silently drops buttons, starting with the stacked ones. The script
+refuses a folder that's too deep. It makes the copy match the repo (new and changed files copied, removed ones deleted; caches, job
+files, logs and credentials skipped) and writes `version.json` with the date and commit. Commit
+first: it warns if the extension has uncommitted changes. Code fixes reach testers on their next
+click; when buttons were added, moved or renamed, tell them to use **About / Update** (Beta
+panel, far left) → **Reload now**. Don't add both the repo and the tester copy on the same computer: the tab
 would load twice.
 
 ## Deploy buttons

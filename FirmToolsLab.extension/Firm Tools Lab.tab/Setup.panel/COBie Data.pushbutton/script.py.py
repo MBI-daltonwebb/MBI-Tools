@@ -82,7 +82,8 @@ last = last_crosswalk()
 OTHER = "Choose a crosswalk CSV..."
 path = None
 if last:
-    choice = forms.CommandSwitchWindow.show([last, OTHER], message="Which crosswalk CSV?")
+    choice = forms.CommandSwitchWindow.show([last, OTHER], message="Which crosswalk CSV?",
+                                            title="Firm Tools")
     if not choice:
         script.exit()
     if choice != OTHER:
@@ -114,7 +115,8 @@ source, targets = picker.choose_targets(doc, output, "Which models should get CO
                                         "fill", "Fill these")
 WRITE = "Write the values"
 CHECK = "Check only (change nothing, just report)"
-mode = forms.CommandSwitchWindow.show([CHECK, WRITE], message="Write, or check first?")
+mode = forms.CommandSwitchWindow.show([CHECK, WRITE], message="Write, or check first?",
+                                      title="Firm Tools")
 if not mode:
     script.exit()
 check_only = mode == CHECK
@@ -123,7 +125,8 @@ if not check_only:
     KEEP = "Keep values already filled in (safe)"
     REPLACE = "Replace them with the crosswalk's value"
     answer = forms.CommandSwitchWindow.show(
-        [KEEP, REPLACE], message="A parameter already has a different value. Then:")
+        [KEEP, REPLACE], message="A parameter already has a different value. Then:",
+        title="Firm Tools")
     if not answer:
         script.exit()
     overwrite = answer == REPLACE

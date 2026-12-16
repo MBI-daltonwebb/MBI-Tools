@@ -49,13 +49,25 @@ class BuildGuidesTests(unittest.TestCase):
         for name, b in buttons.items():
             self.assertTrue(b["tab"] and b["panel"], name)
 
-    def test_location_inserted_before_steps(self):
+    def test_location_goes_under_scope(self):
         buttons = {"X": {"tab": "T", "panel": "P", "path": "/nowhere", "extension": "E"}}
-        blocks = bg.parse_blocks("# X\n\nIntro\n\n## Steps\n1. Go\n")
         loc = bg.location_block("X", buttons)
-        self.assertEqual(loc[0], ("h", (2, "Where it is")))
-        self.assertIn("**T** tab > **P** panel", loc[1][1])
+        self.assertIn("**T** tab > **P** panel > **X**", loc[0][1])
+        self.assertEqual(loc[1][0], "img")
 
+    def test_split_cell(self):
+        self.assertEqual(bg.split_cell("Do it.<br>- one<br/>- two<br>(Insert image here: A)"),
+                         [("p", "Do it."), ("bullet", "one"), ("bullet", "two"),
+                          ("p", "(Insert image here: A)")])
+        self.assertEqual(bg.split_cell(""), [("p", "")])
+
+    def test_steps_and_revisions(self):
+        blocks = bg.parse_blocks("## Procedure Steps\n\n| No. | Activity | Who | What | Docs |\n|---|---|---|---|---|\n"
+                                 "| 1 | Open it | Model author | Click it | |\n\n## Revision History\n\n"
+                                 "| No. | Description | Revised by | Date |\n|---|---|---|---|\n| 1 | First | DW | 2026-12-10 |\n")
+        table = [d for k, d in blocks if k == "table"][0]
+        self.assertEqual(bg.steps_table(table), [("1", "Open it", "Model author", "Click it", "")])
+        self.assertEqual(bg.revisions(blocks), [["1", "First", "DW", "2026-12-10"]])
 
 if __name__ == "__main__":
     unittest.main()

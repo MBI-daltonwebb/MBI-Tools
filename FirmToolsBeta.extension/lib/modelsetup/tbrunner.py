@@ -47,8 +47,9 @@ def scan(app, targets, log, progress=None, cancelled=None):
                 if opened_here:
                     try:
                         doc.Close(False)
-                    except Exception:
-                        pass
+                    except Exception as close_ex:
+                        log.warn(u"  {0}: couldn't close after looking ({1})".format(
+                            target["label"], to_text(close_ex)))
     return found, found_types
 
 
@@ -74,19 +75,19 @@ def run(app, rfa_path, standard, standard_types, targets, replace, auto_copies, 
             doc = opener.find_open(app, target)
             opened_here = doc is None
             if opened_here:
-                problem = runner._version_problem(app, target, open_unknown)
+                problem = runner.version_problem(app, target, open_unknown)
                 if problem:
                     log.warn(u"  skipped: " + problem)
                     rows.extend(_skip_rows(label, u"not opened: " + problem))
                     continue
                 try:
-                    doc = runner._open(app, target)
+                    doc = runner.open_target(app, target)
                 except Exception as ex:
                     msg = u"couldn't open ({0}: {1})".format(type(ex).__name__, to_text(ex))
                     log.error(u"  " + msg)
                     rows.extend(_skip_rows(label, msg))
                     continue
-            problem = runner._linked_document_problem(doc)
+            problem = runner.linked_document_problem(doc)
             if problem:
                 log.warn(u"  skipped: " + problem)
                 rows.extend(_skip_rows(label, u"not changed: " + problem))
@@ -116,8 +117,9 @@ def run(app, rfa_path, standard, standard_types, targets, replace, auto_copies, 
                 if opened_here:
                     try:
                         doc.Close(False)
-                    except Exception:
-                        pass
+                    except Exception as close_ex:
+                        log.error(u"  couldn't close after failure ({0}: {1})".format(
+                            type(close_ex).__name__, to_text(close_ex)))
                 rows.extend(_skip_rows(label, u"failed, nothing saved: {0}".format(to_text(ex))))
                 continue
             counts = tbplan.summary(actions)
@@ -147,6 +149,8 @@ def run(app, rfa_path, standard, standard_types, targets, replace, auto_copies, 
                 try:
                     doc.Close(False)
                 except Exception as ex:
+                    log.error(u"  couldn't close after processing ({0}: {1})".format(
+                        type(ex).__name__, to_text(ex)))
                     saved = u"{0}; couldn't close ({1}: {2})".format(
                         saved, type(ex).__name__, to_text(ex))
             rows.extend(tbplan.report_rows(label, actions, saved,

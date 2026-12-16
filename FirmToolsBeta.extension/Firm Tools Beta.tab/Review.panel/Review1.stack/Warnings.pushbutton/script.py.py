@@ -32,7 +32,8 @@ out_root = None
 last = cfg.get_option("out_root", "")
 if last and os.path.isdir(last):
     choice = forms.CommandSwitchWindow.show([last, OTHER],
-                                            message="Where should the results go?")
+                                            message="Where should the results go?",
+                                            title="Firm Tools")
     if not choice:
         script.exit()
     out_root = None if choice == OTHER else choice

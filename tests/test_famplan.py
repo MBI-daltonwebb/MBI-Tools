@@ -132,5 +132,84 @@ class PathTests(unittest.TestCase):
         self.assertEqual(fp.report_rows(u"D1.rfa", [], u"")[0][4], u"nothing to do")
 
 
+class ValueTests(unittest.TestCase):
+    def test_yes_no_and_int(self):
+        self.assertEqual(fp.yes_no(u" Yes "), 1)
+        self.assertEqual(fp.yes_no(u"false"), 0)
+        self.assertIsNone(fp.yes_no(u"maybe"))
+        self.assertEqual(fp.int_value(u"no"), 0)
+        self.assertEqual(fp.int_value(u"12"), 12)
+        self.assertEqual(fp.int_value(u"3.0"), 3)
+        self.assertRaises(ValueError, fp.int_value, u"2.5")
+        self.assertRaises(ValueError, fp.int_value, u"abc")
+
+    def test_set_value_on_existing(self):
+        r = rules(values=[{"name": u"width", "value": u"600 mm"}])
+        acts = fp.plan(r, PARAMS)
+        self.assertEqual(summary(acts), [(fp.VALUE, u"width", True, u"")])
+        self.assertEqual(acts[0]["value"], u"600 mm")
+
+    def test_value_skipped_when_missing_or_formula(self):
+        r = rules(values=[{"name": u"Nope", "value": u"1"}, {"name": u"Area", "value": u"5"},
+                          {"name": u"Depth", "value": u"2"}],
+                  formulas=[{"name": u"Depth", "formula": u"Width / 2"}])
+        notes = dict((a["name"], (a["do"], a["note"])) for a in fp.plan(r, PARAMS)
+                     if a["kind"] == fp.VALUE)
+        self.assertEqual(notes[u"Nope"], (False, u"not in this family"))
+        self.assertFalse(notes[u"Area"][0])
+        self.assertIn(u"formula", notes[u"Area"][1])
+        self.assertFalse(notes[u"Depth"][0])
+
+    def test_value_on_renamed_parameter(self):
+        r = rules(rename=[{"from": u"Old Note", "to": u"Note"}],
+                  values=[{"name": u"Note", "value": u"hello"}])
+        acts = fp.plan(r, PARAMS)
+        self.assertEqual([a["kind"] for a in acts], [fp.RENAME, fp.VALUE])
+        self.assertTrue(acts[1]["do"])
+
+    def test_add_then_write(self):
+        r = rules(add=[{"guid": GUID, "name": u"Fire Rating", "instance": False,
+                        "group_id": u"", "group_label": u"", "value": u"1 HR"}])
+        acts = fp.plan(r, PARAMS)
+        self.assertEqual(summary(acts), [(fp.ADD, u"Fire Rating", True, u""),
+                                         (fp.VALUE, u"Fire Rating", True, u"")])
+        self.assertIn(u"Value of Fire Rating: 1 HR", fp.summary_lines(r))
+
+    def test_add_already_there_still_writes(self):
+        r = rules(add=[{"guid": u"AAAA", "name": u"Manufacturer", "value": u"Acme"}])
+        acts = fp.plan(r, PARAMS)
+        self.assertEqual([(a["kind"], a["do"]) for a in acts],
+                         [(fp.ADD, False), (fp.VALUE, True)])
+
+    def test_add_name_clash_does_not_write(self):
+        r = rules(add=[{"guid": GUID, "name": u"Width", "value": u"3"}])
+        acts = fp.plan(r, PARAMS)
+        self.assertEqual([(a["kind"], a["do"]) for a in acts],
+                         [(fp.ADD, False), (fp.VALUE, False)])
+        self.assertEqual(acts[1]["note"], u"the parameter wasn't added")
+
+    def test_add_without_value_has_no_value_action(self):
+        r = rules(add=[{"guid": GUID, "name": u"Fire Rating", "value": u"  "}])
+        self.assertEqual([a["kind"] for a in fp.plan(r, PARAMS)], [fp.ADD])
+
+    def test_validate_values(self):
+        self.assertEqual(fp.validate(rules(values=[{"name": u"Width", "value": u"1"}])), [])
+        self.assertTrue(fp.validate(rules(values=[{"name": u"", "value": u"1"}])))
+        self.assertTrue(fp.validate(rules(values=[{"name": u"Width", "value": u"1"},
+                                                  {"name": u"width", "value": u"2"}])))
+
+    def test_old_rules_file_loads(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            path = os.path.join(tmp, u"r.json")
+            with open(path, "w") as f:
+                f.write('{"version": 1, "sp_file": "", "remove": ["Old Note"]}')
+            r = fp.load(path)
+            self.assertEqual(r["values"], [])
+            self.assertEqual(fp.validate(r), [])
+        finally:
+            shutil.rmtree(tmp)
+
+
 if __name__ == "__main__":
     unittest.main()

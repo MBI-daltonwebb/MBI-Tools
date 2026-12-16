@@ -8,8 +8,12 @@ are published copies, so edits go here and get rebuilt.
 - `<slug>/shots.md`: screenshots to take during the Revit test run; `<slug>/img/`: the screenshots
 - `common/`: sections shared by several guides, pulled in with `{{common:<name>}}`
 - `_template/`: `guide_template.md`, `shots_template.md`, and the firm Word template
-  (`KB Article or SOP_V2.docx`). Guides use the template's sections; the build fills its header
-  (tool name, Created/Revised from `created`/`updated`) and copies its formatting
+  (`MBI Procedure Template.docx`). Guides use its sections (Purpose, Scope, Definitions, Procedure
+  Steps, Supporting Documents); the build fills its cover page from the front matter (`title`,
+  `updated`, `status`, `department`, `owner`) and the guide's Revision History table, and copies its
+  formatting. The Procedure Steps table (Step, Activity, Responsible, Description, Supporting
+  Documents) becomes the box-and-wire diagram and the step chart; in a cell `<br>` starts a new
+  line and `<br>- ` a bullet
 - `build/`: generated `.docx` and `.html` (git-ignored)
 
 Commands (CPython 3 with `python-docx`):

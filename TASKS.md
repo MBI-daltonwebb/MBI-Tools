@@ -22,6 +22,72 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [x] 2026-12-09 · Deploy to Folder: its own icon (Tabler folder-up, D99)
 - [ ] [home] Deploy to Folder: guide in `guides/` once it has passed a run
 
+## Revit 2026 readiness (REVIT-VERSIONS.md, started 2026-12-16)
+- [x] 2026-12-16 · REVIT-VERSIONS.md: 2025 → 2026 API crosswalk, checked against the code
+- [x] 2026-12-16 · `tools/check_revit_api.py` + `tests/test_check_revit_api.py`: unit tests fail on removed/renamed Revit API; existing 2023 fallbacks marked `# api-ok`
+- [ ] [work] Confirm the installed pyRevit supports Revit 2026; load Firm Tools Beta in 2026
+- [ ] [work] Revit 2026 smoke run: Links and Coordinates, Warnings (ElementId from a number), Project Info, COBie Data
+- [ ] [home] COBie setup files / BIMLink mappings: anything keyed on "OmniClass Number" / "OmniClass Title"? (2026 shows "Classification Number" / "Classification Title")
+- [ ] [home] Model Audit: decide whether parameter-name columns should map OmniClass ↔ Classification names so a 2025 and 2026 model compare cleanly
+
+## View Templates: add view filters (D105, started 2026-12-14)
+- [x] 2026-12-14 · Second job on the View Templates button: pick filters from a file or open model,
+  copy into models, put on templates by name or all, graphics from a source template;
+  `vfplan` (pure, 11 tests), `viewfilters`, `vfrunner`; HOWTO section
+- [ ] [work] Reload pyRevit; work through the 2026-12-14 View filters checks in TESTING.md (Check only first)
+- [x] 2026-12-15 · Guides: View Templates split in two (Dalton): `guides/view-templates/` (Copy View
+  Templates, revision 2: job choice, linked targets D106) and `guides/view-filters/` (Add View Filters,
+  revision 1 from the 2026-12-14 runs). `doc_name` front matter names the Word files when one button
+  has several guides; old `View Templates - Guide.docx` moved to `guides/build/_old/`
+- [ ] [you] Should a same-name filter with different rules ever be updated to the source's rules? (now: never, D105)
+- [x] 2026-12-14 · Open (and Unload) for linked targets in both View Templates jobs (D106)
+- [ ] [home] Same `runner.unload_links_to` / `reload_links` in Shared Parameters (`runner.py`), Parameter
+  Groups (`grouprunner`), Titleblocks (`tbrunner`) and COBie Data (`cobierunner`, lab) once D106 passes:
+  they still skip local models loaded as links. Project Info has its own unload/restore; Review tools
+  only read, so linked copies are fine there
+
+## Model Review: all-in-one Review button (lab, D102; started 2026-12-11)
+- [x] 2026-12-11 · `FirmToolsLab.extension`: Model Review button runs Standards Audit, Links and
+  Coordinates and Warnings with each model opened once; `reviewall/` (`plan`, `summary` pure, 8 tests; `runner`)
+- [ ] [work] Reload pyRevit: Firm Tools Lab tab shows (if not, add the repo folder's lab extension path in pyRevit)
+- [ ] [work] Run it on the open model, then a folder of 3+ models; work through its TESTING.md checks
+- [ ] [work] Time it against the three buttons run one after another on the same models
+- [ ] [you] Add Batch Export as an optional fourth check? (needs every workset open, so models open slower)
+- [ ] [home] Once it passes: move into the Review panel (large button?) per README "When a lab tool passes"
+
+## Combine coworkers' tools into MBI Tools (started 2026-12-10)
+Goal (Dalton): Firm Tools Beta, the firm's existing MBI Tools extension and a coworker's tools become one
+pyRevit extension, kept in this repo (renamed on GitHub to `MBI-daltonwebb/MBI-Tools`). Changes D97/D99/D100
+(those keep MBI naming out of the beta and leave About / Update behind): add a D-entry once the layout is settled.
+- [ ] [you] Get a copy of the MBI Tools extension; put it in `incoming/mbi-tools/` (not on the pyRevit path)
+- [ ] [you] Coworker's repo: get read access (collaborator on GitHub) or a zip; pick: copy files only, or bring in its git history
+- [ ] [you] Cutover date with the coworker: after it, their changes go in this repo, not theirs
+- [ ] [home] Inventory both: buttons, bundle types (pushbutton/.cs/.dll invoke/.dyn content), libs, IronPython vs CPython, Revit versions, clashing names
+- [ ] [you] Combined layout: panels and which duplicate tools win (D-entry)
+- [x] 2026-12-10 · Icons: tiles in panel color (D101), `tools/make_tiles.py`; applied to the repo and the AppData test copy
+- [ ] [work] Draft combined layout in the AppData test copy, check in Revit after a restart (Reload keeps old panel order):
+  MBI panels first, condensed from 9 to 4 with stacked buttons and MBI's names on one line:
+  Help (Update Tools, Request Form) · Family (Family Export, Interior Data Sheets) · Room (Center Room Tags,
+  Renumber Rooms) · Annotation (Toggle Grid/Level Bubbles, Set View Annotation Crop | Text Note Alignment,
+  Text Note Case Converter, Set Filled Region Line Style); then Beta, Deploy, Setup (+ Project Setup), Review.
+  Empty old panel folders (Datum, Drafting, Renumber, Sheets, Text, Views) deleted 2026-12-10
+- [x] 2026-12-11 · Test copy has no `lib/mbi_logger.py`: do-nothing stand-in added to the test copy and the repo `lib/` (real logger still to port)
+- [ ] [you] MBI icons: keep MBI blue or give their panels tile colors too
+- [ ] [home] Port buttons into the panel layout, logic into `lib/` packages, per CLAUDE.md rules; HOWTO, icons, tests
+- [ ] [work] Every button opens in Revit 2023 and the firm's newer versions; log in TESTING.md
+- [x] 2026-12-10 · Inventory of MBI Tools (Yuriy Chernets, v0.1 beta, from Dalton's %APPDATA%\pyRevit\Extensions copy):
+  13 pushbuttons in 10 panels (Help, Setup, Sheets, Family, Room, Renumber, Datum, Drafting, Views, Text), all pyRevit
+  Python + WPF xaml, no DLLs/C#/Dynamo; `script.py` names (not `.py.py`, cf. D18); every button calls `lib/mbi_logger.py`
+  (usage row per click to an Azure append blob, local queue in %LOCALAPPDATA%\MBI_Tools_Logger); Update Tools is a placeholder
+- [ ] [you] Logger: the Azure SAS token is hard-coded in `mbi_logger.py`. Before it enters this repo, move it out of source
+  (installer-set env var `MBI_LOGGER_BLOB_SAS_TOKEN` or a config file the installer drops); ask Yuriy/IT whether to rotate it
+- [ ] [home] Logger: finds the caller by 'MBI Tools.tab' + 'script.py' in the path; make it work for the merged tab and
+  `script.py.py`, then add it to every Firm Tools Beta button
+- [ ] [work] D18 recheck: MBI Tools' `script.py` buttons load at work, so `script.py.py` may not be needed
+- [ ] [you] Release plan (discussed 2026-12-10): repo = final home; shipped as an installer through Intune Company
+  Portal. Decide: release cadence + hotfix rule, pilot group before everyone, who builds/uploads the Intune package (IT?),
+  install location and how the extension path gets into each user's pyRevit config. Replaces D99/D100's shared-folder publish: D-entry
+
 ## Next
 - [x] 2026-11-30 · SP File Editor: `spwrite.py` — serialize back to Revit .txt (UTF-16 LE + BOM); 20 passing tests
 - [x] 2026-11-30 · SP File Editor: `spcompare.py` — diff two parsed files by GUID, fall back to name
@@ -59,10 +125,22 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
 - [ ] [work] Ask IT/ACC admin about an APS app (needed for the "folder path" option)
 - [ ] [home] Design Automation for Revit: APS documents `SaveAsCloudModel` (workshared) since Revit 2022; the hands-on spike is in ProjectStartup/TASKS.md
 
-- [ ] [home] After the full collection review: CATALOG.md of reusable building blocks (picker, opener,
-  runners, csvio, HTML reports, naming, manifest, revit_utils) and recipes for new tools; generated from
-  module docstrings, with a test that fails when a lib module is missing from it
-- [ ] [you] Catalog: move cross-tool code out of the `shared.py` cross-imports into one common lib? (decide during the catalog)
+- [x] 2026-12-11 · CATALOG.md (D103): recipes, quick lookup, gaps (hand-written) + buttons, modules,
+  who-uses-what, repeated code, every public function (`tools/make_catalog.py`); `tests/test_catalog.py`
+- [ ] [you] Catalog gaps: move cross-tool code into one common lib, or just tidy in place? CATALOG.md
+  "Gaps and overlaps" lists what would move (write loop, HTML report helpers, picker/ui, copied helpers)
+- [x] 2026-12-14 · Setup runners tidied (D104): `modelsetup.runner` helpers public (`version_problem`,
+  `open_target`, `linked_document_problem`); linked-model message no longer says "run Shared Parameters";
+  View Templates and Titleblocks log failed closes; COBie Data uses the shared linked check; Parameter
+  Groups uses `runner`'s status words; dead `IsLinked` checks removed
+- [ ] [work] D104: run View Templates, Titleblocks, Parameter Groups and Shared Parameters
+  once each (Check only is enough) on a folder of 2 models; work through the D104 checks in TESTING.md
+- [ ] [home] Catalog gap 1: `change_models(...)` shared write loop for Shared Parameters, View Templates,
+  Titleblocks, COBie Data and Parameter Groups (hooks: skip check, changed test, skip rows, extra
+  tables). Project Info stays its own. After the D104 checks pass
+- [ ] [home] Catalog gap 2: one `htmlreport` module (escape, tables, filters, page style) for
+  warnreport, linkreport, upgradereport, translatereport
+- [ ] [home] Catalog gap 4: Deploy to Folder's UI steps 1 to 3 into a shared module with Deploy Models (D94)
 
 - [x] 2026-12-07 · Translation Copy button (D90): `translateplan.py` (pure, 19 tests),
   `translator.py`, button on the Forma Deploy tab; HOWTO section
@@ -72,6 +150,8 @@ Move items to Done with the date. Big decisions go in DECISIONS.md.
   vs original); a fresh run to confirm unloaded links in the original stay unloaded
 - [x] 2026-12-09 · Translation Copy: its own icon (Tabler language, D99)
 - [ ] [home] Translation Copy: fix whatever the first run turns up
+- [x] 2026-12-10 · Translation Copy: HOWTO says up front that a cleanup pass follows Step 2, with an "After Step 2: your cleanup" checklist by report section
+- [ ] [home] Translation Copy: add the same cleanup checklist as the last step of its guide when the guide is written (GUIDES.PLAN.md)
 
 ## Tool guides (GUIDES.PLAN.md, proposed 2026-12-07)
 Reorganize first, then guides. Word (firm template) + OneNote, built from `guides/` in the repo.
@@ -92,15 +172,26 @@ Reorganize first, then guides. Word (firm template) + OneNote, built from `guide
   one-line labels on stacked buttons, libs merged, path hacks removed, tests and tools repointed
   (468 of 472 pass on Linux; the 4 are Upgrade Files tests with `C:\` paths), HOWTO reordered by
   panel, CLAUDE.md/README/docs updated. Old folders in `_to_delete/` (git-ignored)
+- [ ] [home] Project Info / Shared Parameters / COBie Data: check the shared parameter file with
+  `spfile` + `spwrite.problems()` before Revit opens it, and name the bad parameters instead of
+  Revit's "Error in readParamDatabase" (2026-12-10, BKR file: 148 Family Type params with no category)
+- [x] 2026-12-10 · BKR playground file: saved by the first SP File Editor (`4749b9a`, fixed in `520328a`);
+  repaired from the standard `Shared Parameters - BKR.txt` (TESTING 2026-12-10)
+- [ ] [work] SP File Editor: open a COPY of the standard BKR file in Revit, save with no edits, Compare
+  with the original (no differences, 148 Family Type categories and 5 locks kept); delete any other
+  files saved with the Nov 30 version
 - [ ] [work] Reorganization: in pyRevit remove the old extension folder entries if any and the
   `mockups\ribbon` entry, reload; every button opens; log in TESTING.md (2026-12-09 open checks)
 - [ ] [you] Delete `_to_delete/` (old FormaDeploy/ModelAudit/ModelSetup shells) and `.claude/worktrees/` by hand
-- [ ] [you] Tester copy: pick the shared folder (SharePoint-synced or file server) and who tests first
-- [ ] [home] Guides: rebuild with `tools/build_guides.py` ("Where it is" now reads Firm Tools Beta > panel)
+- [ ] [you] Tester copy: pick the shared folder (short path: deep OneDrive/SharePoint paths drop buttons, 2026-12-10) and who tests first
+- [x] 2026-12-10 · About / Update button (Beta panel, far left; first tried in the Review slide-out), `startup.py`, `tools/publish_beta.py`,
+  `lib/firmtools` (10 tests) (D100)
+- [ ] [work] About / Update: checks in TESTING.md 2026-12-10; first real publish with `tools/publish_beta.py`
+- [x] 2026-12-10 · Guides: rebuilt; "Where it is" reads Firm Tools Beta > panel (under Scope)
 - [ ] [home] After the reorganization: catch up TESTING.md's open checks (144 open on 2026-12-07) from
   past test chats in this project and what Dalton confirms; one dated entry per result, ticks with it
 - [x] 2026-12-07 · Guides: firm template added (`guides/_template/KB Article or SOP_V2.docx`)
-- [ ] [you] Guides: which OneNote notebook, and who's the audience?
+- [x] 2026-12-10 · Guides (Dalton): OneNote = Tool Guides page in TECH REVIEWS (WIP), one subpage per guide
 - [x] 2026-12-07 · Guides framework: `guides/` (README, `_template/` guide + shot list,
   `common/setup.md`, `common/picking-models.md`), `tools/build_guides.py` (Word + OneNote HTML,
   `--check`, `--new`; "Where it is" read from the button folder), `tests/test_build_guides.py` (7 tests),
@@ -109,7 +200,7 @@ Reorganize first, then guides. Word (firm template) + OneNote, built from `guide
   its sections, headings, bullets, numbered steps, shaded-header tables, rule lines, closing line);
   guide template reorganized into the KB sections (Summary, Overview, Content / Details, Related,
   Definitions & Acronyms, Revision History, Lessons Learned)
-- [ ] [you] Guides: header label: "KB ARTICLE" (current default), "SOP", or something else?
+- [x] 2026-12-10 · Guides: KB template replaced by the firm `MBI Procedure Template.docx` (no header label question)
 - [ ] [work] Guides: open `guides/build/Deploy Models - Guide.docx` in Word and check it looks like the
   template (checked so far only in LibreOffice)
 - [x] 2026-12-07 · Guides: Deploy Models guide written from the code (15 steps, problems table from
@@ -134,8 +225,28 @@ Reorganize first, then guides. Word (firm template) + OneNote, built from `guide
 - [x] 2026-12-07 · Guides (Dalton): OneNote = TECH REVIEWS (WIP) section in the Standards Development
   notebook; trying Claude through OneNote on the web first
 - [ ] [work] Guides: take the pilot's screenshots during its TESTING.md run
-- [ ] [home] Guides: build pilot to Word and OneNote, review format, then the rest in tested order
-- [ ] [home] Guides: once every button has a guide, make `--check` a unit test; CLAUDE.md rule to update
+- [x] 2026-12-10 · Guides: builder fills the MBI Procedure template (cover: Document Status, Revision
+  History, Review and Approval; 1 Purpose, 2 Scope, 3 Definitions, 4 Procedure Steps with box-and-wire
+  diagram + step chart + 4.3-4.5, 5 Supporting Documents, END line); guide_template.md in that shape;
+  10 build tests
+- [x] 2026-12-10 · Guides: 22 written (every button but COBie Data, per Dalton), from HOWTO, the button
+  scripts' prompts and TESTING run entries (status in each Revision History row); all built to Word
+- [ ] [home] Guides: paste the 22 into OneNote under Tool Guides (Claude in Chrome wasn't connected
+  2026-12-10)
+- [ ] [you] Guides cover page: Document Number, Classification Code, Reviewer and Approver are left as
+  the template's placeholders; Accountable Department set to FGS Digital Delivery; header's
+  "Design-Build" kept as in the template. Change any?
+- [ ] [work] Guides: open a few of the Word files in Word (checked so far in LibreOffice only)
+- [ ] [home] Guides: COBie Data guide once the COBie tool settles
+- [x] 2026-12-11 · Revit Custom Tools FigJam board (figma.com/board/FVWv7ySd82rG4kdihnV9Ay): one card per
+  Firm Tools Beta button by panel, with status (tested in Revit / in testing / not tested yet / in
+  development, from TESTING.md), plus an "Add your tools" zone with a blank card and three lanes for coworkers
+- [ ] [home] FigJam board: update a card's status when a tool's TESTING.md entry changes it
+- [x] 2026-12-11 · FigJam board: each card says what the tool works on (open model, linked models,
+  folder, Forma, job file...) and what it changes; pill colors match their status. Dalton's statuses
+  recorded in TESTING.md (2026-12-11, not itemized); 9 guides' revision rows updated to match
+- [ ] [you] Guides: add the same "Works on / Changes" lines to each guide's Scope?
+- [ ] [home] Guides: once COBie Data has a guide, make `--check` a unit test; CLAUDE.md rule to update
   a guide with its button
 - [ ] [home] `test_formadeploy.UpgradeTests` (4 tests) error on Linux with "The structure root must
   contain every source file": check they pass on Windows; make the paths OS-neutral if not
@@ -194,6 +305,8 @@ Order not set yet. Skipped: Excel round-trip and project-wide find/replace (Idea
 - [x] 2026-12-03 · Family Batch button on Model Setup's Families panel (D81): `famplan.py` (pure, tested),
   `famedit.py`, `famrunner.py`; rules .json; Check only; output folder or overwrite with backup
 - [ ] [work] Family Batch: Check only, then changes, on a COPY of a family folder; work through its TESTING.md checks
+- [x] 2026-12-11 · Family Batch: Set values, and a value for added shared parameters (TESTING.md 2026-12-11)
+- [ ] [you] Family Batch: different values per type (e.g. from a CSV of family/type/parameter/value)?
 - [ ] [home] Family Batch: change a parameter's Properties group; set values on types; own icon
 - [x] 2026-12-03 · View Templates button on Model Setup's Views panel (D80): `vtplan.py` (pure, tested),
   `viewtemplates.py`, `vtrunner.py`

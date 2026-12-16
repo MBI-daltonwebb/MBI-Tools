@@ -28,7 +28,7 @@ if not os.path.isfile(config.APS_CREDENTIALS_FILE):
     ACC = "ACC folder (needs APS app from IT; not set up on this PC)"
 FOLDER = "Local models in a folder"
 source = forms.CommandSwitchWindow.show(
-    [JOB, ACC, FOLDER], message="Which models do you want to link together?")
+    [JOB, ACC, FOLDER], message="Which models do you want to link together?", title="Firm Tools")
 if not source:
     script.exit()
 
@@ -94,7 +94,7 @@ else:
         script.exit()
     subfolders = forms.CommandSwitchWindow.show(
         ["This folder only", "Include subfolders"],
-        message="Include models in subfolders?")
+        message="Include models in subfolders?", title="Firm Tools")
     if not subfolders:
         script.exit()
     try:
@@ -118,7 +118,8 @@ if busy:
 placement = forms.CommandSwitchWindow.show(
     [linker.ORIGIN, linker.SHARED],
     message="How should the links be placed?\n\nOrigin to origin: models from the same template.\n"
-            "Shared coordinates: only if the models already share coordinates.")
+            "Shared coordinates: only if the models already share coordinates.",
+            title="Firm Tools")
 if not placement:
     script.exit()
 

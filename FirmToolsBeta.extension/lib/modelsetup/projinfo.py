@@ -317,7 +317,7 @@ def _loaded_type_ids(host, ids):
         try:
             eid = ElementId(i)
         except Exception:
-            eid = ElementId(int(i))
+            eid = ElementId(int(i))  # api-ok: 2023 fallback
         try:
             if RevitLinkType.IsLoaded(host, eid):
                 out.append(eid)

@@ -70,11 +70,66 @@ def datatype_known(datatype, file_types=()):
     return dt in file_types or dt.upper() in KNOWN_DATATYPES or bool(_SPEC_ID.match(dt))
 
 
-def shared_file_datatype(datatype):
-    """Convert supported Revit spec IDs to shared-parameter-file datatype tokens.
+# Older-style discipline type names that a Revit-made file is known to use:
+# every one appears in the firm standard "Shared Parameters - BKR.txt", which
+# Revit opens. A spec ID from a model is only written as one of these (or a
+# KNOWN_DATATYPES name); a guessed token could make Revit reject the whole file.
+VERIFIED_DISCIPLINE_DATATYPES = (
+    u"HVAC_TEMPERATURE", u"PIPING_FLOW", u"HVAC_DUCT_SIZE", u"HVAC_AIR_FLOW",
+    u"PIPING_TEMPERATURE", u"PIPE_SIZE", u"HVAC_PRESSURE", u"PIPING_PRESSURE",
+    u"ELECTRICAL_CURRENT", u"HVAC_COOLING_LOAD", u"HVAC_VELOCITY", u"HVAC_HEATING_LOAD",
+    u"PIPING_VOLUME", u"ELECTRICAL_POWER", u"ELECTRICAL_POTENTIAL",
+    u"HVAC_THERMAL_RESISTANCE", u"ELECTRICAL_FREQUENCY",
+    u"HVAC_SPECIFIC_HEAT_OF_VAPORIZATION", u"HVAC_POWER", u"HVAC_SPECIFIC_HEAT",
+    u"WEIGHT", u"PIPING_DENSITY", u"HVAC_THERMAL_CONDUCTIVITY", u"ELECTRICAL_WATTAGE",
+    u"ELECTRICAL_APPARENT_POWER", u"NOOFPOLES", u"LOADCLASSIFICATION",
+    u"HVAC_AIRFLOW_DENSITY", u"WEIGHT_PER_UNIT_LENGTH", u"UNIT_WEIGHT",
+    u"PIPING_VELOCITY", u"PIPING_SLOPE", u"PIPING_ROUGHNESS", u"PIPE_MASS",
+    u"PIPE_INSULATION_THICKNESS", u"PIPE_DIMENSION", u"HVAC_HEAT_GAIN",
+    u"HVAC_HEATING_LOAD_DIVIDED_BY_VOLUME", u"HVAC_FACTOR", u"HVAC_ENERGY",
+    u"HVAC_DUCT_LINING_THICKNESS", u"HVAC_DUCT_INSULATION_THICKNESS", u"HVAC_DENSITY",
+    u"HVAC_AIRFLOW_DIVIDED_BY_COOLING_LOAD",
+)
+_DISCIPLINE_PREFIX = {u"hvac": u"HVAC", u"piping": u"PIPING", u"electrical": u"ELECTRICAL"}
+# Spec names whose older name doesn't follow DISCIPLINE_CAMEL_CASE.
+_SPEC_EXCEPTIONS = {
+    u"piping:pipesize": u"PIPE_SIZE",
+    u"piping:pipeinsulationthickness": u"PIPE_INSULATION_THICKNESS",
+    u"piping:pipedimension": u"PIPE_DIMENSION",
+    u"piping:mass": u"PIPE_MASS",
+    u"electrical:loadclassification": u"LOADCLASSIFICATION",
+    u"aec:numberofpoles": u"NOOFPOLES",
+    u"spec:spec.int64": u"INTEGER",
+    u"spec:spec.int32": u"INTEGER",
+    u"spec:spec.double": u"NUMBER",
+}
 
-    Unknown spec IDs aren't written; Revit may reject the entire file when it
-    encounters a type token it doesn't support.
+
+def _camel_to_upper_snake(text):
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", u"_", text).upper()
+
+
+def _spec_to_token(dt):
+    """'autodesk.spec.aec.piping:pipeSize-2.0.0' -> 'PIPE_SIZE' (a candidate, unchecked)."""
+    namespace, _, spec = dt.partition(u":")
+    spec = re.sub(r"-\d+(\.\d+)*$", u"", spec)
+    discipline = namespace.split(u".")[-1].lower()
+    key = u"{0}:{1}".format(discipline, spec.lower())
+    if key in _SPEC_EXCEPTIONS:
+        return _SPEC_EXCEPTIONS[key]
+    name = _camel_to_upper_snake(spec.split(u".")[-1])
+    if discipline in _DISCIPLINE_PREFIX:
+        return u"{0}_{1}".format(_DISCIPLINE_PREFIX[discipline], name)
+    return name
+
+
+def shared_file_datatype(datatype, file_types=()):
+    """Convert a Revit spec ID to a shared-parameter-file datatype token.
+
+    Returns None when there's no token known to be safe: Revit may reject the
+    entire file when it meets a type token it doesn't support. A token is safe
+    when it's a KNOWN_DATATYPES name, in VERIFIED_DISCIPLINE_DATATYPES, or
+    already used in the open file (file_types).
     """
     dt = (datatype or u"").strip()
     if not dt:
@@ -86,7 +141,13 @@ def shared_file_datatype(datatype):
                u"YES/NO": u"YESNO", u"INT": u"INTEGER"}
     if label in aliases:
         return aliases[label]
-    return label if label in KNOWN_DATATYPES else None
+    if label in KNOWN_DATATYPES:
+        return label
+    token = _spec_to_token(dt)
+    if token in KNOWN_DATATYPES or token in VERIFIED_DISCIPLINE_DATATYPES or \
+            token in file_types:
+        return token
+    return None
 
 
 def is_family_type(datatype):

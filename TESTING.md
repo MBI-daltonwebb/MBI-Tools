@@ -5,6 +5,276 @@ what was run, what happened, the exact error text, and what to try next.
 When an entry confirms an item in an "Open checks" list, tick it there in the same edit, with
 the date in italics under it; a partial result gets a "Seen <date>" note under the item instead.
 
+### 2026-12-14: "Missing WPF resource key" warnings in Revit 2023 (fix not run yet)
+- Seen: orange warnings at the top of the output window in Revit 2023 (pyRevit 7.0.1,
+  IronPython forms): "Missing WPF resource key 'pyRevit.DefaultWindowTitle' on CommandSwitchWindow;
+  using fallback 'User Input'." One per choice window.
+- Cause: pyRevit (`forms/_ipy.py`) looks up a default title only when `show()` gets no title, and that
+  key is missing in 7.0.1. Our 52 calls passed none (Deploy to Folder's 4 did).
+- Fix (unverified in Revit): every `CommandSwitchWindow.show` passes `title="Firm Tools"`; rule in CLAUDE.md.
+- Open checks:
+  - [ ] Revit 2023: View Templates (either job) shows no orange warnings; choice windows titled "Firm Tools"
+  - [ ] Revit 2025: same buttons still fine
+
+### 2026-12-14: View Templates, Add view filters: linked targets skipped (Revit 2023, local)
+- Run 10:40 (Revit 2023): source the open local copy of PN123456_test_2023_A, graphics from
+  "03 - Floor Plans_Overall Plans", Add, targets local F and I (.rvt). Both skipped: "Revit has this
+  model open as a link, so it can't be changed while linked." A links them; nothing changed.
+- Fix (D106, unverified in Revit): when opening gives back the link, both View Templates jobs unload
+  it (for you only in a workshared host), open and change the model, then load the link again.
+  Cloud targets unchanged: they already opened on their own while linked (2025 runs above).
+- Open checks:
+  - [ ] Same run again: log shows "unloaded the link in ... (for you only)", F and I changed and
+    saved/relinquished, then "link loaded again"; A shows the links loaded afterwards
+  - [ ] Check only with linked targets: links unloaded and loaded again, nothing changed
+  - [ ] Non-workshared host: link unloaded and loaded again
+  - [ ] Copy view templates job: same on a linked target
+  - [ ] A nested link: still skipped with the linked-model message
+  - [ ] Cloud targets linked in the open model: no "unloaded the link" lines, run as before
+- pyRevit also showed "Missing WPF resource key 'pyRevit.DefaultWindowTitle' on CommandSwitchWindow"
+  (pyRevit 7.0.1 at work; harmless, from pyRevit itself).
+
+### 2026-12-14: View Templates, Add view filters: Check only on 7 cloud models
+- Run 10:12 (Revit 2025): source open model A, filters Mechanical - Black and Plumbing - Black,
+  graphics from "03 - Floor Plans_Overall Plans", per-model template pick, Check only; targets
+  cloud E, F, I, M, P, S, T (one after another).
+- Result: all 7 opened (E 24 templates / 20 can take filters, F 10/10, I 5/5, M 9/9, P 11/11,
+  S 21/19, T 30/29), each showed its own list, both filters "Copy into the model" everywhere,
+  13 template picks "Add to the template", nothing changed, no errors or crash (I opened fine this
+  time, unlike the View Templates crash of journal 0079).
+- Next: the real run on these; then the same on a folder-based project (local centrals).
+
+### 2026-12-14: View Templates, Add view filters: copies, assigns and updates graphics on I
+- 09:12 run (Revit 2025): source open model A, 4 door filters, target cloud I, "Pick them from each
+  model's own templates": I opened (5 templates, all can take filters), Architectural Plan ticked.
+  All 4 filters copied, all 4 added to Architectural Plan, synced. No errors.
+- 09:49 run: graphics from A's "03 - Floor Plan_Floor Plans", 3 fire filters, Update chosen: filters
+  "Already in the model (same rules)", the 3 on Architectural Plan "updated (was: visible; on)", synced.
+- 10:06 Check only with the 09:49 picks: all 3 "Already on the template", no note, so I's graphics now
+  read back the same as A's "03 - Floor Plan_Floor Plans" (visibility, on/off, overrides text):
+  the overrides stick. The plain "visible; on" after 09:12 was that run's graphics template
+  (it didn't override these filters), not a failure.
+- Still open: a pattern the target lacks; "No graphics"; list position; folder of models; Revit 2023.
+
+### 2026-12-14: View Templates, Add view filters: first run did nothing (template names)
+- Run: Revit 2025, source = open model PN123456_Cobie-testing_2025_A, 4 door filters (DOOR-FIRE-45 MIN,
+  DOOR-FIRE-90 MIN, DOOR-FIRE-NONE, DOORS - BLACK), graphics from "03 - Floor Plans_Overall Plans",
+  templates picked by name (5 "03 - ..." names), Add (real run), target cloud PN123456_Cobie-testing_2025_I.
+- Result: I opened, every picked template "Not in this model", each filter "Not copied (no template
+  gets it)", Saved "no changes", closed. No crash, no error.
+- Reading: by-name picking only offered A's names (A was both source and open model); I's templates
+  are named differently. Works as written, wrong design for this case.
+- Fix (not run yet): new first choice "Pick them from each model's own templates as it opens" (D105
+  amended). Also confirms: open/close of a cloud target, missing-template and unused-filter rows.
+- 09:05 rerun: same result, "Templates I pick now by name" again with 03 - Floor Plan_Demo Plan,
+  03 - Floor Plan_Floor Plans, 03 - Floor Plans_Overall Plans: names from A (source and active
+  model), not I. Added: the by-name choice now names the models its list comes from, and the log
+  shows the model opened, its template count and, when a picked name is missing, its templates.
+- Next: rerun on I with "Pick them from each model's own templates", Check only, then Add.
+
+### 2026-12-14: View Templates, Add view filters (D105) (not run yet)
+- Change (unverified in Revit): View Templates first asks which job; the new one adds picked view
+  filters from a file or open model to models and puts them on their templates. `vfplan` pure,
+  tested (`tests/test_vfplan.py`, 11); `viewfilters` and `vfrunner` use the Revit API. The copy
+  templates job is unchanged apart from the first question (its code moved into a function).
+- Open checks:
+  - [ ] Copy view templates job still runs as before (Check only on the open model)
+  - [ ] Filters job, open model as target, Check only: report lists each filter (copy / already
+    there / rules differ) and each template + filter; nothing changes
+    Seen 2026-12-14: Check only on cloud I (not the open model) listed each filter and template, nothing changed
+  - [ ] Real run on a copy, graphics from a source template: filters added to the picked templates;
+    visibility, on/off, colors, weights, patterns, halftone, transparency match the source in V/G
+    Seen 2026-12-14: 4 filters copied into I and added to Architectural Plan, synced; after an Update,
+    a Check only read the overrides back identical to the source's (no V/G check by eye yet)
+  - [ ] A fill or line pattern the target lacks: copied in (or noted as left out if it can't be)
+  - [ ] "No graphics": filters added visible, on, no overrides
+  - [ ] Where new filters land in the template's list (expected: at the bottom, taking priority)
+  - [x] Template already has the filter with other graphics: left + reported; with Update: changed
+    *2026-12-14* (Update on I, 3 filters; the next Check only found them the same as the source)
+  - [ ] Same-name filter with different rules in the target: kept, listed with both rules
+  - [ ] Filter whose categories a template's view type can't use (e.g. a section template): row
+    says failed, the rest still done
+  - [ ] Template that doesn't control V/G Overrides Filters: noted in the report
+  - [ ] "Every view template": schedule/legend templates skipped, not failed
+  - [x] "Pick them from each model": I's own templates listed
+    *2026-12-14* (pre-fill after Check only and close-to-skip not tried yet)
+  - [ ] Folder of 2 models: each synced/saved and closed; Revit 2023: same results
+    Seen 2026-12-14: 7 cloud models in one Check only run, each opened and closed, no errors
+- Next: Check only on the open model, then a real run on a copy.
+
+### 2026-12-14: View Templates, Check only: Revit crashed opening the 2nd target (journal 0079)
+- Run: Revit 2025, source = open model PN123456_Cobie-testing_2025_A (37 templates), Check only, cloud
+  targets in the Sandbox. E opened (all worksets, so its 7 links loaded incl. I), checked, closed
+  08:35:45. Opening I at 08:35:49: "Reading BasicFileInfo from ...2025_I.rvt failed. The local model
+  has to be recreated", cache rebuilt, then crash at "catch SelectedPartitionsForEdit and do
+  decommitDocument", `0xc0000005`. No report written (E's result lost).
+- Reading: the same crash point as Translation Copy's four (journals 0060, 0061, 0065, 0069): a cloud
+  model opened with `Application.OpenDocumentFile`. Not from D104 (the open code only changed name).
+  This time the model's local had been loaded as a link of the previous target seconds before.
+- Recover: restart Revit, delete `751231ce-9792-4600-ae90-1fe21dabc5c8*` in
+  CollaborationCache\PT7YC9886RKXTFHM\209e8672-5c9b-4efa-9b31-6d8c9766045c\ and its CentralCache, rerun.
+- Proposed (not built): Check only opens targets detached, read-only, user worksets closed
+  (`opener.open_for_audit`), for the Setup tools; real runs unchanged.
+
+### 2026-12-14: Setup runners tidied (D104) (not run yet)
+- Change (unverified in Revit): `modelsetup.runner`'s `_version_problem`, `_open`,
+  `_linked_document_problem` renamed `version_problem`, `open_target`, `linked_document_problem`
+  and every caller updated (View Templates, Titleblocks, Project Info, COBie Data, Parameter Groups).
+  Linked-model message is now tool-neutral ("…Close the host model (or unload the link), then run
+  again."). View Templates and Titleblocks log a failed close (after a failure, after a run, and in
+  the Titleblocks scan). Parameter Groups' Saved column uses `runner`'s words (same text as before).
+- Open checks:
+  - [ ] View Templates, Titleblocks, Parameter Groups, Shared Parameters each run (Check
+    only) on a folder of 2 models with no error; Saved column as before
+  - [ ] Parameter Groups real run on a copy: Saved says synced / saved / saved and relinquished as before
+  - [ ] Any one of them on a model loaded as a link in the open host: skipped with the new message
+  - [ ] Project Info write on a copy with one linked model that needs a change: link opens, value written
+- COBie Data (also changed) moved to the Lab tab on 2026-12-14; it's tested with the rest of COBie.
+- Next: Check only on each, then one real Parameter Groups run.
+
+### 2026-12-15: Model Review (lab) on the open model; two Standards inventories fixed
+- Run: Model Review, all three checks, open model BLDG-H-JFT-E. Finished: 1 reviewed; 2785
+  standards items, 0 link problems / 6 to check, 5 unpinned link copies not changed, 11 warnings of
+  2 types. Model read and left open.
+- Two Standards inventories failed (the same code as Standards Audit, so that button had these too):
+  - `fill_patterns`: `'FillGrid' object has no attribute 'IsSolidLine'`. FillGrid has no such
+    property. Change: solid line = the grid has no dash segments (same True/False text in the CSV).
+  - `project_parameters`: `Category is unexpectedly NULL.` One binding has a category Revit can't
+    resolve. Change: categories are read one by one; one Revit can't read is listed as
+    `(unreadable category)`, and a broken binding gets its own row instead of failing the inventory.
+  - Both unverified in Revit.
+- Open checks:
+  - [ ] Re-run on BLDG-H-JFT-E: no "couldn't read" warnings; fill_patterns.csv and project_parameters.csv have rows
+  - [ ] project_parameters.csv: find the `(unreadable category)` row; note which parameter it is
+  - [ ] Standards Audit button on the same model: same two inventories now read
+- Next: re-run, then a folder of 3+ models.
+
+### 2026-12-11: Model Review (lab, D102): all-in-one review (not run yet)
+- Change (unverified in Revit): new `FirmToolsLab.extension`, tab Firm Tools Lab, button Model Review.
+  One pass of Standards Audit + Links and Coordinates + Warnings: each model opened once (detached,
+  user worksets closed), every chosen check read from it, closed without saving. Results in
+  `ModelReview_<date>_<time>\` with `review.html` summary and Standards\ / Links\ / Warnings\
+  subfolders holding each button's usual files. Pure parts tested (`tests/test_reviewall.py`, 8).
+- Open checks:
+  - [x] Firm Tools Lab tab loads with the Model Review button and icon
+    *2026-12-15*
+  - [x] Open model, all three checks: runs, model left open and unchanged, review.html opens
+    *2026-12-15 (BLDG-H-JFT-E)*
+  - [ ] Each report link in review.html opens; Standards\dashboard.html matches a Standards Audit run
+  - [ ] Folder of 3+ models (one workshared): each opened once (log shows one "Reviewing" per model)
+  - [ ] Links: unpinned copies listed as "Not changed" in Links\link_pinning.csv
+    Seen 2026-12-15: log says 5 not changed; CSV not opened yet
+  - [ ] Only Warnings ticked: Standards and Links show "-" in review.html, no Standards\ or Links\ folder
+  - [ ] A model that can't open (e.g. a bad path): row says "Couldn't open", the rest still run
+  - [ ] Cancel mid-run: summary written for the models done
+  - [ ] Revit 2023: same results
+- Next: run on the open model, then a folder.
+
+### 2026-12-11: Family Batch: Set values, and a value for added shared parameters (not run yet)
+- Change (unverified in Revit): new **Set values (every type)** choice (`Name => value`), and
+  Add shared parameters can give each new parameter a value, written once it's added (D81 rules
+  file gets `values` and an optional `value` per add; older rules files still load). Text, Integer
+  and Yes/No, lengths and other unit values via `FamilyManager.SetValueString` (project units),
+  materials by name. Skipped when the parameter has a formula. 10 new tests in `test_famplan.py`.
+- Also: MBI buttons in the combined test copy failed with `No module named mbi_logger`;
+  a do-nothing `lib/mbi_logger.py` was added to the test copy and the repo (no usage logging yet).
+- Open checks:
+  - [ ] Family Export (MBI) runs to the end with no mbi_logger error
+  - [ ] Add a shared text parameter with a value: every type has it
+  - [ ] Set values on a family with 3+ types: text, `600 mm` length, Yes/No, a material name
+  - [ ] Value on a parameter with a formula: reported skipped, nothing else fails
+  - [ ] Revit 2023: same results
+- Next: Check only on a copy of a family folder, then make the changes.
+
+### 2026-12-11: Tool status reported by Dalton (not itemized)
+- Dalton has been running his own tests of every tool (not following the open-check lists) and set
+  each tool's status on the Revit Custom Tools FigJam board. Reported **tested in Revit**: Deploy Models,
+  Deploy to Folder, Resume Job, Translation Copy, Link Models, Relink Active, Shared Parameters,
+  Parameter Groups, Project Info, SP File Editor, View Templates, Linked Model Worksets, Titleblocks,
+  Upgrade Files, Upgrade QA, Standards Audit, Build Dashboard, Links and Coordinates, Warnings, Batch
+  Export. **In testing**: About / Update. **Not tested yet**: Family Batch. **In development**: COBie Data.
+- Results weren't logged as runs happened, so the open checks below stay unticked; from now on results
+  are logged with their checks (Dalton, 2026-12-11).
+- Next: tick open checks as each one is seen again.
+
+### 2026-12-10: SP File Editor: Import from Model skipped 28 parameters (unsupported data type)
+- Result: importing from `PN123456_Cobie-testing_2025_A` (Revit 2025) offered 5, skipped 28 with
+  "unsupported shared parameter file data type", e.g. `autodesk.spec:spec.int64-2.0.0`,
+  `autodesk.spec.aec.piping:pipeSize-2.0.0`, `autodesk.spec.aec.electrical:potential-2.0.0`.
+- Cause: `spfile.shared_file_datatype` only turned spec IDs into the 16 basic names (TEXT, LENGTH...);
+  integers (`spec.int64`) and every HVAC/piping/electrical type were dropped.
+- Change (unverified in Revit): spec IDs now map to the older names Revit writes in the file
+  (`INTEGER`, `NUMBER`, `PIPE_SIZE`, `ELECTRICAL_POTENTIAL`, `NOOFPOLES`, `LOADCLASSIFICATION`...),
+  but only to names in `VERIFIED_DISCIPLINE_DATATYPES` (all used in `Shared Parameters - BKR.txt`) or
+  already in the open file; anything else is still skipped. 2 new tests in `test_spmerge.py`.
+- Open checks:
+  - [ ] Import from Model on the same model: the 28 are offered (only Family Type ones without a category skipped)
+  - [ ] Save to a COPY, then Manage > Shared Parameters opens it in Revit (no "Error in readParamDatabase")
+  - [ ] Add one imported MEP parameter (e.g. Voltage) to a project from the saved copy: unit shows as Electrical Potential
+  - [ ] Repeat the import in Revit 2023 (firm version, D34) on a 2023 model: same result, and 2023 opens the saved copy
+- Next: re-import, save to a copy, open it in Revit.
+
+### 2026-12-10: Coworker's copy: every stacked button missing (Revit 2025.5): path too long
+- Result: on a coworker's computer the tab showed only the large buttons (About / Update, Deploy
+  Models, Shared Parameters, Standards Audit, Batch Export); all 7 stacks were missing, no error.
+  Cause (Dalton confirmed): their copy sat in a very long folder path; the stacked buttons are one
+  folder deeper (`<Panel>N.stack\`) and went past Windows' 260-character limit, so pyRevit skipped them.
+- Change (unverified in Revit): `publish_beta.py` refuses a target where any published file would pass
+  260 characters (warns within 20); About / Update warns (with the deepest path) when the copy it runs
+  from is too deep. From Dalton's repo the deepest published file is 207 characters; from `C:\FirmTools\` 130.
+- Next: coworker uses a short folder (the published tester copy); all 23 buttons show.
+
+### 2026-12-10: About / Update in Revit, from the repo
+- Result: the Review slide-out appeared with About / Update in it; the dialog said "Development copy"
+  with the right path (pyRevit 6.5.5). Dalton: the slide-out is hard to find. Change (unverified): moved
+  to a **Beta** panel at the far left; no warning icon for "Development copy" / "Up to date".
+- Next: reload, check the Beta panel, click Reload now.
+
+### 2026-12-10: About / Update button and publish script (D100)
+- Change (unverified in Revit): **About / Update** in the Review panel's slide-out; `startup.py` in
+  the extension root records the loaded `version.json` stamp; `tools/publish_beta.py` publishes the
+  tester copy. Publish tested on a scratch folder: 200 files copied, caches skipped, a stale file
+  deleted on the next run, version.json written; refuses a target inside the repo and an unpublished
+  folder with files. 10 unit tests.
+- Open checks:
+  - [x] Review panel shows the slide-out arrow; About / Update is inside it, not on the panel face
+    *2026-12-10* (works, but hard to find: moved to its own Beta panel at the far left, D100 amended)
+  - [ ] Beta panel is first on the tab, About / Update as a large button
+  - [ ] From the repo: says "Development copy"; Reload now reloads pyRevit and the tab comes back
+    Seen 2026-12-10: "Development copy" message and the loaded-from path correct (shown with a warning icon; now none); Reload not clicked yet
+  - [ ] startup.py runs (a published copy says "Up to date", not "Couldn't tell which copy"); if not, note the pyRevit version (D18-style naming?)
+  - [ ] Publish to the shared folder, add it on a test computer: "Up to date"; publish again: "A newer copy was published"; Reload now: "Up to date"
+  - [ ] Reload with a pyRevit output window open: no crash
+- Next: reload, open the slide-out, run the checks above.
+
+### 2026-12-10: Project Info: Revit can't open "Shared Parameters - BKR playgorund.txt"
+- Result: Project Info (from the new Setup panel, so the button opens) stopped with "Revit couldn't
+  open the selected shared parameter file ... Error in readParamDatabase. No model was changed."
+- Cause (found by reading the file with `spfile`/`spwrite`): 148 FAMILYTYPE parameters have an empty
+  DATACATEGORY (84 in Mechanical - Air Terminal, 35 Mechanical, 21 Plumbing, 8 others); Revit can't
+  load a Family Type parameter without its category. Also not as Revit writes it (likely harmless,
+  fixed in the copy): UTF-8 instead of UTF-16, GUIDs in braces, no HIDEWHENNOVALUE column, 60 names
+  with garbled θ/° (UTF-8 read as ANSI). The rest is clean: 96 groups, 3,520 parameters, no duplicates.
+- Copy to try: `Claude outputs/Shared Parameters - BKR playgorund (fixed, no Family Type).txt` (3,372
+  parameters, written by `spwrite`). The 148 left out: `Claude outputs/BKR Family Type parameters missing a category.txt`.
+- Next: Project Info with the fixed copy. If Revit opens it, the missing categories were the cause.
+- Update (same day): the firm standard `Shared Parameters - BKR.txt` has all 148 categories, no braces and
+  HIDEWHENNOVALUE; same 3,520 GUIDs. The playground was the standard plus one edit (12 USACE parameters
+  moved to a new group "USACE-Project_Instance"), saved by the FIRST SP File Editor (`4749b9a`,
+  2026-11-30), which wrote every DATACATEGORY empty, USERMODIFIABLE always 1 (5 locks lost) and GUIDs as
+  `{UPPER}`. Fixed the same day in `520328a`; today's reader/writer round-trips the standard file
+  exactly (CPython). Repaired copy, standard + the USACE move: `Claude outputs/Shared Parameters - BKR
+  playgorund (repaired).txt` (3,520 parameters, 96 groups). Use it instead of the "no Family Type" copy.
+- Next: Project Info with the repaired copy; then the SP File Editor save checks below on a COPY of
+  the standard file (open, save with no edits, Compare: no differences; Family Type categories kept).
+
+### 2026-12-09: Firm Tools Beta tab loads (D99)
+- Result: after reload, the tab shows Deploy (6), Setup (11), Review (5): all 22 buttons, in the
+  Mockup A layout. Large buttons wrap to two lines, stacked labels fit on one line, icons colored by
+  panel (light theme). Buttons not clicked yet.
+- Next: click each button to its first dialog; Link Models, Standards Audit, Project Info past
+  model picking; Batch Export overnight launcher.
+
 ### 2026-12-09: Reorganization into Firm Tools Beta (D99)
 - Change (unverified): the three extensions are now one, `FirmToolsBeta.extension`, tab **Firm Tools
   Beta**, panels Deploy / Setup / Review. Buttons, scripts and lib code are unchanged apart from:
@@ -14,9 +284,13 @@ the date in italics under it; a partial result gets a "Seen <date>" note under t
   use `C:\` paths; run them on Windows).
 - Open checks:
   - [ ] Old tabs (Forma Deploy, Model Audit, Model Setup) gone after reload; Mockup A/B tabs gone after removing `mockups\ribbon`
-  - [ ] Firm Tools Beta tab: Deploy, Setup, Review in that order; large and stacked buttons as in HOWTO section 1
-  - [ ] Stacked labels fit on one line (Links and Coords, Link Worksets, Translation Copy, SP File Editor are the longest)
+    Seen 2026-12-09: not in the visible part of the tab bar (screenshot cropped)
+  - [x] Firm Tools Beta tab: Deploy, Setup, Review in that order; large and stacked buttons as in HOWTO section 1
+    *2026-12-09*
+  - [x] Stacked labels fit on one line (Links and Coords, Link Worksets, Translation Copy, SP File Editor are the longest)
+    *2026-12-09*
   - [ ] Icons readable at 16 px, light and dark theme
+    Seen 2026-12-09: light theme, all 22 readable and colored by panel; dark theme not checked
   - [ ] Every button opens its first dialog (22), in IronPython; Link Models, Standards Audit and Project Info (they import across packages) get past their first step
   - [ ] Batch Export: schedule an overnight job; the launcher runs (one lib path)
   - [ ] Tester copy: robocopy to a shared folder, add it on a second computer, tab loads
@@ -539,6 +813,7 @@ the date in italics under it; a partial result gets a "Seen <date>" note under t
 - [ ] Deploy to Folder: same-building links present, Overlay, pinned, relative path, on the preferred `Link_` worksets; no worksets left owned
   *Seen 2026-12-08: all 5 centrals saved with 4 same-building links each after Resume; type, pin, relative path and ownership not checked by eye yet.*
 - [ ] Deploy to Folder: open a central from a second PC; links resolve
+- [ ] Deploy to Folder: log says "Removed N existing Revit link(s) before saving the local central" (no "cloud save" wording)
 - [ ] Deploy to Folder: a target file that already exists blocks the run (nothing overwritten)
 - [ ] Deploy to Folder: a non-workshared source comes out workshared (Shared Levels and Grids + discipline workset)
 - [x] Deploy to Folder: stop part way (or one model fails), then Resume: saved centrals aren't saved again; links are added

@@ -107,7 +107,13 @@ build/                        generated .docx and .html (git-ignored)
 tools/build_guides.py         guide.md -> .docx (template styles) and -> OneNote-ready .html
 ```
 
-### Sections every guide has (follow the firm KB Article or SOP template, added 2026-12-07)
+### Sections every guide has: the MBI Procedure template (2026-12-10; replaces the KB template)
+Cover page (Document Status, Revision History, Review and Approval); 1 Purpose (with use it when /
+use something else when); 2 Scope (who, limits, before you start, where it is); 3 Definitions;
+4 Procedure Steps (4.1 box-and-wire diagram and 4.2 step chart, both from one steps table;
+4.3 What You Get, 4.4 Check the Result, 4.5 Problems and Fixes); 5 Supporting Documents.
+
+### Earlier: KB Article or SOP template (2026-12-07, replaced)
 - **Summary**: what the guide covers, who it's for
 - **Overview**: what the tool does; use it when / use something else when
 - **Content / Details**: Before you start, Where it is (generated), Steps (one screenshot per

@@ -35,7 +35,7 @@ def _element_id(text):
     try:
         return ElementId(Int64(int(text)))
     except Exception:
-        return ElementId(int(text))
+        return ElementId(int(text))  # api-ok: 2023 fallback after Int64
 
 
 def _value(param):

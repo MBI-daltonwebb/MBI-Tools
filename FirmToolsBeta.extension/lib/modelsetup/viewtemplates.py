@@ -100,6 +100,11 @@ def _overrides_text(doc, ov):
     return u"; ".join(parts)
 
 
+def overrides_text(doc, ov):
+    """Non-default parts of an OverrideGraphicSettings as text (also used by viewfilters)."""
+    return _overrides_text(doc, ov)
+
+
 def _param_names(v):
     out = {}
     for p in _try(lambda: list(v.Parameters), []):
@@ -197,6 +202,12 @@ def _options():
     except Exception:
         pass  # without it, the API also keeps the destination's types
     return opts
+
+
+def copy_options():
+    """CopyPasteOptions that keep the model's own types and filters on a name clash
+    (also used by viewfilters)."""
+    return _options()
 
 
 def _copy(source_doc, source_view, doc):

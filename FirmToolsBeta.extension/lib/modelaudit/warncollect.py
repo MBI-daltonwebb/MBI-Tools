@@ -42,7 +42,7 @@ def element_ids(numbers):
         try:
             out.Add(ElementId(n))
         except Exception:
-            out.Add(ElementId(int(n)))
+            out.Add(ElementId(int(n)))  # api-ok: 2023 fallback
     return out
 
 
@@ -53,7 +53,7 @@ def element_label(doc, number):
         el = doc.GetElement(ElementId(number))
     except Exception:
         try:
-            el = doc.GetElement(ElementId(int(number)))
+            el = doc.GetElement(ElementId(int(number)))  # api-ok: 2023 fallback
         except Exception:
             el = None
     if el is None:

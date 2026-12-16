@@ -66,7 +66,7 @@ def save_one(app, job, model, log):
                 source_path, model["source_link_count"], log)
             source_path = copy_path
         doc = revit_utils.open_local_detached(app, source_path, model.get("workshared"))
-        deploy.remove_existing_links(doc, log)
+        deploy.remove_existing_links(doc, log, before="saving the local central")
 
         _save_as(doc, path, central=doc.IsWorkshared, overwrite=False)
         saved = path

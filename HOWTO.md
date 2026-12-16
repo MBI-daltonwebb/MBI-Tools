@@ -25,7 +25,9 @@ Standards Audit); the rest are stacked with short labels. Hover a button for its
 2. Get this repo onto your computer (clone it, or download the ZIP from GitHub and unzip it).
 3. In Revit: **pyRevit tab → Settings → Custom Extension Directories → Add**, pick the folder
    that contains `FirmToolsBeta.extension` (the repo folder, or the shared tester copy), then
-   **Save Settings and Reload**.
+   **Save Settings and Reload**. Keep that folder's path short (e.g. `C:\FirmTools`): in a deep folder
+   (long OneDrive/SharePoint paths) Windows' 260-character limit makes pyRevit drop buttons without an
+   error, the small stacked ones first. **About / Update** warns you if that's the case.
 4. You should now see a **Firm Tools Beta** tab with three panels (22 buttons):
 
    | Panel | Large button | Stacked buttons |
@@ -33,6 +35,9 @@ Standards Audit); the rest are stacked with short labels. Hover a button for its
    | **Deploy** | Deploy Models | Deploy to Folder, Resume Job, Translation Copy · Link Models, Relink Active |
    | **Setup** | Shared Parameters | Param Groups, Project Info, SP File Editor · COBie Data, View Templates, Link Worksets · Family Batch, Titleblocks · Upgrade Files, Upgrade QA |
    | **Review** | Standards Audit, Batch Export | Dashboard, Links and Coords, Warnings |
+
+   At the far left, the **Beta** panel has **About / Update**: which copy you're running and, if a
+   newer one was published, **Reload now** to get it.
 
    Coming from the old **Forma Deploy**, **Model Audit** and **Model Setup** tabs? Reload pyRevit;
    the buttons work the same, only their place moved.
@@ -47,7 +52,8 @@ Never put this file in the repo. Without it, use **Paste Forma folder link**, wh
 That no-credentials option is for choosing an existing deployment folder; listing models directly
 from an ACC folder in **Link Models** or **Model Audit** needs the APS app.
 
-To get updates later: pull the repo (or download it again), then **pyRevit → Reload**.
+To get updates later: testers using the shared copy click **About / Update** (Beta panel, far left)
+and **Reload now** when it says a newer copy was published. From the repo: pull, then **pyRevit → Reload**.
 
 ---
 
@@ -74,7 +80,8 @@ To get updates later: pull the repo (or download it again), then **pyRevit → R
 | See and set Project Information (name, number, client, address...) in a model and all its links | **Project Info** |
 | Fill COBie OmniClass categories (from SEPS room codes and JSNs) and component rooms in a project's models | **COBie Data** |
 | Pull certain view templates from our template (or any model) into models, and see what differs | **View Templates** |
-| Change a folder of families: add shared parameters, rename/remove parameters, set formulas, purge | **Family Batch** |
+| Pull certain view filters from another model into models and put them on their view templates, with the source's graphics | **View Templates** (Add view filters) |
+| Change a folder of families: add shared parameters, rename/remove parameters, set formulas or values, purge | **Family Batch** |
 
 ---
 
@@ -215,6 +222,9 @@ each other. Use it for a translated (other-language) drawing set: text from link
 comes from the translated copies, and every link keeps its placement, so exports line up
 with the originals. Two steps, because the copies are made with the originals closed.
 
+The tool does most of the work, not all of it: **plan a cleanup pass after Step 2** (see
+"After Step 2: your cleanup" below). Some links always need a person to decide what to do.
+
 Before you start: make the new, empty folder in Forma Docs. Use the same Revit version as the
 project.
 
@@ -249,6 +259,21 @@ project.
    nothing to do).
 5. If anything failed, fix it and run Step 2 again on the same record. Finished models are
    skipped and nothing is copied twice. The log sits next to the record.
+
+**After Step 2: your cleanup**
+The set isn't finished until you've worked through the link report. Open each copy that
+has rows in it and fix them in Manage Links:
+- **Still pointing at the original**: local-file links (never in Forma, so the tool can't
+  copy them) and models you left out in Step 1. Repoint each one to its translated file if
+  there is one, or leave it on the original on purpose. A loaded link here still shows the
+  original's text on your sheets.
+- **Not copied** (models outside the copy set): unloaded in the copies. Reload the
+  highlighted ones (loaded in the original) where those sheets need them, from a translated
+  copy if one exists, otherwise from the original.
+- **Links to fix** (including links the tool couldn't identify): left as they were. Check
+  each one in Manage Links and point it where it belongs.
+- Before handing off, open the host copy and check Manage Links: every loaded link should be
+  a copy in the new folder, unless you chose to keep it on the original.
 
 CAD, IFC, image and keynote links in the copies still point at the original files.
 
@@ -612,6 +637,10 @@ turned on, each component's room from the architectural link. It never adds para
   get the same skip / open anyway choice as **Shared Parameters**.
 
 ### View Templates
+Two jobs; the first window asks which:
+- **Copy view templates into models** (below).
+- **Add view filters to view templates** (see *Adding view filters* further down).
+
 Copies the view templates you pick from one template or model into
 other models.
 1. Pick the source: **a template or model file** (opened read-only in the background; a
@@ -634,6 +663,41 @@ Filters come with the template. If a model already has a filter with the same na
 model's own filter is kept; when its rules differ from the source's, the report lists it
 under **Filters to check**. The report (`view_templates_<date>_<time>.csv`) and the log go to
 Downloads.
+
+**Adding view filters.** Brings the view filters you pick from one template or model into
+other models and puts them on their view templates, without copying whole templates.
+1. Pick **Add view filters to view templates**, then the source (file or open model, as above).
+2. Tick the filters (each shows its categories). Only rule-based filters are listed;
+   selection filters belong to one model.
+3. Graphics: **copy them from a template in the source** (pick the template; the list says
+   which of your filters each one uses) or **no graphics** (visible and on, no overrides).
+   Visibility, on/off, line and pattern overrides, colors, halftone, transparency and detail
+   level come across. Line and fill patterns are matched by name and copied in when the
+   model doesn't have them; one that can't be found is left out and noted.
+   Filters the chosen template doesn't use get no overrides.
+4. Pick the models (same choices as above).
+5. Which templates:
+   - **Pick them from each model's own templates as it opens** (use this when the models'
+     template names differ from the source's): each model opens and shows its own list;
+     ticks carry over to the next model with the same names, and to the real run after a
+     Check only. Close the window to skip that model. No progress bar in this mode.
+   - **Every view template** in each model that can take filters.
+   - **Templates I pick now by name**: names from the source and the open model, matched
+     by name in each model; a name a model doesn't have is reported.
+6. If a template already has one of the filters: **leave it** (the report shows how its
+   graphics differ) or **update** its graphics to the source's.
+7. **Check only** first, then run again with **Add the filters**. Saving works as above.
+
+A filter that's already in the model under the same name is used as it is; if its categories
+or rules differ from the source's, the report says so (the model's own is kept, never
+changed). A filter is only copied in when at least one template gets it. The report notes a
+template that doesn't control **V/G Overrides Filters** (its views keep their own filters).
+Report `view_filters_<date>_<time>.csv` and its log go to Downloads.
+
+**Models loaded as links in the open model** (both jobs): the tool does what Revit's *Open (and
+Unload)* does: it unloads the link (for you only when the host is workshared), opens and changes
+the model, closes it, and loads the link again, now showing the change. A nested link can't be
+unloaded on its own, so that model is skipped; close the host and run again.
 
 ### Linked Model Worksets
 Creates the preferred link worksets in the **open workshared model**, omitting the workset for
@@ -661,10 +725,15 @@ of the host's own discipline, or move nested links and other element types.
 Makes the same changes to every family in a folder.
 1. **Make new rules** or **Load saved rules**. New rules: tick what should change:
    - **Add shared parameters**: pick the shared parameter file, tick the parameters, instance or
-     type, and the Properties group (the same for all of them; run again for others).
+     type, and the Properties group (the same for all of them; run again for others). Then you can
+     give each new parameter a value (leave it empty for none); it goes in every type.
    - **Rename parameters**: `Old name => New name; Other => Another`. Shared parameters keep their
      names (they come from the file).
    - **Set formulas**: `Area => Width * Depth; ...`.
+   - **Set values**: `Manufacturer => Acme; Width => 600 mm; Has Door => Yes`. Type values as in
+     Revit: text, a length with units, Yes/No, a whole number, or a material's name. Every type in
+     the family gets the value. A parameter with a formula is skipped (the formula sets it); a
+     text value can't contain `;`.
    - **Remove parameters**: `Name; Other name`. One used in another parameter's formula is kept.
    - **Purge unused**: like Purge Unused, repeated until nothing more goes.
    You can save the rules (`.json`) to run them again on another folder.

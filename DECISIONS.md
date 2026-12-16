@@ -772,3 +772,88 @@ add that folder in pyRevit. The old extension folders are in `_to_delete/` (git-
 deleted by hand. Replaces the separate-extension layout and `shared.py` path hacks (now a fallback).
 Why (Dalton): one folder to add and publish; "Beta" makes the test status plain and keeps the
 name clear of MBI Tools; the drop-down move into MBI Tools later (D97) takes one extension whole.
+
+**D100 · 2026-12-10 · About / Update button in the Review panel's slide-out; testers' copy published
+by `tools/publish_beta.py`.** Out of the way on purpose (Dalton): it isn't a tool, so it sits in the
+slide-out (`>>>>>` in the panel layout), not on the ribbon face, and it stays behind when the tools
+move into MBI Tools. The publish script copies the extension to `<shared folder>\FirmToolsBeta.extension`
+(new/changed files copied, removed ones deleted; caches, job files, logs, credentials skipped) and
+writes `version.json` (date, commit, who, uncommitted changes) last. `startup.py` records the stamp
+pyRevit loaded; the button compares it with `version.json` on disk and offers pyRevit's reload. No
+`version.json` = development copy (the repo). No automatic update check at startup. Replaces the
+robocopy line in D99.
+Why: code fixes are picked up on the next click, but new/moved/renamed buttons, icons and tooltips
+need a reload, and testers won't know pyRevit's Reload; the stamp also says which copy a tester ran
+when they report a bug.
+Amended 2026-12-10 (Dalton, after seeing it in Revit): the slide-out under Review was hard to find.
+About / Update is a large button in its own **Beta** panel at the far left of the tab instead
+(panels: Beta, Deploy, Setup, Review). It is not carried into MBI Tools. Its dialog shows the
+warning icon only when there's something to do (newer copy, or unknown which copy is loaded).
+Amended 2026-12-10 (path limit): a coworker's copy in a long folder path lost every stacked button,
+silently (Windows' 260-character limit; stacks are one folder deeper). The tester copy goes in a
+short folder (e.g. `C:\FirmTools` or a short share path); `publish_beta.py` refuses a target that
+would pass the limit and warns within 20 characters; About / Update warns when its own copy is too deep.
+
+**D101 · 2026-12-10 · Icons are tiles in the panel's color.** Every button icon is a white Tabler
+glyph on a rounded tile filling the square, colored by panel: Deploy blue `#185FA5`, Setup green
+`#3B6D11`, Review violet `#534AB7`, Beta slate `#475569`. The same tile is used for `icon.png` and
+`icon.dark.png`. Built by `tools/make_tiles.py`. Replaces D97's outline icons (glyphs unchanged).
+Why (Dalton): next to MBI Tools' filled tiles the outline icons looked smaller and out of place; tiles
+match their size and shape, while keeping the color that separates the panels, and read well on
+Revit's light and dark themes.
+
+**D102 · 2026-12-11 · Trial tools go in a second extension, `FirmToolsLab.extension`, tab "Firm Tools
+Lab".** A tool still being tried out (first: Model Review, the all-in-one Review button) lives in
+its own folder at the repo root with its own `lib/` package, and imports FirmToolsBeta's `lib/`
+instead of copying it. It isn't published to testers (`publish_beta.py` copies FirmToolsBeta only).
+When it passes its TESTING.md checks it moves into its FirmToolsBeta panel and is deleted from the lab.
+Amends D99 (one extension) for development only: testers still get one extension.
+Why (Dalton): a separate folder to test the all-in-one review without changing the beta tab
+testers use.
+
+**D103 · 2026-12-11 · CATALOG.md: a hand-written guide on top of a generated index.** The top half
+(recipes per kind of tool, quick lookup by job, gaps and overlaps) is written by hand. The bottom half
+(buttons → modules, every lib module with kind/tested/purpose/used-by, repeated code, every public
+function with its first docstring line) is rebuilt from the code by `tools/make_catalog.py`, across
+every `*.extension/lib`. `tests/test_catalog.py` fails when the generated half is out of date, so it
+can't drift. Module docstrings are the source: keep their first paragraph accurate.
+Why (Dalton): a catalog future tools can build from, readable by a person and by Claude.
+
+**D104 · 2026-12-14 · Setup runners share public helpers; Project Info keeps its own loop.**
+`modelsetup.runner.version_problem`, `open_target`, `linked_document_problem` (with `LINKED`,
+`save_status`, `CHECK_ONLY`, `NO_CHANGES`) are the supported way for a Setup runner to check, open and
+report on a model; nothing outside `runner.py` calls its private helpers. The linked-model message
+names no tool. Every runner logs a failed `doc.Close`. A shared `change_models` loop is planned for
+Shared Parameters, View Templates, Titleblocks, COBie Data and Parameter Groups (CATALOG.md gap 1);
+Project Info is left out on purpose (links before host, unloads links, own open, ownership check).
+Why (Dalton): the catalog showed the copies had drifted (wrong tool named, silent close failures).
+
+**D105 · 2026-12-14 · View filters are a second job of the View Templates button, not a new button.**
+The button first asks: copy view templates, or add view filters to view templates. The filters job
+takes picked rule-based filters from a file or open model, copies the missing ones into each target
+(CopyElements with the templates' keep-the-model's-own handler: a same-name filter is used as it is
+and its rule differences reported, never changed), and adds them to the target's templates picked
+by name (or every template that can take filters). Graphics come from one source template the user
+picks, or none (visible, on, no overrides); patterns are matched by name and copied in when missing.
+A filter already on a template is left (differences reported) unless the user asks to update it.
+Same models picker, Check only, sync/save loop and report style as View Templates.
+Code: `vfplan` (pure, tested), `viewfilters` (Revit), `vfrunner` (loop copied from `vtrunner`;
+add it to the planned `change_models` list of D104). `viewtemplates` gains public `overrides_text`
+and `copy_options` for it.
+Why (Dalton): make View Templates more robust; often only a few filters are needed in a model's
+own templates, and copying or replacing whole templates would overwrite their other settings.
+Amended 2026-12-14 (first run): picking template names from the source and the open model found
+none in the target (its templates have other names), so nothing was done. New first choice: pick
+from each model's own templates as it opens (`vfrunner.run(choose=...)`); ticks are remembered by
+name across models and runs (pyRevit config `vf_templates`). By-name and every-template remain.
+
+**D106 · 2026-12-14 · View Templates (both jobs) open a model that's loaded as a link the way Revit's
+"Open (and Unload)" does.** When opening a target gives back the loaded link (local files; cloud
+models already open as their own document, seen in the 2025 cloud runs), `modelsetup.runner.unload_links_to` unloads every
+loaded top-level link to it in the open models (workshared host: for this user only; otherwise
+unloaded outright), and `reload_links` loads them again once the model is closed, whatever happened.
+Nested links are left; such a model is still skipped with the linked-model message. Other Setup
+runners keep skipping linked models until they get the same two calls (TASKS.md).
+Why (Dalton, 2026-12-14): on a Revit 2023 local project, F and I were skipped because the open host
+A links them; opening them by hand works with Open (and Unload), so the tool should do the same.
+

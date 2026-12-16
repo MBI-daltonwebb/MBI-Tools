@@ -55,7 +55,8 @@ if not host_disc:
     choice = forms.CommandSwitchWindow.show(
         choices,
         message="Couldn't determine the host discipline from '{0}'. Select this model's "
-                "discipline so its own link workset can be omitted.".format(doc.Title))
+                "discipline so its own link workset can be omitted.".format(doc.Title),
+                title="Firm Tools")
     if not choice:
         script.exit()
     host_disc = choice.split(" - ", 1)[0]

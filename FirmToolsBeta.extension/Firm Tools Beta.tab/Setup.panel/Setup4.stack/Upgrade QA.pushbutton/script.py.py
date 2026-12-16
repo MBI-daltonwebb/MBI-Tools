@@ -30,7 +30,8 @@ def pick_out_root():
     out_root = None
     if last and os.path.isdir(last):
         choice = forms.CommandSwitchWindow.show([last, OTHER],
-                                                message="Where should the audit run go?")
+                                                message="Where should the audit run go?",
+                                                title="Firm Tools")
         if not choice:
             script.exit()
         out_root = None if choice == OTHER else choice
@@ -82,7 +83,7 @@ def compare(before, after):
 
 mode = forms.CommandSwitchWindow.show([AUDIT, COMPARE], message="Upgrade QA: what do you want "
                                       "to do? Audit the models before the upgrade and again "
-                                      "after, then compare the two runs.")
+                                      "after, then compare the two runs.", title="Firm Tools")
 if not mode:
     script.exit()
 

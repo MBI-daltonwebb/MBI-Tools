@@ -81,7 +81,7 @@ source, targets = picker.choose_targets(
 MOVE = "Move groups"
 CHECK = "Check only"
 mode = forms.CommandSwitchWindow.show(
-    [MOVE, CHECK], message="Move the selected parameters, or check first?")
+    [MOVE, CHECK], message="Move the selected parameters, or check first?", title="Firm Tools")
 if not mode:
     script.exit()
 check_only = mode == CHECK

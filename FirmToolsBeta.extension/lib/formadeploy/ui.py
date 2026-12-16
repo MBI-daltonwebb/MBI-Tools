@@ -28,7 +28,8 @@ def pick_letters(prefer_letters=False):
     The style the old models use is listed first."""
     options = [ONE_LETTER, FULL_CODE] if prefer_letters else [FULL_CODE, ONE_LETTER]
     choice = forms.CommandSwitchWindow.show(
-        options, message="How should the discipline be written at the end of the new names?")
+        options, message="How should the discipline be written at the end of the new names?",
+        title="Firm Tools")
     if not choice:
         return None
     return choice == ONE_LETTER

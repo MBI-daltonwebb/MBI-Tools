@@ -21,6 +21,8 @@ def merge_model_params(data, model_params):
     result = deepcopy(data)
     existing = set(spfile.norm_guid(p.get(u"guid"))
                    for p in result.get(u"params", []))
+    file_types = set(p.get(u"datatype") for p in result.get(u"params", [])
+                     if p.get(u"datatype"))
     added, already_present, skipped = [], [], []
 
     for source in model_params:
@@ -33,7 +35,7 @@ def merge_model_params(data, model_params):
         if not guid or not name.strip() or not datatype.strip():
             skipped.append((name or u"(unnamed)", u"missing GUID, name, or data type"))
             continue
-        file_datatype = spfile.shared_file_datatype(datatype)
+        file_datatype = spfile.shared_file_datatype(datatype, file_types)
         if file_datatype is None:
             skipped.append((name, u"unsupported shared parameter file data type: {0}".format(
                 datatype)))

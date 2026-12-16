@@ -4,12 +4,15 @@ family. Pure Python.
 
 Rules (saved as .json so a run can be repeated):
   {"version": 1, "sp_file": path to the shared parameter file (for "add"),
-   "add": [{"guid", "name", "instance": bool, "group_id", "group_label"}],
+   "add": [{"guid", "name", "instance": bool, "group_id", "group_label",
+            "value" (optional: written once the parameter is added)}],
    "rename": [{"from", "to"}], "remove": [name, ...],
-   "formulas": [{"name", "formula"}], "purge": bool}
+   "formulas": [{"name", "formula"}], "values": [{"name", "value"}], "purge": bool}
+A value is written to every type of the family, as text the way it's typed in Revit:
+"Acme", "600 mm", "2' 6\"", "Yes", or a material's name.
 A family's parameters (read by famedit.family_params):
   [{"name", "guid" (lower case, "" if not shared), "instance": bool, "formula"}]
-Actions are done in this order: add, rename, formulas, remove, purge.
+Actions are done in this order: add, rename, formulas, values, remove, purge.
 """
 import io
 import json
@@ -20,8 +23,11 @@ from . import shared  # noqa: F401  (puts modelaudit on the path)
 from modelaudit.csvio import to_text
 
 VERSION = 1
-ADD, RENAME, FORMULA, REMOVE, PURGE = u"add", u"rename", u"formula", u"remove", u"purge"
-ORDER = (ADD, RENAME, FORMULA, REMOVE, PURGE)
+ADD, RENAME, FORMULA, VALUE, REMOVE, PURGE = (u"add", u"rename", u"formula", u"value",
+                                              u"remove", u"purge")
+ORDER = (ADD, RENAME, FORMULA, VALUE, REMOVE, PURGE)
+YES = (u"yes", u"y", u"true", u"1", u"on")
+NO = (u"no", u"n", u"false", u"0", u"off")
 ARROW = u"=>"
 
 REPORT_HEADERS = ["Family", "Change", "Parameter", "Detail", "Result", "Saved"]
@@ -30,7 +36,7 @@ REPORT_HEADERS = ["Family", "Change", "Parameter", "Detail", "Result", "Saved"]
 # --- Rules ------------------------------------------------------------------------
 def new_rules(sp_file=u""):
     return {"version": VERSION, "sp_file": sp_file, "add": [], "rename": [], "remove": [],
-            "formulas": [], "purge": False}
+            "formulas": [], "values": [], "purge": False}
 
 
 def parse_pairs(text):
@@ -70,7 +76,14 @@ def validate(rules):
     tos = [r["to"].lower() for r in rules.get("rename", [])]
     if len(set(tos)) != len(tos):
         problems.append(u"Two renames give the same new name.")
-    if not any(rules.get(k) for k in ("add", "rename", "remove", "formulas", "purge")):
+    for v in rules.get("values", []):
+        if not v.get("name"):
+            problems.append(u"A value has no parameter name.")
+    keys = [v["name"].lower() for v in value_rules(rules)]
+    if len(set(keys)) != len(keys):
+        problems.append(u"Two values for the same parameter.")
+    if not any(rules.get(k) for k in ("add", "rename", "remove", "formulas", "values",
+                                      "purge")):
         problems.append(u"The rules don't change anything.")
     return problems
 
@@ -85,6 +98,8 @@ def summary_lines(rules):
         out.append(u"Rename {0} to {1}".format(r["from"], r["to"]))
     for f in rules.get("formulas", []):
         out.append(u"Formula of {0}: {1}".format(f["name"], f["formula"]))
+    for v in value_rules(rules):
+        out.append(u"Value of {0}: {1}".format(v["name"], v["value"]))
     for n in rules.get("remove", []):
         out.append(u"Remove {0}".format(n))
     if rules.get("purge"):
@@ -105,13 +120,47 @@ def load(path):
     return base
 
 
+def value_rules(rules):
+    """Values to write: those given with added parameters first, then the rest."""
+    out = [{"name": a["name"], "value": to_text(a["value"]), "added": True}
+           for a in rules.get("add", []) if to_text(a.get("value") or u"").strip()]
+    out.extend({"name": v["name"], "value": to_text(v.get("value") or u""), "added": False}
+               for v in rules.get("values", []))
+    return out
+
+
+def yes_no(text):
+    """'Yes'/'no'/'1'... -> 1 or 0; None if it isn't a yes/no word."""
+    t = to_text(text).strip().lower()
+    if t in YES:
+        return 1
+    if t in NO:
+        return 0
+    return None
+
+
+def int_value(text):
+    """Text for an integer or Yes/No parameter -> int. Raises ValueError."""
+    yn = yes_no(text)
+    if yn is not None:
+        return yn
+    t = to_text(text).strip()
+    try:
+        return int(t)
+    except ValueError:
+        f = float(t)
+        if f != int(f):
+            raise ValueError(u"{0} isn't a whole number".format(t))
+        return int(f)
+
+
 # --- One family -------------------------------------------------------------------
 def _norm(text):
     return u" ".join(to_text(text).split())
 
 
 def _act(kind, name, detail, do, note=u"", value=None):
-    """value: the new name (rename) or the formula (formula)."""
+    """value: the new name (rename), the formula (formula) or the value (value)."""
     return {"kind": kind, "name": name, "detail": detail, "do": do, "note": note,
             "value": value}
 
@@ -160,6 +209,23 @@ def plan(rules, params):
             out.append(_act(FORMULA, f["name"], f["formula"], False, u"already set"))
         else:
             out.append(_act(FORMULA, f["name"], f["formula"], True, value=f["formula"]))
+
+    formulas = dict((f["name"].lower(), f["formula"]) for f in rules.get("formulas", []))
+    add_ok = dict((o["name"].lower(), o["do"] or o["note"] == u"already there")
+                  for o in out if o["kind"] == ADD)
+    for v in value_rules(rules):
+        key = v["name"].lower()
+        p = by_name.get(renamed.get(key, key)) or by_name.get(key)
+        formula = formulas.get(key, p.get("formula") if p is not None else u"")
+        if v["added"] and not add_ok.get(key):
+            out.append(_act(VALUE, v["name"], v["value"], False, u"the parameter wasn't added"))
+        elif key not in names:
+            out.append(_act(VALUE, v["name"], v["value"], False, u"not in this family"))
+        elif _norm(formula):
+            out.append(_act(VALUE, v["name"], v["value"], False,
+                            u"it has a formula, which sets its value"))
+        else:
+            out.append(_act(VALUE, v["name"], v["value"], True, value=v["value"]))
 
     for n in rules.get("remove", []):
         p = by_name.get(n.lower())

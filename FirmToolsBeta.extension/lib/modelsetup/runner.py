@@ -50,7 +50,7 @@ def unknown_versions(targets):
     return [t for t in targets if t["kind"] != "local" and name_year(t) is None]
 
 
-def _version_problem(app, target, open_unknown=False):
+def version_problem(app, target, open_unknown=False):
     """Why the target can't be changed in this Revit version, or None.
     open_unknown: open a cloud model whose name doesn't give its version."""
     here = str(app.VersionNumber)
@@ -83,19 +83,95 @@ def _workshared(target):
         return False
 
 
-def _open(app, target):
+def open_target(app, target):
     if target["kind"] == "cloud":
         return revit_utils.open_cloud(app, target["cloud"], target["cloud"].get("region"))
     return revit_utils.open_local(app, target["path"], _workshared(target))
 
 
-def _linked_document_problem(doc):
-    """Linked documents are read-only and cannot be transacted or closed."""
-    if not doc.IsLinked:
-        return None
-    return (u"Revit has this model open as a link, so it cannot be changed while linked. "
-            u"Close the host model, then run Shared Parameters on the model from a local "
-            u"folder or Forma job file.")
+LINKED = (u"Revit has this model open as a link, so it can't be changed while linked. "
+          u"Close the host model (or unload the link), then run again.")
+
+
+def _link_points_at(host, lt, target):
+    """Whether link type lt in host is a link to target's file."""
+    from Autodesk.Revit.DB import ExternalFileUtils, ModelPathUtils
+    try:
+        mp = ExternalFileUtils.GetExternalFileReference(host, lt.Id).GetAbsolutePath()
+    except Exception:
+        return False
+    try:
+        if target["kind"] == "cloud":
+            return bool(mp.CloudPath) and str(mp.GetModelGUID()).lower() == \
+                target["cloud"]["model_guid"].lower()
+        if mp.CloudPath:
+            return False
+        path = ModelPathUtils.ConvertModelPathToUserVisiblePath(mp)
+        return revit_utils.norm(path) == revit_utils.norm(target["path"])
+    except Exception:
+        return False
+
+
+def unload_links_to(app, target, log):
+    """Revit's "Open (and Unload)": unload every loaded link to target in the open
+    models, so target can be opened and changed. Call it only when open_target gave
+    back the linked document (local files); cloud models open on their own. A workshared host unloads it for this
+    user only; a non-workshared host unloads it outright. Nested links are left (Revit
+    can't unload them on their own). Returns what reload_links needs; [] if none."""
+    from Autodesk.Revit.DB import FilteredElementCollector, RevitLinkType
+    out = []
+    for host in list(app.Documents):
+        try:
+            if host.IsLinked or host.IsFamilyDocument:
+                continue
+            types = list(FilteredElementCollector(host).OfClass(RevitLinkType))
+        except Exception:
+            continue
+        for lt in types:
+            try:
+                if getattr(lt, "IsNestedLink", False) or \
+                        not RevitLinkType.IsLoaded(host, lt.Id) or \
+                        not _link_points_at(host, lt, target):
+                    continue
+            except Exception:
+                continue
+            name = to_text(revit_utils.element_name(lt))
+            local = bool(host.IsWorkshared)
+            try:
+                if local:
+                    lt.UnloadLocally(None)
+                else:
+                    lt.Unload(None)
+            except Exception as ex:
+                log.warn(u"  couldn't unload the link {0} in {1} ({2}: {3})".format(
+                    name, to_text(host.Title), type(ex).__name__, to_text(ex)))
+                continue
+            log.info(u"  unloaded the link in {0}{1}, to open it".format(
+                to_text(host.Title), u" (for you only)" if local else u""))
+            out.append((host, lt.Id, local, name))
+    return out
+
+
+def reload_links(unloaded, log):
+    """Load again the links unload_links_to unloaded (they show the changed model)."""
+    for host, type_id, local, name in unloaded:
+        try:
+            lt = host.GetElement(type_id)
+            if local:
+                lt.RevertLocalUnloadStatus()
+            else:
+                lt.Load()
+            log.info(u"  link loaded again in {0}".format(to_text(host.Title)))
+        except Exception as ex:
+            log.warn(u"  couldn't load the link {0} again in {1} ({2}: {3}); reload it in "
+                     u"Manage Links".format(name, to_text(host.Title), type(ex).__name__,
+                                            to_text(ex)))
+
+
+def linked_document_problem(doc):
+    """Linked documents are read-only and cannot be transacted or closed.
+    Shared by every Setup runner, so the message names no tool."""
+    return LINKED if doc.IsLinked else None
 
 
 def change_doc(doc, setup, definitions, check_only, notes=None):
@@ -151,20 +227,20 @@ def _run(app, targets, setup, definitions, check_only, log, comment, progress, c
             doc = opener.find_open(app, target)
             opened_here = doc is None
             if opened_here:
-                problem = _version_problem(app, target, open_unknown)
+                problem = version_problem(app, target, open_unknown)
                 if problem:
                     log.warn(u"  skipped: " + problem)
                     rows.append([target["label"], u"-", u"-", u"-", u"-", u"-",
                                  u"not opened: " + problem])
                     continue
                 try:
-                    doc = _open(app, target)
+                    doc = open_target(app, target)
                 except Exception as ex:
                     msg = u"couldn't open ({0}: {1})".format(type(ex).__name__, to_text(ex))
                     log.error(u"  " + msg)
                     rows.append([target["label"], u"-", u"-", u"-", u"-", u"-", msg])
                     continue
-            linked_problem = _linked_document_problem(doc)
+            linked_problem = linked_document_problem(doc)
             if linked_problem:
                 log.warn(u"  skipped: " + linked_problem)
                 rows.append([target["label"], u"-", u"-", u"-", u"-", u"-",
@@ -178,7 +254,7 @@ def _run(app, targets, setup, definitions, check_only, log, comment, progress, c
             except Exception as ex:
                 log.error(u"  failed: {0}\n{1}".format(to_text(ex),
                                                        to_text(traceback.format_exc())))
-                if opened_here and not doc.IsLinked:
+                if opened_here:
                     try:
                         doc.Close(False)
                     except Exception as close_ex:

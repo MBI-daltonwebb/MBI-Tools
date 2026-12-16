@@ -36,5 +36,11 @@ guides/build/
 mockups/*.zip
 mockups/_to_delete/
 
+# Written only into the published tester copy (D100)
+FirmToolsBeta.extension/version.json
+
 # Old extension folders left after the move into FirmToolsBeta.extension (D99); delete by hand
 _to_delete/
+
+# Scratch output from Claude sessions (not part of the tools)
+Claude outputs/

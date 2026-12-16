@@ -1,64 +1,65 @@
 ---
 button: BUTTON NAME
+title: BUTTON NAME (Firm Tools Beta)
 status: Draft
-tested_in:
+department: FGS Digital Delivery
+owner: Dalton Webb, Digital Delivery Specialist, FGS Digital Delivery
 created:
 updated:
 ---
 # BUTTON NAME
 
-<!-- Sections follow the firm KB Article or SOP template (guides/_template/*.docx).
-     "Where it is" (tab > panel > button + icon) is added by tools/build_guides.py before Steps. -->
+<!-- Sections follow the firm MBI Procedure template (guides/_template/MBI Procedure Template.docx).
+     The cover page (Document Status, Revision History, Review and Approval) is filled from the
+     front matter and the Revision History table at the end. "Where it is" (tab > panel > button
+     + icon) is added under Scope by tools/build_guides.py. -->
 
-## Summary
-<!-- What this guide covers and who it's for, two sentences. -->
-
-## Overview
-<!-- What the tool does and the result you get. When to use it, and when to use another button. -->
+## Purpose
+<!-- What the tool does and the result you get, in two or three sentences. -->
 
 **Use it when** ...
 
 **Use something else when** ...
 
-## Content / Details
-
-### Before you start
+## Scope
+<!-- Who it's for, what it covers and what it doesn't. Then what you need before starting. -->
 - Revit version:
 - Models open or closed:
 - Files, folders or Forma links you need:
-- Permissions:
 
-### Steps
-1. Click **BUTTON NAME**.
-   ![What the first window looks like](img/01-first-window.png)
-2. ...
+## Definitions
 
-<!-- Shared steps: {{common:picking-models}} pastes the model picker section. -->
-
-### What you get
-- Files and where they're saved:
-- Reports and how to read them:
-
-### Check the result
-1. ...
-
-### Problems and fixes
-| Message or symptom | Why | What to do |
-|---|---|---|
-| | | |
-
-## Related Articles / Supporting Documents
-- 
-
-## Definitions & Acronyms
 | Term | Definition |
 |---|---|
 | | |
 
-## Revision History
-| Version | Date Published | Owner | Changes Made |
-|---|---|---|---|
-| 0.1 | | Dalton Webb | Draft |
+## Procedure Steps
 
-## Lessons Learned
-<!-- Optional: what testing or use turned up. -->
+<!-- One row per step. Activity: a few words starting with a verb (it goes in the box-and-wire
+     diagram). Description: '<br>' starts a new line, '<br>- ' a bullet. Each popup gets
+     '(Insert image here: <window title>)'. -->
+
+| Step | Activity | Responsible | Description | Supporting Documents |
+|---|---|---|---|---|
+| 1 | Open BUTTON NAME | Model author | Click **BUTTON NAME**.<br>(Insert image here: first window) | |
+
+### What You Get
+- 
+
+### Check the Result
+1. 
+
+### Problems and Fixes
+
+| Message or symptom | Why | What to do |
+|---|---|---|
+| | | |
+
+## Supporting Documents
+- Firm Tools Beta user guide (HOWTO.md)
+
+## Revision History
+
+| No. | Description | Revised by | Date |
+|---|---|---|---|
+| 1 | First issue | Dalton Webb | |

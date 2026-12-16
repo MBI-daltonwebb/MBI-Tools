@@ -53,7 +53,8 @@ if job.get("link_placement") not in (linker.ORIGIN, linker.SHARED) and pending_l
                  if rebuild_links else
                  "This job needs links that are missing from the source models. How should new "
                  "links be placed?\n\nOrigin to origin: models from the same template.\n"
-                 "Shared coordinates: only if the models already share coordinates."))
+                 "Shared coordinates: only if the models already share coordinates."),
+                 title="Firm Tools")
     if not placement:
         script.exit()
     job["link_placement"] = placement

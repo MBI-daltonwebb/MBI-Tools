@@ -22,7 +22,8 @@ def ask_open_unknown(app, targets, check_only, say=None):
     answer = forms.CommandSwitchWindow.show(
         [skip, open_],
         message=u"{0} cloud model(s) don't give their Revit version in their name:\n{1}\n\n"
-                u"An older model would be upgraded when it syncs.".format(len(unknown), shown))
+                u"An older model would be upgraded when it syncs.".format(len(unknown), shown),
+                title="Firm Tools")
     if not answer:
         script.exit()
     if say:

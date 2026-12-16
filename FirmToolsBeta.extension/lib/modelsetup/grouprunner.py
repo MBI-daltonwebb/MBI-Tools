@@ -94,13 +94,13 @@ def run(app, targets, selected, target_id, target_label, check_only, log, commen
             doc = opener.find_open(app, target)
             opened_here = doc is None
             if opened_here:
-                problem = parameter_runner._version_problem(app, target, open_unknown)
+                problem = parameter_runner.version_problem(app, target, open_unknown)
                 if problem:
                     log.warn(u"  skipped: " + problem)
                     rows.append(_row(target["label"], [], u"not opened: " + problem))
                     continue
                 try:
-                    doc = parameter_runner._open(app, target)
+                    doc = parameter_runner.open_target(app, target)
                 except Exception as ex:
                     message = u"couldn't open ({0}: {1})".format(
                         type(ex).__name__, to_text(ex))
@@ -108,7 +108,7 @@ def run(app, targets, selected, target_id, target_label, check_only, log, commen
                     rows.append(_row(target["label"], [], message))
                     continue
 
-            linked_problem = parameter_runner._linked_document_problem(doc)
+            linked_problem = parameter_runner.linked_document_problem(doc)
             if linked_problem:
                 log.warn(u"  skipped: " + linked_problem)
                 rows.append(_row(target["label"], [], u"not changed: " + linked_problem))
@@ -118,7 +118,7 @@ def run(app, targets, selected, target_id, target_label, check_only, log, commen
             except Exception as ex:
                 log.error(u"  failed: {0}\n{1}".format(
                     to_text(ex), to_text(traceback.format_exc())))
-                if opened_here and not doc.IsLinked:
+                if opened_here:
                     try:
                         doc.Close(False)
                     except Exception as close_ex:
@@ -145,19 +145,17 @@ def run(app, targets, selected, target_id, target_label, check_only, log, commen
             moved = any(a.get("result") == u"moved" for a in actions)
             failed = any(a.get("result", u"").startswith(u"failed") for a in actions)
             if check_only:
-                saved = u"check only"
+                saved = parameter_runner.CHECK_ONLY
             elif moved:
                 workshared = doc.IsWorkshared
                 local_central = revit_utils.is_local_central(doc) if workshared else False
                 problem = (revit_utils.save_and_close(doc, comment) if opened_here else
                            revit_utils.save_and_relinquish(doc, comment))
-                status = (u"saved and relinquished" if local_central else
-                          u"synced" if workshared else u"saved")
-                saved = problem or status
+                saved = problem or parameter_runner.save_status(workshared, local_central)
                 if problem:
                     log.error(u"  " + problem)
             else:
-                saved = u"no changes" if not failed else u"failed, no changes saved"
+                saved = parameter_runner.NO_CHANGES if not failed else u"failed, no changes saved"
 
             if opened_here and (check_only or not moved):
                 try:

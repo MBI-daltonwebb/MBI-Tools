@@ -129,7 +129,7 @@ def _do_model(app, m, edits, log, comment, open_unknown, definitions,
     doc = opener.find_open(app, target)
     opened_here = doc is None
     if opened_here:
-        problem = runner._version_problem(app, target, open_unknown)
+        problem = runner.version_problem(app, target, open_unknown)
         if problem:
             log.warn(u"  skipped: " + problem)
             return piplan.report_row(m[u"label"], [], u"not opened: " + problem)

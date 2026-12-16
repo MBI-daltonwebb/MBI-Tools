@@ -79,7 +79,7 @@ def pick_sp_file():
     OTHER = "Choose a file..."
     if current and os.path.isfile(current):
         choice = forms.CommandSwitchWindow.show(
-            [current, OTHER], message="Which shared parameter file?")
+            [current, OTHER], message="Which shared parameter file?", title="Firm Tools")
         if not choice:
             script.exit()
         if choice != OTHER:
@@ -125,7 +125,7 @@ def new_setup():
         if not picked_cats:
             script.exit()
         kind = forms.CommandSwitchWindow.show(
-            ["Instance", "Type"], message=u"Instance or type parameter(s)?")
+            ["Instance", "Type"], message=u"Instance or type parameter(s)?", title="Firm Tools")
         if not kind:
             script.exit()
         group_label = forms.SelectFromList.show(
@@ -173,7 +173,8 @@ if last is not None:
         u", ".join(p["name"] for p in last["parameters"][:3]),
         u", ..." if len(last["parameters"]) > 3 else u"")
     choices.insert(0, LAST)
-choice = forms.CommandSwitchWindow.show(choices, message="Which shared parameters?")
+choice = forms.CommandSwitchWindow.show(choices, message="Which shared parameters?",
+                                        title="Firm Tools")
 if not choice:
     script.exit()
 if choice == LAST:
@@ -307,7 +308,8 @@ if source == picker.CURRENT:
 # 3b. Several models.
 ADD = "Add the parameters"
 CHECK = "Check only (change nothing, just report)"
-mode = forms.CommandSwitchWindow.show([ADD, CHECK], message="Add them, or check first?")
+mode = forms.CommandSwitchWindow.show([ADD, CHECK], message="Add them, or check first?",
+                                      title="Firm Tools")
 if not mode:
     script.exit()
 check_only = mode == CHECK

@@ -45,8 +45,11 @@ def _copy_with_links_unloaded(path, expected_links, log):
         raise
 
 
-def remove_existing_links(doc, log):
-    """Delete placed top-level Revit links without opening their linked models."""
+def remove_existing_links(doc, log, before="the cloud save"):
+    """Delete placed top-level Revit links without opening their linked models.
+
+    before: what comes next, for the log ("the cloud save"; Deploy to Folder passes its own).
+    """
     link_types = [lt for lt in FilteredElementCollector(doc).OfClass(RevitLinkType)
                   if not lt.IsNestedLink]
     if not link_types:
@@ -67,9 +70,8 @@ def remove_existing_links(doc, log):
     remaining = [lt for lt in FilteredElementCollector(doc).OfClass(RevitLinkType)
                  if not lt.IsNestedLink]
     if remaining:
-        raise Exception("Could not remove all source Revit links before the cloud save.")
-    log.info("  Removed {0} existing Revit link(s) before the cloud save.".format(
-        len(link_types)))
+        raise Exception("Could not remove all source Revit links before {0}.".format(before))
+    log.info("  Removed {0} existing Revit link(s) before {1}.".format(len(link_types), before))
 
 
 def upload_one(app, job, model, log):

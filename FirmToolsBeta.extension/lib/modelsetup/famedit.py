@@ -4,7 +4,7 @@
 Purge: Revit 2024+ has Document.GetUnusedElements; Revit 2023 doesn't, so the
 Performance Adviser rule behind Purge Unused is used instead (the usual workaround).
 """
-from Autodesk.Revit.DB import SubTransaction, Transaction
+from Autodesk.Revit.DB import StorageType, SubTransaction, Transaction
 
 from . import famplan, params, shared  # noqa: F401
 from formadeploy.revit_utils import id_value
@@ -56,6 +56,70 @@ def _add(fdoc, rule, definitions):
     raise Exception(u" | ".join(errors) or u"no Properties group could be used")
 
 
+def _material_id(fdoc, name):
+    from Autodesk.Revit.DB import FilteredElementCollector, Material
+    for m in FilteredElementCollector(fdoc).OfClass(Material):
+        if to_text(m.Name).lower() == name.strip().lower():
+            return m.Id
+    raise Exception(u"no material named {0} in this family".format(name))
+
+
+def _is_number(p):
+    """A Number parameter (no units). Revit 2022+ GetDataType; False if unknown."""
+    try:
+        from Autodesk.Revit.DB import SpecTypeId
+        return p.Definition.GetDataType() == SpecTypeId.Number
+    except Exception:
+        return False
+
+
+def _set_one(fdoc, p, text):
+    """Set p on the family's current type from text typed as in Revit."""
+    fm = fdoc.FamilyManager
+    st = p.StorageType
+    if st == StorageType.String:
+        fm.Set(p, text)
+    elif st == StorageType.Integer:
+        fm.Set(p, famplan.int_value(text))
+    elif st == StorageType.Double:
+        try:
+            fm.SetValueString(p, text)  # project units: "600 mm", "2' 6\""
+        except Exception:
+            if not _is_number(p):
+                raise Exception(u"couldn't read {0} as a value; try it with units, "
+                                u"e.g. 600 mm".format(text))
+            fm.Set(p, float(text.strip()))
+    elif st == StorageType.ElementId:
+        fm.Set(p, _material_id(fdoc, text))
+    else:
+        raise Exception(u"this kind of parameter can't be set")
+
+
+def set_value(fdoc, name, text):
+    """Write text to the parameter in every type. Returns a result for the report."""
+    fm = fdoc.FamilyManager
+    p = _find(fdoc, name)
+    if to_text(p.Formula or u"").strip():
+        raise Exception(u"it has a formula")
+    types = [t for t in fm.Types]
+    current = fm.CurrentType
+    if not types:
+        if current is None:
+            raise Exception(u"the family has no types")
+        types = [current]
+    try:
+        for t in types:
+            fm.CurrentType = t
+            _set_one(fdoc, p, text)
+    finally:
+        if current is not None:
+            try:
+                fm.CurrentType = current
+            except Exception:
+                pass
+    return u"set in {0} type(s)".format(len(types))
+
+
 def _do(fdoc, action, rules, definitions):
     fm = fdoc.FamilyManager
     kind = action["kind"]
@@ -68,6 +132,8 @@ def _do(fdoc, action, rules, definitions):
     if kind == famplan.FORMULA:
         fm.SetFormula(_find(fdoc, action["name"]), action["value"])
         return u"formula set"
+    if kind == famplan.VALUE:
+        return set_value(fdoc, action["name"], action["value"])
     if kind == famplan.REMOVE:
         fm.RemoveParameter(_find(fdoc, action["name"]))
         return u"removed"

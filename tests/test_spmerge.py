@@ -75,6 +75,45 @@ class SpMergeTests(unittest.TestCase):
         self.assertEqual(added, [])
         self.assertIn(u"unsupported shared parameter file data type", skipped[0][1])
 
+    def test_converts_integer_and_mep_spec_ids_to_older_file_names(self):
+        # The types Revit 2025 reported for PN123456_Cobie-testing_2025_A (2026-12-10).
+        types = [
+            (u"autodesk.spec:spec.int64-2.0.0", u"INTEGER"),
+            (u"autodesk.spec:spec.double-2.0.0", u"NUMBER"),
+            (u"autodesk.spec.aec.piping:pipeSize-2.0.0", u"PIPE_SIZE"),
+            (u"autodesk.spec.aec.electrical:potential-2.0.0", u"ELECTRICAL_POTENTIAL"),
+            (u"autodesk.spec.aec:numberOfPoles-2.0.0", u"NOOFPOLES"),
+            (u"autodesk.spec.aec.electrical:frequency-2.0.0", u"ELECTRICAL_FREQUENCY"),
+            (u"autodesk.spec.aec.electrical:power-2.0.0", u"ELECTRICAL_POWER"),
+            (u"autodesk.spec.aec.electrical:current-2.0.0", u"ELECTRICAL_CURRENT"),
+            (u"autodesk.spec.aec.electrical:loadClassification-1.0.0", u"LOADCLASSIFICATION"),
+            (u"autodesk.spec.aec.electrical:apparentPower-2.0.0", u"ELECTRICAL_APPARENT_POWER"),
+            (u"autodesk.spec.aec.hvac:factor-2.0.0", u"HVAC_FACTOR"),
+            (u"autodesk.spec.aec.hvac:airFlow-2.0.0", u"HVAC_AIR_FLOW"),
+        ]
+        source = [{u"guid": u"00000000-0000-0000-0000-{0:012d}".format(i),
+                   u"name": u"P{0}".format(i), u"datatype": spec}
+                  for i, (spec, _) in enumerate(types, 1)]
+        merged, added, _, skipped = spmerge.merge_model_params(
+            {u"groups": {}, u"params": []}, source)
+        self.assertEqual(skipped, [])
+        self.assertEqual([p[u"datatype"] for p in added], [tok for _, tok in types])
+        saved = spfile.parse(spwrite.serialize(merged))
+        self.assertEqual([p[u"datatype"] for p in saved[u"params"]], [tok for _, tok in types])
+
+    def test_unverified_discipline_name_is_skipped_unless_the_file_uses_it(self):
+        source = [{u"guid": G2, u"name": u"Made up",
+                   u"datatype": u"autodesk.spec.aec.hvac:madeUpThing-2.0.0"}]
+        _, added, _, skipped = spmerge.merge_model_params(
+            {u"groups": {}, u"params": []}, source)
+        self.assertEqual(added, [])
+        self.assertEqual(len(skipped), 1)
+        data = {u"groups": {u"1": u"G"},
+                u"params": [{u"guid": G1, u"name": u"Has it", u"datatype": u"HVAC_MADE_UP_THING",
+                             u"group": u"G"}]}
+        _, added, _, skipped = spmerge.merge_model_params(data, source)
+        self.assertEqual([p[u"datatype"] for p in added], [u"HVAC_MADE_UP_THING"])
+
     def test_existing_guid_is_not_overwritten_and_reimport_is_idempotent(self):
         data = {
             u"groups": {u"1": spmerge.MODEL_GROUP},

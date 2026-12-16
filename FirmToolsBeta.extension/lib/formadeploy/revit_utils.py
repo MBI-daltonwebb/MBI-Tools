@@ -37,11 +37,11 @@ def element_name(el):
 
 def id_value(element_id):
     """An ElementId's number in any Revit version: .Value is Revit 2024+,
-    .IntegerValue is 2023 and older (removed in 2026)."""
+    .IntegerValue is 2023 and older (removed in 2026)."""  # api-ok: docstring
     try:
         return element_id.Value
     except AttributeError:
-        return element_id.IntegerValue
+        return element_id.IntegerValue  # api-ok: 2023 fallback after .Value
 
 
 def region_value(region):

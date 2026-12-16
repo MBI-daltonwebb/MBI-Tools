@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Change a folder of families in one go: add shared parameters, rename, remove, set
-formulas, purge unused. The rules can be saved and loaded again. Check only first;
+"""Change a folder of families in one go: add shared parameters (and give them a value),
+rename, remove, set formulas, set values, purge unused. The rules can be saved and loaded again. Check only first;
 output goes to another folder, or the originals are overwritten after a backup."""
 __title__ = "Family Batch"
 __author__ = "Digital Delivery"
@@ -36,7 +36,8 @@ def ask(prompt, title):
 # 1. Rules: new or saved --------------------------------------------------------------
 NEW = "Make new rules"
 LOAD = "Load saved rules (.json)"
-start = forms.CommandSwitchWindow.show([NEW, LOAD], message="Family Batch rules:")
+start = forms.CommandSwitchWindow.show([NEW, LOAD], message="Family Batch rules:",
+                                       title="Firm Tools")
 if not start:
     script.exit()
 
@@ -49,10 +50,11 @@ if start == LOAD:
     except Exception as ex:
         stop(u"Couldn't read the rules:\n{0}".format(ex))
 else:
-    ADD, RENAME, FORMULA, REMOVE, PURGE = ("Add shared parameters", "Rename parameters",
-                                           "Set formulas", "Remove parameters",
-                                           "Purge unused (nested families, types, materials...)")
-    kinds = fd_ui.pick_checked([ADD, RENAME, FORMULA, REMOVE, PURGE], False,
+    ADD, RENAME, FORMULA, VALUES, REMOVE, PURGE = (
+        "Add shared parameters", "Rename parameters", "Set formulas",
+        "Set values (every type)", "Remove parameters",
+        "Purge unused (nested families, types, materials...)")
+    kinds = fd_ui.pick_checked([ADD, RENAME, FORMULA, VALUES, REMOVE, PURGE], False,
                                "What should change in each family?", "Next")
     if not kinds:
         script.exit()
@@ -73,7 +75,8 @@ else:
         if not picked:
             script.exit()
         INST, TYPE = "Instance", "Type"
-        kind = forms.CommandSwitchWindow.show([INST, TYPE], message="Instance or type parameters?")
+        kind = forms.CommandSwitchWindow.show([INST, TYPE], message="Instance or type parameters?",
+                                              title="Firm Tools")
         if not kind:
             script.exit()
         groups = params.parameter_groups()
@@ -84,11 +87,20 @@ else:
             script.exit()
         group_id = [g[0] for g in groups if g[1] == group_label][0]
         rules["sp_file"] = sp_path
+        give_values = forms.alert(u"Give the new parameters a value?\n\nYou'll be asked for "
+                                  u"each one; leave it empty for none. The value goes in every "
+                                  u"type.", yes=True, no=True)
         for l in picked:
             p = file_params[labels.index(l)]
+            value = u""
+            if give_values:
+                value = forms.ask_for_string(
+                    prompt=u"Value for {0} (empty = none). Type it as in Revit: text, "
+                           u"600 mm, Yes/No, a material name.".format(p["name"]),
+                    title="Value for the new parameter") or u""
             rules["add"].append({"guid": p["guid"], "name": p["name"],
                                  "instance": kind == INST, "group_id": group_id,
-                                 "group_label": group_label})
+                                 "group_label": group_label, "value": value.strip()})
 
     if RENAME in kinds:
         pairs, problems = famplan.parse_pairs(ask(
@@ -105,6 +117,14 @@ else:
         if problems:
             stop(u"\n".join(problems))
         rules["formulas"] = [{"name": a, "formula": b} for a, b in pairs]
+
+    if VALUES in kinds:
+        pairs, problems = famplan.parse_pairs(ask(
+            u"Parameter {0} value; separate them with ;  e.g.  Manufacturer {0} Acme; "
+            u"Width {0} 600 mm; Has Door {0} Yes".format(famplan.ARROW), "Set values"))
+        if problems:
+            stop(u"\n".join(problems))
+        rules["values"] = [{"name": a, "value": b} for a, b in pairs]
 
     if REMOVE in kinds:
         rules["remove"] = famplan.parse_names(ask(
@@ -128,7 +148,7 @@ if not folder:
     script.exit()
 SUB = "Include subfolders"
 sub = forms.CommandSwitchWindow.show([SUB, "This folder only"],
-                                     message="Families in subfolders too?")
+                                     message="Families in subfolders too?", title="Firm Tools")
 if not sub:
     script.exit()
 files = upgrade.find_files(folder, (".rfa",), subfolders=(sub == SUB))
@@ -145,7 +165,8 @@ files = [files[labels.index(l)] for l in picked]
 stamp = time.strftime("%Y%m%d_%H%M%S")
 COPIES = "Save them in another folder (subfolders kept; originals untouched)"
 OVERWRITE = "Overwrite the originals (each is copied to a _backup folder first)"
-where = forms.CommandSwitchWindow.show([COPIES, OVERWRITE], message="Where do the results go?")
+where = forms.CommandSwitchWindow.show([COPIES, OVERWRITE], message="Where do the results go?",
+                                       title="Firm Tools")
 if not where:
     script.exit()
 out_root = backup_root = None
@@ -160,7 +181,8 @@ else:
 
 CHECK = "Check only (open each family, report, change nothing)"
 APPLY = "Make the changes"
-mode = forms.CommandSwitchWindow.show([CHECK, APPLY], message="Check first, or make the changes?")
+mode = forms.CommandSwitchWindow.show([CHECK, APPLY], message="Check first, or make the changes?",
+                                      title="Firm Tools")
 if not mode:
     script.exit()
 check_only = mode == CHECK

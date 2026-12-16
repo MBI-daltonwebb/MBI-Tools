@@ -37,7 +37,7 @@ def _id_value(element_id):
         return element_id.Value
     except Exception:
         try:
-            return element_id.IntegerValue
+            return element_id.IntegerValue  # api-ok: 2023 fallback after .Value
         except Exception:
             return -1
 
@@ -266,14 +266,16 @@ def fill_patterns(doc, title, src):
         geometry = []
         for grid in grids:
             origin = grid.Origin
-            segments = u", ".join(u"{0:.12g}".format(float(value))
-                                  for value in grid.GetSegments())
+            values = list(grid.GetSegments())
+            segments = u", ".join(u"{0:.12g}".format(float(value)) for value in values)
+            # FillGrid has no IsSolidLine: a grid line with no dash segments is solid.
+            solid_line = not values
             geometry.append(
                 u"angle_deg={0:.12g}; origin_internal=({1:.12g},{2:.12g}); "
                 u"offset_internal={3:.12g}; shift_internal={4:.12g}; "
                 u"solid_line={5}; segments_internal=[{6}]".format(
                     math.degrees(float(grid.Angle)), float(origin.U), float(origin.V),
-                    float(grid.Offset), float(grid.Shift), to_text(grid.IsSolidLine), segments))
+                    float(grid.Offset), float(grid.Shift), to_text(solid_line), segments))
         rows.append([title, src, element_name(el),
                      to_text(fp.Target), to_text(is_solid), to_text(len(grids)),
                      u" | ".join(sorted(geometry))])
@@ -335,19 +337,54 @@ def materials(doc, title, src):
     return _by_name(rows, 2)
 
 
+UNREADABLE_CATEGORY = u"(unreadable category)"
+
+
+def _binding_categories(binding):
+    """Category names of a binding. A category Revit can't resolve ("Category is
+    unexpectedly NULL", e.g. from a removed add-in) is listed as UNREADABLE_CATEGORY
+    instead of failing the whole inventory."""
+    names = []
+    cats = _try(lambda: binding.Categories, None)
+    if cats is None:
+        return names
+    try:
+        it = cats.ForwardIterator()
+        it.Reset()
+    except Exception:
+        return [UNREADABLE_CATEGORY]
+    while True:
+        try:
+            if not it.MoveNext():
+                break
+        except Exception:
+            names.append(UNREADABLE_CATEGORY)
+            break
+        try:
+            names.append(to_text(it.Current.Name))
+        except Exception:
+            names.append(UNREADABLE_CATEGORY)
+    return names
+
+
 def project_parameters(doc, title, src):
     rows = []
     it = doc.ParameterBindings.ForwardIterator()
     it.Reset()
     while it.MoveNext():
-        definition, binding = it.Key, it.Current
-        kind = u"Instance" if isinstance(binding, InstanceBinding) else \
-            (u"Type" if isinstance(binding, TypeBinding) else u"")
-        cats = sorted(set(to_text(c.Name) for c in _try(lambda: binding.Categories, [])),
-                      key=lambda s: s.lower())
+        definition = _try(lambda: it.Key, None)
+        name = to_text(_try(lambda: definition.Name)) if definition is not None else u""
+        try:
+            binding = it.Current
+            kind = u"Instance" if isinstance(binding, InstanceBinding) else \
+                (u"Type" if isinstance(binding, TypeBinding) else u"")
+            cats = sorted(set(_binding_categories(binding)), key=lambda s: s.lower())
+        except Exception:
+            # One broken binding is listed, not allowed to drop the whole inventory.
+            kind, cats = u"", [UNREADABLE_CATEGORY]
         guid = _try(lambda: to_text(definition.GUID)) \
             if isinstance(definition, ExternalDefinition) else u""
-        rows.append([title, src, to_text(definition.Name), kind, u"; ".join(cats), guid,
+        rows.append([title, src, name, kind, u"; ".join(cats), guid,
                      to_text(_try(lambda: definition.Visible))])
     return _by_name(rows, 2)
 

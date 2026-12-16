@@ -53,7 +53,8 @@ def manage_jobs():
     RUN = "Run it now (a second Revit starts and closes when done)"
     FOLDER = "Open its folder (log, settings, task)"
     REMOVE = "Remove it (the task and its folder; exported files stay)"
-    action = forms.CommandSwitchWindow.show([RUN, FOLDER, REMOVE], message=job["name"])
+    action = forms.CommandSwitchWindow.show([RUN, FOLDER, REMOVE], message=job["name"],
+                                            title="Firm Tools")
     if action == RUN:
         try:
             exportschedule.run_now(job["name"])
@@ -80,7 +81,8 @@ def schedule_job(settings, targets):
     if not name or not exportjob.clean_name(name):
         script.exit()
     ONCE, DAILY, WEEKLY = "Once (the next time it's this time)", "Every night", "Every week"
-    kind = forms.CommandSwitchWindow.show([ONCE, DAILY, WEEKLY], message="How often?")
+    kind = forms.CommandSwitchWindow.show([ONCE, DAILY, WEEKLY], message="How often?",
+                                          title="Firm Tools")
     if not kind:
         script.exit()
     sched = exportjob.new_schedule({ONCE: exportjob.ONCE, DAILY: exportjob.DAILY,
@@ -141,7 +143,8 @@ def schedule_job(settings, targets):
 NEW = "Set up an export"
 LOAD = "Load saved export settings (.json)"
 JOBS = "Scheduled exports (see, run now, remove)"
-start = forms.CommandSwitchWindow.show([NEW, LOAD, JOBS], message="Batch Export:")
+start = forms.CommandSwitchWindow.show([NEW, LOAD, JOBS], message="Batch Export:",
+                                       title="Firm Tools")
 if not start:
     script.exit()
 if start == JOBS:
@@ -191,7 +194,7 @@ else:
     if exportplan.PDF in formats:
         ONE, EACH = "One PDF per sheet", "One combined PDF per model"
         settings["combine_pdf"] = forms.CommandSwitchWindow.show(
-            [ONE, EACH], message="PDF files:") == EACH
+            [ONE, EACH], message="PDF files:", title="Firm Tools") == EACH
         DEFAULT = "Revit's default PDF settings"
         setups = exporter.pdf_setup_names(doc) if open_model else []
         if setups:
@@ -225,7 +228,7 @@ source, targets = picker.choose_targets(doc, output, "Which models do you want t
                                         "export", "Export these", model_kinds=(True, False))
 NOW = "Export now, in this Revit"
 LATER = "Schedule it (overnight, in its own Revit)"
-when = forms.CommandSwitchWindow.show([NOW, LATER], message="When?")
+when = forms.CommandSwitchWindow.show([NOW, LATER], message="When?", title="Firm Tools")
 if not when:
     script.exit()
 if when == LATER:

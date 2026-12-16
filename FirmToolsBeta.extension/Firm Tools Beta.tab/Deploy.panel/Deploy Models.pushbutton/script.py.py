@@ -113,7 +113,8 @@ for a in audited:
     if disc == "ET":
         mode = forms.CommandSwitchWindow.show(
             ["One combined ET model", "Separate ELECT and TELE models"],
-            message="How should this ET template be deployed?\n\n{0}".format(rel_label(a["path"])))
+            message="How should this ET template be deployed?\n\n{0}".format(rel_label(a["path"])),
+            title="Firm Tools")
         if mode == "One combined ET model":
             a["deploy_discs"] = ["ET"]
         elif mode == "Separate ELECT and TELE models":
@@ -124,7 +125,8 @@ for a in audited:
         mode = forms.CommandSwitchWindow.show(
             ["One combined MP model", "MECH only", "PLUM only",
              "Separate MECH and PLUM models"],
-            message="How should this MP template be deployed?\n\n{0}".format(rel_label(a["path"])))
+            message="How should this MP template be deployed?\n\n{0}".format(rel_label(a["path"])),
+            title="Firm Tools")
         if mode == "One combined MP model":
             a["deploy_discs"] = ["MP"]
         elif mode == "MECH only":
@@ -207,7 +209,8 @@ else:
 
 # 4. Forma folder for each building --------------------------------------------
 LINK, PATH = "Paste Forma folder link", "Project ID + folder path"
-choice = forms.CommandSwitchWindow.show([LINK, PATH], message="How do you want to pick the Forma folder(s)?")
+choice = forms.CommandSwitchWindow.show([LINK, PATH], message="How do you want to pick the Forma folder(s)?",
+                                        title="Firm Tools")
 if not choice:
     script.exit()
 
@@ -271,7 +274,8 @@ if missing_link_count:
         message="Deploy will add missing links between models in the same building as Overlay, "
                 "on their preferred Link_ worksets (created if missing).\n\nHow should new links "
                 "be placed?\n\nOrigin to origin: models from the same template.\n"
-                "Shared coordinates: only if the models already share coordinates.")
+                "Shared coordinates: only if the models already share coordinates.",
+                title="Firm Tools")
     if not placement:
         script.exit()
 

@@ -16,7 +16,7 @@ def _element_id(value):
     try:
         return ElementId(value)
     except Exception:
-        return ElementId(int(value))
+        return ElementId(int(value))  # api-ok: 2023 fallback
 
 
 def _owner_problem(doc, eid):

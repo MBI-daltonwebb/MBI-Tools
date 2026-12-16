@@ -1,1 +1,1 @@
-tooltip: "Copy picked view templates from a template or model into other models; see what differs, and replace same-name templates so their views follow."
+tooltip: "Copy picked view templates from a template or model into other models (see what differs, replace same-name templates so their views follow), or add picked view filters to the models and put them on their view templates with a source template's graphics."

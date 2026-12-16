@@ -40,7 +40,7 @@ def choose_targets(doc, output, question, verb, button, model_kinds=None):
     """
     forma = forma_label()
     source = forms.CommandSwitchWindow.show([CURRENT, LOCAL, forma, JOB, LINKED],
-                                            message=question)
+                                            message=question, title="Firm Tools")
     if not source:
         script.exit()
 
@@ -73,7 +73,8 @@ def choose_targets(doc, output, question, verb, button, model_kinds=None):
         if not link:
             script.exit()
         sub = forms.CommandSwitchWindow.show(["This folder only", "Include subfolders"],
-                                             message="Include models in subfolders?")
+                                             message="Include models in subfolders?",
+                                             title="Firm Tools")
         if not sub:
             script.exit()
         try:
